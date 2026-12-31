@@ -206,6 +206,9 @@ class SessionAdvanced : public SessionInterface {
   // Get the current step of the session.
   absl::StatusOr<int> GetCurrentStep() const override;
 
+  absl::StatusOr<std::optional<PrefillReport>> GetLastPrefillReport()
+      const override;
+
   // Cancels the ongoing inference process. If the session has no in-flight
   // task, it does nothing and the session stays usable. See `SessionInterface`
   // for the status codes that the interrupted and the later calls return.

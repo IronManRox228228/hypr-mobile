@@ -749,6 +749,10 @@ class Conversation {
   // - The benchmark info for the conversation.
   absl::StatusOr<BenchmarkInfo> GetBenchmarkInfo();
 
+  // Returns which processor read the latest prompt and why, or nullopt if the
+  // engine was not asked to read prompts on the NPU. Call it between replies.
+  absl::StatusOr<std::optional<PrefillReport>> GetLastPrefillReport() const;
+
   // Returns the mutable benchmark info for the conversation. Under the hood,
   // this method triggers the mutable benchmark info collection from the
   // Session. Returns:

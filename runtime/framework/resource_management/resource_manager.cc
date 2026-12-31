@@ -481,6 +481,10 @@ class LockedLlmExecutor : public LlmExecutor {
     return llm_executor_->GetExecutorStats();
   }
 
+  std::optional<PrefillReport> GetLastPrefillReport() const override {
+    return llm_executor_->GetLastPrefillReport();
+  }
+
   void ResetExecutorStats() override { llm_executor_->ResetExecutorStats(); }
 
   std::optional<ExecutorStats> GetCumulativeExecutorStats() const override {

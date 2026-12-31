@@ -244,6 +244,8 @@ class ThreadedExecutionManager : public ExecutionManager {
   // Returns:
   // - The current step of the session.
   absl::StatusOr<int> GetCurrentStep(const SessionInfo& session_info) override;
+  absl::StatusOr<std::optional<PrefillReport>> GetLastPrefillReport(
+      const SessionInfo& session_info) override;
 
   // Sets the current step of the session to the target step, and makes the
   // last token of the context at that step the token that the next decode

@@ -1597,6 +1597,14 @@ absl::StatusOr<int> ThreadedExecutionManager::GetCurrentStep(
   return llm_executor->GetCurrentStep();
 }
 
+absl::StatusOr<std::optional<PrefillReport>>
+ThreadedExecutionManager::GetLastPrefillReport(const SessionInfo& session_info) {
+  ABSL_ASSIGN_OR_RETURN(auto llm_executor,
+                        resource_manager_->AcquireExecutorWithContextHandler(
+                            session_info.context_handler));
+  return llm_executor->GetLastPrefillReport();
+}
+
 absl::Status ThreadedExecutionManager::SetCurrentStep(SessionId session_id,
                                                       int target_step) {
   ABSL_ASSIGN_OR_RETURN(const std::shared_ptr<SessionInfo> session_info,

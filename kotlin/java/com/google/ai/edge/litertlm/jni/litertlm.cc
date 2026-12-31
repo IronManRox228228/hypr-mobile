@@ -270,6 +270,21 @@ jobject CreateBenchmarkInfoJni(
       absl::ToDoubleSeconds(benchmark_info.GetInitToFirstTokenTime()));
 }
 
+// Converts a PrefillReport to the Kotlin class of the same name.
+jobject CreatePrefillReportJni(JNIEnv* env,
+                               const litert::lm::PrefillReport& report) {
+  ScopedLocalRef<jclass> report_cls(
+      env, env->FindClass("com/google/ai/edge/litertlm/PrefillReport"));
+  jmethodID report_ctor = env->GetMethodID(report_cls.get(), "<init>",
+                                           "(IIDDLjava/lang/String;)V");
+  ScopedLocalRef<jstring> reason(env,
+                                 NewStringStandardUTF(env, report.cpu_reason));
+  return env->NewObject(report_cls.get(), report_ctor,
+                        static_cast<jint>(report.npu_tokens),
+                        static_cast<jint>(report.cpu_tokens), report.npu_ms,
+                        report.cpu_ms, reason.get());
+}
+
 // Returns the native callback of a session stream, which forwards the responses
 // to `callback`, a Kotlin `LiteRtLmJni.JniInferenceCallback`. The returned
 // callback holds a global reference to `callback`, which it deletes after the
@@ -1080,7 +1095,8 @@ LITERTLM_JNIEXPORT jlong JNICALL JNI_METHOD(nativeCreateEngine)(
     jobject speculative_lenience, jobject gpu_use_ir_model,
     jobject enable_neon_for_npu_greedy_sampling,
     jobject use_hw_masking_for_npu, jobject use_hw_cache_update_for_npu,
-    jobject use_hw_ple_for_npu) {
+    jobject use_hw_ple_for_npu, jstring npu_prefill_model_path,
+    jstring npu_prefill_rope_path, jstring npu_prefill_library_dir) {
   const char* model_path_chars = env->GetStringUTFChars(model_path, nullptr);
   std::string model_path_str(model_path_chars);
   env->ReleaseStringUTFChars(model_path, model_path_chars);
@@ -1289,6 +1305,21 @@ LITERTLM_JNIEXPORT jlong JNICALL JNI_METHOD(nativeCreateEngine)(
         GetOptionalBoolean(env, use_hw_ple_for_npu);
     settings->GetMutableMainExecutorSettings().SetBackendConfig(*npu_config);
   }
+  auto to_string = [env](jstring value) {
+    const char* chars = env->GetStringUTFChars(value, nullptr);
+    std::string result(chars);
+    env->ReleaseStringUTFChars(value, chars);
+    return result;
+  };
+  // An empty model path leaves prefill on the CPU. The other two may be wrong:
+  // the engine then reports why it cannot use the NPU.
+  std::string npu_model_path = to_string(npu_prefill_model_path);
+  if (!npu_model_path.empty()) {
+    settings->GetMutableMainExecutorSettings().SetNpuPrefillOptions(
+        {std::move(npu_model_path), to_string(npu_prefill_rope_path),
+         to_string(npu_prefill_library_dir)});
+  }
+
   auto engine = EngineFactory::CreateDefault(*settings);
   if (!engine.ok()) {
     ThrowLiteRtLmJniException(
@@ -1842,6 +1873,24 @@ JNI_METHOD(nativeConversationGetBenchmarkInfo)(JNIEnv* env, jclass thiz,
   }
 
   return CreateBenchmarkInfoJni(env, *benchmark_info);
+}
+
+LITERTLM_JNIEXPORT jobject JNICALL
+JNI_METHOD(nativeConversationGetLastPrefillReport)(JNIEnv* env, jclass thiz,
+                                                   jlong conversation_pointer) {
+  Conversation* conversation =
+      reinterpret_cast<Conversation*>(conversation_pointer);
+
+  auto report = conversation->GetLastPrefillReport();
+  if (!report.ok()) {
+    ThrowLiteRtLmJniException(
+        env, report.status(),
+        "Failed to get the prefill report: " + report.status().ToString());
+    return nullptr;
+  }
+  if (!report->has_value()) return nullptr;
+
+  return CreatePrefillReportJni(env, **report);
 }
 
 LITERTLM_JNIEXPORT jint JNICALL JNI_METHOD(nativeConversationGetTokenCount)(

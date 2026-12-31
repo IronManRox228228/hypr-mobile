@@ -1531,6 +1531,11 @@ absl::StatusOr<BenchmarkInfo> Conversation::GetBenchmarkInfo() {
   return session_->GetBenchmarkInfo();
 }
 
+absl::StatusOr<std::optional<PrefillReport>>
+Conversation::GetLastPrefillReport() const {
+  return session_->GetLastPrefillReport();
+}
+
 absl::StatusOr<BenchmarkInfo*> Conversation::GetMutableBenchmarkInfo() {
   return session_->GetMutableBenchmarkInfo();
 }

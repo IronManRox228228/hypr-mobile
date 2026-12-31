@@ -28,6 +28,7 @@
 #include "absl/strings/string_view.h"  // from @com_google_absl
 #include "absl/time/time.h"  // from @com_google_absl
 #include "litert/cc/litert_environment.h"  // from @litert
+#include "runtime/executor/prefill_report.h"
 #include "runtime/components/model_resources.h"
 #include "runtime/engine/engine_settings.h"
 #include "runtime/engine/io_types.h"
@@ -390,6 +391,13 @@ class SessionInterface {
   // Get the current step of the session.
   virtual absl::StatusOr<int> GetCurrentStep() const {
     return absl::UnimplementedError("GetCurrentStep not implemented.");
+  }
+
+  // Which processor read the latest prompt of this session, or nullopt if the
+  // executor does not record it.
+  virtual absl::StatusOr<std::optional<PrefillReport>> GetLastPrefillReport()
+      const {
+    return std::nullopt;
   }
 
   // Get the reference to the session config for the session.

@@ -273,6 +273,12 @@ class ExecutionManager {
       std::shared_ptr<std::atomic<bool>> absl_nonnull cancelled,
       absl::AnyInvocable<void(absl::StatusOr<Responses>)> callback) = 0;
 
+  // Which processor read the latest prompt of the session, if recorded.
+  virtual absl::StatusOr<std::optional<PrefillReport>> GetLastPrefillReport(
+      const SessionInfo& session_info) {
+    return std::nullopt;
+  }
+
   // Returns the current step of the session.
   // - session_info: The session info of the session.
   // Returns:
