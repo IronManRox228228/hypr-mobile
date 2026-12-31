@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common.chat
 
+import com.google.ai.edge.gallery.ui.common.TextEcho
 import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.hypr.PanelColumn
 import com.google.ai.edge.gallery.ui.theme.HyprShapes
@@ -586,17 +587,19 @@ fun MessageInputText(
         availableSkills.mapTo(mutableSetOf()) { SlashSkillMatcher.normalizedName(it.name) }
       }
     val textFieldState = rememberTextFieldState(initialText = curMessage)
+    // The box's text goes up to [curMessage] and comes back; only changes made elsewhere go in.
+    val echo = remember(textFieldState) { TextEcho(curMessage) }
     val currentCurMessage by rememberUpdatedState(curMessage)
     val currentOnValueChanged by rememberUpdatedState(onValueChanged)
     LaunchedEffect(curMessage) {
-      if (textFieldState.text.toString() != curMessage) {
-        textFieldState.setTextAndPlaceCursorAtEnd(curMessage)
+      echo.arrived(curMessage, textFieldState.text.toString())?.let {
+        textFieldState.setTextAndPlaceCursorAtEnd(it)
       }
     }
     LaunchedEffect(textFieldState) {
       snapshotFlow { textFieldState.text.toString() }
         .collect { newText ->
-          if (newText != currentCurMessage) {
+          if (echo.typed(newText)) {
             currentOnValueChanged(newText)
           }
         }
@@ -611,6 +614,7 @@ fun MessageInputText(
           val updatedMessage =
             SlashSkillMatcher.applyingSelection(skill = skill, input = currentCurMessage)
           textFieldState.setTextAndPlaceCursorAtEnd(updatedMessage)
+          echo.typed(updatedMessage)
           currentOnValueChanged(updatedMessage)
         }
       }

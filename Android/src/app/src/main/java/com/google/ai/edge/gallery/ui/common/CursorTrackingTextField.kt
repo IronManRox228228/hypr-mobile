@@ -83,8 +83,9 @@ fun CursorTrackingTextField(
   val density = LocalDensity.current
   val scope = rememberCoroutineScope()
 
+  val echo = remember { TextEcho(initialValue) }
   LaunchedEffect(initialValue) {
-    if (initialValue != textFieldValue.text) {
+    if (echo.arrived(initialValue, textFieldValue.text) != null) {
       textFieldValue =
         textFieldValue.copy(
           text = initialValue,
@@ -113,6 +114,7 @@ fun CursorTrackingTextField(
     enabled = enabled,
     onValueChange = { newValue ->
       textFieldValue = newValue
+      echo.typed(newValue.text)
       onValueChange(newValue.text)
     },
     onTextLayout = { textLayoutResult = it },

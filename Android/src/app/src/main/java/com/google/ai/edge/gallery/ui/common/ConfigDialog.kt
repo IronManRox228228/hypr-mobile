@@ -518,7 +518,6 @@ fun LabelRow(config: LabelConfig, values: SnapshotStateMap<String, Any>) {
   }
 }
 
-private class TextFieldSyncState(var lastSyncedText: String)
 
 private val SingleLineNewlineStripper = InputTransformation {
   if (asCharSequence().none { it == '\n' || it == '\r' }) return@InputTransformation
@@ -547,21 +546,18 @@ fun TextInputRow(config: TextInputConfig, values: SnapshotStateMap<String, Any>)
   val currentValue =
     ((values[key] as? String) ?: config.defaultValue).filterNot { it == '\n' || it == '\r' }
   val textFieldState = remember(key, values) { TextFieldState(initialText = currentValue) }
-  val syncState = remember(key, values) { TextFieldSyncState(lastSyncedText = currentValue) }
+  val echo = remember(key, values) { TextEcho(currentValue) }
 
   LaunchedEffect(textFieldState, values, key, currentValue) {
-    if (currentValue != syncState.lastSyncedText) {
-      syncState.lastSyncedText = currentValue
-      if (textFieldState.text.toString() != currentValue) {
-        textFieldState.setTextAndPlaceCursorAtEnd(currentValue)
-      }
+    echo.arrived(currentValue, textFieldState.text.toString())?.let {
+      textFieldState.setTextAndPlaceCursorAtEnd(it)
     }
   }
 
   LaunchedEffect(textFieldState, values, key) {
     snapshotFlow { textFieldState.text.toString() }
       .collect { text ->
-        syncState.lastSyncedText = text
+        echo.typed(text)
         if (values[key] != text) {
           values[key] = text
         }
