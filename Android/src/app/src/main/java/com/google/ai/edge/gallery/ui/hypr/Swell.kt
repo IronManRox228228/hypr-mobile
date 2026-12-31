@@ -52,7 +52,7 @@ object SheetTuning {
   /** How long the swell takes to stop when a reply starts, and to get back up to speed. */
   const val RAMP_NANOS = 600_000_000L
   /** With no touch for this long, the sheet comes to rest. */
-  const val IDLE_NANOS = 30_000_000_000L
+  const val IDLE_NANOS = 10_000_000_000L
   /** While the swell is stopped, the least time between redraws that follow the panels. */
   const val STILL_REDRAW_MILLIS = 100L
 

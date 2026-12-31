@@ -6,7 +6,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.database.ContentObserver
 import android.graphics.Paint
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
@@ -33,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
@@ -51,7 +51,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.exp
+import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -106,8 +108,11 @@ private const val SIZE_STEP_DP =
 private const val TAG = "HyprSheet"
 private const val OFF_TAG = "HyprSheetOff"
 private const val MAX_PANELS = 64
-// Set to DEBUG before the app starts to draw with points on every Android version.
-private const val POINTS_TAG = "HyprPoints"
+// A dot whose place is this far inside an opaque card cannot show: further than the card's cut
+// corners and a dot's largest move outside a ripple.
+private val HIDDEN_INSET = 24.dp
+// While panels have moved this recently, ripples are drawn no faster than the swell.
+private const val MOVED_NANOS = 200_000_000L
 private const val STEP_NANOS = 1_000_000_000L / SheetSim.STEPS_PER_SECOND
 
 /**
@@ -117,13 +122,10 @@ private const val STEP_NANOS = 1_000_000_000L / SheetSim.STEPS_PER_SECOND
 class SheetHost(
   private val mayMove: () -> Boolean,
   private val seed: Long = 0L,
-  shader: Boolean = false,
 ) {
   val sim = SheetSim()
   private val swell = Swell()
   private val clock = SwellClock()
-  /** Null where the dots are drawn as points: before Android 13, or if the shader failed. */
-  private var dotShader: DotShader? = if (shader) newShader() else null
   private var lastTouch = 0L
   private var touched = false
 
@@ -135,6 +137,7 @@ class SheetHost(
     val id: String,
     val colour: Int,
     var bounds: Rect,
+    var visible: Rect,
     var at: FloatArray,
   )
 
@@ -142,6 +145,14 @@ class SheetHost(
   private var spotsChanged = true
   /** Each place's dot colour: 0 for grey, or one more than the index of a scrap colour. */
   private var tints = ByteArray(0)
+  /** The places behind a card, whose dots are not worked out while nothing ripples. */
+  private var hidden = BooleanArray(0)
+  /** Set when a panel has moved without changing size, as in a scroll. */
+  private var shifted = false
+  private var movedAt = 0L
+  private var moved = false
+  /** The frame the points were worked out for. */
+  private var built = -1
 
   var wake by mutableIntStateOf(0)
     private set
@@ -165,23 +176,9 @@ class SheetHost(
   private var pushX = FloatArray(0)
   private var pushY = FloatArray(0)
   private var easing = false
-  private val points = Array(SIZE_STEPS) { FloatArray(0) }
-  private val counts = IntArray(SIZE_STEPS)
-  // This frame's dots: how far each is from its place, and how wide it is.
-  private var moveX = FloatArray(0)
-  private var moveY = FloatArray(0)
-  private var sizes = FloatArray(0)
-  private var dotPixels = IntArray(0)
-  private var colourPixels = IntArray(0)
-  private var coloursChanged = true
-  // Coloured dots, drawn after the grey ones when drawing points.
-  private var tinted = FloatArray(0)
-  private val tintPaint by lazy {
-    Paint().apply {
-      strokeCap = Paint.Cap.SQUARE
-      isAntiAlias = true
-    }
-  }
+  // One list of points for each size, in grey and then in each scrap colour.
+  private val points = Array(SIZE_STEPS * (Vinyl.COLOURS.size + 1)) { FloatArray(0) }
+  private val counts = IntArray(points.size)
   private val paints by lazy {
     Array(SIZE_STEPS) {
       Paint().apply {
@@ -209,19 +206,14 @@ class SheetHost(
     sim.resize(columns, rows)
     swell.resize(columns, rows, SPACING.value)
     swell.moveTo(clock.nanos)
-    moveX = FloatArray(columns * rows)
-    moveY = FloatArray(columns * rows)
-    sizes = FloatArray(columns * rows)
-    dotPixels = IntArray(columns * rows)
-    colourPixels = IntArray(columns * rows)
     tints = ByteArray(columns * rows)
-    tinted = FloatArray(columns * rows * 2)
+    hidden = BooleanArray(columns * rows)
     spotsChanged = true
     targetX = FloatArray(columns * rows)
     targetY = FloatArray(columns * rows)
     pushX = FloatArray(columns * rows)
     pushY = FloatArray(columns * rows)
-    for (s in 0 until SIZE_STEPS) points[s] = FloatArray(columns * rows * 2)
+    for (s in points.indices) points[s] = FloatArray(columns * rows * 2)
     panelsChanged = true
     panelChanges++
     frame++
@@ -240,14 +232,23 @@ class SheetHost(
   /**
    * Gathers coloured dots around the scraps of the card [key], which is at [bounds] in root
    * coordinates. [at] holds x and y of each scrap's spot in turn, in pixels from the card's corner.
+   * The card is opaque, and [visible] is the part of it that is not scrolled out of sight.
    */
-  fun setSpots(key: Any, id: String, colour: Int, bounds: Rect, at: FloatArray) {
+  fun setSpots(
+    key: Any,
+    id: String,
+    colour: Int,
+    bounds: Rect,
+    at: FloatArray,
+    visible: Rect = bounds,
+  ) {
     val card = spots[key]
     if (card == null) {
-      spots[key] = Spots(id, colour, bounds, at)
+      spots[key] = Spots(id, colour, bounds, visible, at)
     } else {
-      if (card.bounds == bounds && card.at.contentEquals(at)) return
+      if (card.bounds == bounds && card.visible == visible && card.at.contentEquals(at)) return
       card.bounds = bounds
+      card.visible = visible
       card.at = at
     }
     changed()
@@ -269,11 +270,35 @@ class SheetHost(
     return tints[j * sim.columns + i] - 1
   }
 
+  /** Whether the dot in column [i] and row [j] is left out as being behind a card. */
+  internal fun isHidden(i: Int, j: Int): Boolean {
+    updateTints()
+    return hidden[j * sim.columns + i]
+  }
+
   private fun updateTints() {
     if (!spotsChanged || spacing <= 0f) return
     spotsChanged = false
-    coloursChanged = true
     tints.fill(0)
+    hidden.fill(false)
+    val inset = HIDDEN_INSET.value * density
+    for (card in spots.values) {
+      val bounds = card.bounds
+      val visible = card.visible
+      val left = maxOf(bounds.left + inset, visible.left)
+      val top = maxOf(bounds.top + inset, visible.top)
+      val right = minOf(bounds.right - inset, visible.right)
+      val bottom = minOf(bounds.bottom - inset, visible.bottom)
+      if (left >= right || top >= bottom) continue
+      // Column i is at (i - 1) * spacing.
+      val firstColumn = (ceil(left / spacing).toInt() + 1).coerceAtLeast(0)
+      val lastColumn = (floor(right / spacing).toInt() + 1).coerceAtMost(sim.columns - 1)
+      val firstRow = (ceil(top / spacing).toInt() + 1).coerceAtLeast(0)
+      val lastRow = (floor(bottom / spacing).toInt() + 1).coerceAtMost(sim.rows - 1)
+      for (j in firstRow..lastRow) for (i in firstColumn..lastColumn) {
+        hidden[j * sim.columns + i] = true
+      }
+    }
     val limit = Vinyl.SPREAD_LIMIT * density
     for (card in spots.values) {
       val bounds = card.bounds
@@ -369,6 +394,13 @@ class SheetHost(
       alpha = 1f
     }
     swell.moveTo(clock.nanos)
+    if (shifted) {
+      shifted = false
+      moved = true
+      movedAt = now
+    } else if (moved && now - movedAt >= MOVED_NANOS) {
+      moved = false
+    }
     updateTarget()
     if (stopping && clock.stopped) {
       pushToTarget()
@@ -383,6 +415,10 @@ class SheetHost(
   /** True while a reply is being generated, or the sheet is idle, and everything has stopped. */
   val paused: Boolean
     get() = (!mayMove() || idle) && clock.stopped && !sim.moving
+
+  /** Whether ripples are drawn on every display frame: not while the screen's panels move. */
+  internal val rippling: Boolean
+    get() = sim.moving && !moved
 
   /** Counts the redraws asked for. */
   internal val redraws: Int
@@ -402,7 +438,7 @@ class SheetHost(
         frame++
         delay(SheetTuning.STILL_REDRAW_MILLIS)
       } else {
-        val fps = pacer.fps(sim.moving)
+        val fps = pacer.fps(rippling)
         if (fps > 0) delay(pacer.sleepMillis(System.nanoTime()))
         nextFrame { now -> if (pacer.due(now, fps)) tick(now) }
       }
@@ -435,6 +471,10 @@ class SheetHost(
       val r = bounds.right
       val b = bounds.bottom
       if (panels[at] == l && panels[at + 1] == t && panels[at + 2] == r && panels[at + 3] == b) return
+      // A press shrinks a panel, a scroll or a transition only moves it.
+      val width = panels[at + 2] - panels[at]
+      val height = panels[at + 3] - panels[at + 1]
+      if (width > 0f && abs(r - l - width) < 0.5f && abs(b - t - height) < 0.5f) shifted = true
       panels[at] = l
       panels[at + 1] = t
       panels[at + 2] = r
@@ -492,15 +532,26 @@ class SheetHost(
   /** Draws the part of the sheet behind a screen whose top left corner is at [origin]. */
   fun draw(scope: DrawScope, origin: Offset) =
     with(scope) {
-      frame // Subscribes this draw to new frames.
+      val now = frame // Subscribes this draw to new frames.
       if (sim.columns == 0) return@with
-      val reach = place()
-      updateTints()
+      // A screen that is only moving, or a second one in the same frame, draws the same points.
+      if (now != built) {
+        built = now
+        place()
+      }
       drawIntoCanvas { canvas ->
         val native = canvas.nativeCanvas
         native.save()
         native.clipRect(0f, 0f, size.width, size.height)
-        if (!drawShader(native, origin, size.width, size.height, reach)) drawDots(native, origin)
+        native.translate(-origin.x, -origin.y)
+        for (group in points.indices) {
+          if (counts[group] == 0) continue
+          val step = group % SIZE_STEPS
+          val tint = group / SIZE_STEPS
+          paints[step].color = if (tint == 0) SheetTuning.DOT_COLOR else Vinyl.COLOURS[tint - 1]
+          paints[step].strokeWidth = (SheetTuning.MIN_SIZE_DP + step * SIZE_STEP_DP) * density
+          native.drawPoints(points[group], 0, counts[group], paints[step])
+        }
         native.restore()
       }
       // For watching the draw rate on a phone, release builds included:
@@ -508,11 +559,8 @@ class SheetHost(
       if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "draw ${++draws}")
     }
 
-  /**
-   * Works out where each dot is and how large. Returns the furthest any of them reaches from its
-   * place, across or down, in pixels.
-   */
-  private fun place(): Float {
+  /** Works out where each dot that can be seen is and how large, in root coordinates. */
+  private fun place() {
     val columns = sim.columns
     val rows = sim.rows
     val moves = animated
@@ -520,14 +568,18 @@ class SheetHost(
       updateTarget()
       pushToTarget()
     }
+    updateTints()
+    counts.fill(0)
+    // A ripple can carry a dot out from behind a card.
+    val all = sim.moving
     val bend = 5f * density
     val move = SheetTuning.MOVE_DP * density
-    var reach = 0f
     for (j in 1 until rows - 1) for (i in 1 until columns - 1) {
       val k = j * columns + i
+      if (hidden[k] && !all) continue
       var size = SheetTuning.STILL_SIZE_DP
-      var x = pushX[k]
-      var y = pushY[k]
+      var x = (i - 1) * spacing + pushX[k]
+      var y = (j - 1) * spacing + pushY[k]
       if (moves) {
         swell.at(i, j)
         size = SheetTuning.sizeFor(swell.height)
@@ -537,107 +589,16 @@ class SheetHost(
       size += sim.heightAt(k, alpha) * 0.4f
       x += (sim.heightAt(k - 1, alpha) - sim.heightAt(k + 1, alpha)) * bend
       y += (sim.heightAt(k - columns, alpha) - sim.heightAt(k + columns, alpha)) * bend
-      moveX[k] = x
-      moveY[k] = y
-      // A dot pushed to less than nothing is drawn as wide as it is deep, as points are.
-      val width = abs(size) * density
-      sizes[k] = width
-      reach = maxOf(reach, abs(x) + width / 2, abs(y) + width / 2)
-    }
-    return reach
-  }
-
-  /** Draws with the shader if there is one. False if the dots are still to be drawn. */
-  private fun drawShader(
-    canvas: android.graphics.Canvas,
-    origin: Offset,
-    width: Float,
-    height: Float,
-    reach: Float,
-  ): Boolean {
-    val shader = dotShader ?: return false
-    if (Build.VERSION.SDK_INT < DotTexture.SHADER_SDK || !canvas.isHardwareAccelerated) return false
-    return try {
-      val columns = sim.columns
-      val rows = sim.rows
-      if (coloursChanged) {
-        coloursChanged = false
-        for (k in colourPixels.indices) {
-          val tint = tints[k].toInt()
-          colourPixels[k] = if (tint == 0) SheetTuning.DOT_COLOR else Vinyl.COLOURS[tint - 1]
-        }
-        shader.setColours(colourPixels, columns, rows)
-      }
-      val level = DotTexture.levelFor(reach, spacing)
-      val range = level.range * spacing
-      val maxSize = DotTexture.MAX_SIZE_DP * density
-      dotPixels.fill(DotTexture.NONE)
-      for (j in 1 until rows - 1) for (i in 1 until columns - 1) {
-        val k = j * columns + i
-        dotPixels[k] = DotTexture.encode(moveX[k], moveY[k], sizes[k], range, maxSize)
-      }
-      shader.draw(
-        canvas,
-        dotPixels,
-        columns,
-        rows,
-        level,
-        spacing,
-        maxSize,
-        origin.x,
-        origin.y,
-        width,
-        height,
-      )
-      true
-    } catch (e: RuntimeException) {
-      Log.w(TAG, "The dot shader failed, drawing points instead", e)
-      dotShader = null
-      false
-    }
-  }
-
-  /** Draws the dots as points, one call for each size, and one more for each coloured size. */
-  private fun drawDots(canvas: android.graphics.Canvas, origin: Offset) {
-    val columns = sim.columns
-    counts.fill(0)
-    for (j in 1 until sim.rows - 1) for (i in 1 until columns - 1) {
-      val k = j * columns + i
-      val x = (i - 1) * spacing + moveX[k] - origin.x
-      val y = (j - 1) * spacing + moveY[k] - origin.y
-      if (tints[k].toInt() != 0) {
-        tintPaint.color = Vinyl.COLOURS[tints[k] - 1]
-        tintPaint.strokeWidth = sizes[k]
-        canvas.drawPoint(x, y, tintPaint)
-        continue
-      }
       val s =
-        ((sizes[k] / density - SheetTuning.MIN_SIZE_DP) / SIZE_STEP_DP + 0.5f)
-          .toInt()
-          .coerceIn(0, SIZE_STEPS - 1)
-      val at = counts[s]
-      points[s][at] = x
-      points[s][at + 1] = y
-      counts[s] = at + 2
-    }
-    for (s in 0 until SIZE_STEPS) {
-      paints[s].strokeWidth = (SheetTuning.MIN_SIZE_DP + s * SIZE_STEP_DP) * density
-      canvas.drawPoints(points[s], 0, counts[s], paints[s])
+        ((size - SheetTuning.MIN_SIZE_DP) / SIZE_STEP_DP + 0.5f).toInt().coerceIn(0, SIZE_STEPS - 1)
+      val group = tints[k] * SIZE_STEPS + s
+      val at = counts[group]
+      points[group][at] = x
+      points[group][at + 1] = y
+      counts[group] = at + 2
     }
   }
 }
-
-private fun newShader(): DotShader? =
-  if (Build.VERSION.SDK_INT < DotTexture.SHADER_SDK) {
-    null
-  } else {
-    try {
-      DotShader()
-    } catch (e: RuntimeException) {
-      Log.w(TAG, "The dot shader did not compile, drawing points instead", e)
-      null
-    }
-  }
 
 private const val SEED_PREFS = "hypr"
 private const val SEED_KEY = "scrapSeed"
@@ -668,12 +629,7 @@ fun HyprSheetRoot(modifier: Modifier = Modifier, content: @Composable () -> Unit
   val lifecycle = LocalLifecycleOwner.current.lifecycle
   val off = remember { Log.isLoggable(OFF_TAG, Log.DEBUG) }
   val host = remember {
-    val points = Log.isLoggable(POINTS_TAG, Log.DEBUG)
-    SheetHost(
-      mayMove = { !SheetStill.isGenerating },
-      seed = scrapSeed(context),
-      shader = DotTexture.useShader(Build.VERSION.SDK_INT, points),
-    )
+    SheetHost(mayMove = { !SheetStill.isGenerating }, seed = scrapSeed(context))
   }
 
   DisposableEffect(context) {
@@ -769,7 +725,13 @@ fun HyprSheetHost(modifier: Modifier = Modifier, content: @Composable () -> Unit
     if (host == null) {
       content()
     } else {
-      Spacer(Modifier.matchParentSize().graphicsLayer().drawBehind { host.draw(this, origin) })
+      // Kept as a picture of its own, so that the dots are drawn when they change and not again for
+      // every frame of a scroll above them.
+      Spacer(
+        Modifier.matchParentSize()
+          .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+          .drawBehind { host.draw(this, origin) }
+      )
       CompositionLocalProvider(
         LocalSheet provides host,
         LocalSheetDrawn provides true,

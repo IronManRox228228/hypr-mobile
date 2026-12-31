@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
@@ -40,6 +41,21 @@ private fun path(points: FloatArray, unit: Float, closed: Boolean): Path =
     if (closed) close()
   }
 
+private class ScrapCache(private val seed: Long, private val taskId: String) {
+  private var width = -1f
+  private var height = -1f
+  private var made = emptyList<Vinyl.Scrap>()
+
+  fun scraps(width: Float, height: Float): List<Vinyl.Scrap> {
+    if (width != this.width || height != this.height) {
+      this.width = width
+      this.height = height
+      made = Vinyl.scraps(seed, taskId, width, height, CARD_CUT.value)
+    }
+    return made
+  }
+}
+
 /**
  * The torn wrap on a home card: scraps in [colourIndex]'s colour along its edges, the card's
  * outline over them, and dots of the same colour beside them on the sheet. Goes on the card itself.
@@ -50,6 +66,8 @@ fun Modifier.tornWrap(taskId: String, colourIndex: Int): Modifier {
   val seed = remember { scrapSeed(context) }
   val sheet = LocalSheet.current
   val key = remember { Any() }
+  // A card is placed again on every frame of a scroll, and its scraps only change with its size.
+  val cache = remember(seed, taskId) { ScrapCache(seed, taskId) }
   val density = LocalDensity.current.density
   val mirrored = LocalLayoutDirection.current == LayoutDirection.Rtl
   val outline = MaterialTheme.colorScheme.outline
@@ -61,7 +79,7 @@ fun Modifier.tornWrap(taskId: String, colourIndex: Int): Modifier {
       if (sheet == null) return@onGloballyPositioned
       val width = coordinates.size.width / density
       val height = coordinates.size.height / density
-      val scraps = Vinyl.scraps(seed, taskId, width, height, CARD_CUT.value)
+      val scraps = cache.scraps(width, height)
       val spots = FloatArray(scraps.size * 2)
       for ((i, scrap) in scraps.withIndex()) {
         spots[i * 2] = (if (mirrored) width - scrap.spotX else scrap.spotX) * density
@@ -69,12 +87,11 @@ fun Modifier.tornWrap(taskId: String, colourIndex: Int): Modifier {
       }
       // Not boundsInRoot, which is cut off where the card is scrolled out of sight.
       val bounds = Rect(coordinates.positionInRoot(), coordinates.size.toSize())
-      sheet.setSpots(key, taskId, colourIndex, bounds, spots)
+      sheet.setSpots(key, taskId, colourIndex, bounds, spots, coordinates.boundsInRoot())
     }
     .drawWithCache {
       val unit = 1.dp.toPx()
-      val scraps =
-        Vinyl.scraps(seed, taskId, size.width / unit, size.height / unit, CARD_CUT.value)
+      val scraps = cache.scraps(size.width / unit, size.height / unit)
       val strips = scraps.map { path(it.outline, unit, closed = true) }
       val tears = scraps.map { path(it.torn, unit, closed = false) }
       val flakes = scraps.flatMap { scrap -> scrap.flakes.map { path(it, unit, closed = true) } }

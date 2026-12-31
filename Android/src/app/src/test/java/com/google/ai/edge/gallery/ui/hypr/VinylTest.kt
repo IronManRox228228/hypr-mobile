@@ -107,4 +107,48 @@ class VinylTest {
     // Ten rows of dots further up.
     assertEquals(before.drop(10 * columns), after.dropLast(10 * columns))
   }
+
+  @Test
+  fun dotsWellInsideTheVisiblePartOfACardAreLeftOut() {
+    val host = host(7)
+    // The top 40 of the card are scrolled out of sight.
+    val visible = androidx.compose.ui.geometry.Rect(24f, 440f, 196f, 620f)
+    host.setSpots("card", "llm_chat", 2, card, floatArrayOf(172f, 100f), visible)
+
+    var hidden = 0
+    for (j in 0 until host.sim.rows) for (i in 0 until host.sim.columns) {
+      if (!host.isHidden(i, j)) continue
+      hidden++
+      assertTrue((i - 1) * 8f in 48f..172f)
+      assertTrue((j - 1) * 8f in 440f..596f)
+    }
+    assertTrue("$hidden", hidden > 200)
+
+    host.removeSpots("card")
+    assertTrue((0 until host.sim.rows).none { host.isHidden(10, it) })
+  }
+
+  @Test
+  fun aRippleIsDrawnNoFasterWhilePanelsMove() {
+    val host = host(7)
+    var now = 1_000_000_000L
+    fun tick() {
+      now += 16_000_000L
+      host.tick(now)
+    }
+    host.setPanel("card", card)
+    tick()
+    host.press(card)
+    tick()
+    assertTrue(host.rippling)
+    // Shrunk by the press.
+    host.setPanel("card", card.deflate(2f))
+    tick()
+    assertTrue(host.rippling)
+    // Scrolled.
+    host.setPanel("card", card.deflate(2f).translate(0f, -10f))
+    tick()
+    assertTrue(!host.rippling)
+  }
+
 }
