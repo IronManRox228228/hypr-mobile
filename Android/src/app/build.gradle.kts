@@ -71,14 +71,7 @@ android {
   }
   // The NPU dispatch library must exist as a file in nativeLibraryDir.
   packaging { jniLibs { useLegacyPackaging = true } }
-  testOptions {
-    unitTests {
-      isReturnDefaultValues = true
-      isIncludeAndroidResources = true
-      // Screen renders (src/testDebug) write their images when recording is on.
-      all { it.systemProperty("roborazzi.test.record", "true") }
-    }
-  }
+  testOptions { unitTests { isReturnDefaultValues = true } }
 }
 
 kotlin {
@@ -130,12 +123,6 @@ dependencies {
   ksp("org.jetbrains.kotlin:kotlin-metadata-jvm:2.4.0")
   annotationProcessor("org.jetbrains.kotlin:kotlin-metadata-jvm:2.4.0")
   testImplementation(libs.junit)
-  // Screen renders only. None of this is part of any APK.
-  testDebugImplementation("io.github.takahirom.roborazzi:roborazzi:1.85.0")
-  testDebugImplementation("org.robolectric:robolectric:4.18.1")
-  testDebugImplementation("io.mockk:mockk:1.14.13")
-  testDebugImplementation(platform(libs.androidx.compose.bom))
-  testDebugImplementation(libs.androidx.ui.test.junit4)
   androidTestImplementation(libs.androidx.junit)
   androidTestImplementation(libs.androidx.espresso.core)
   androidTestImplementation(platform(libs.androidx.compose.bom))
