@@ -1,8 +1,31 @@
 # NPU prefill with CPU decode for LiteRT-LM on MediaTek
 
-Status: draft, waiting for approval
+Status: approved to build on 2026-12-31, with the Edge Gallery app as the target.
+The section "Changes for the app" overrides anything below that disagrees with it.
 Tested device: Tecno Pova 7 Pro, Dimensity 7300 (MT6878), Android 16
 Tested model: Gemma 4 E2B
+
+## Changes for the app
+
+The user asked for a modified Edge Gallery as a daily driver, built without the
+phone, and then tested by them. This changes the design as follows:
+
+- **The app is the product.** The command-line program is no longer a goal. The
+  Kotlin API gets the new option, and Gallery gets a "CPU + NPU" accelerator.
+- **The app installs beside Google's Gallery** under its own application ID, since
+  it cannot carry Google's signature. Chats and downloads are not shared.
+- **The NPU graph is the copy already compiled for this phone.** The app does not
+  compile it, so the compiler plugin and the wait of a few minutes at first start
+  are gone. If a system update makes the file unusable, the app says so and uses
+  the CPU.
+- **Masks are computed in C++ and positions come from a small table**, instead of
+  running a helper graph.
+- **The NPU's cache copy is refreshed from the CPU cache at the start of every
+  prompt**, instead of tracking which positions are valid. It costs well under
+  0.1 s and cannot go stale after a rollback, reset or session switch.
+- **Whether an ordinary app may use the NPU is still unknown.** The app must show
+  which processor read each prompt, and why, so the first test answers it.
+- Phone checks happen only when the user hands the phone over.
 
 ## Why
 
