@@ -15,7 +15,9 @@ permissions:
   contents: read
 
 env:
-  DEFAULT_TESTS: //runtime/executor:llm_executor_settings_test
+  DEFAULT_TESTS: >-
+    //runtime/executor:llm_executor_settings_test
+    //runtime/executor:npu_prefill_util_test
 
 jobs:
   android-arm64:

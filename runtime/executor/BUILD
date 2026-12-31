@@ -473,6 +473,27 @@ cc_test(
 )
 
 cc_library(
+    name = "npu_prefill_util",
+    srcs = ["npu_prefill_util.cc"],
+    hdrs = ["npu_prefill_util.h"],
+    deps = [
+        "@com_google_absl//absl/log:absl_check",
+        "@com_google_absl//absl/strings",
+        "@com_google_absl//absl/types:span",
+    ],
+)
+
+cc_test(
+    name = "npu_prefill_util_test",
+    srcs = ["npu_prefill_util_test.cc"],
+    deps = [
+        ":npu_prefill_util",
+        "@com_google_googletest//:gtest_main",
+        "@com_google_absl//absl/types:span",
+    ],
+)
+
+cc_library(
     name = "llm_litert_compiled_model_executor",
     srcs = ["llm_litert_compiled_model_executor.cc"],
     hdrs = ["llm_litert_compiled_model_executor.h"],
