@@ -14,26 +14,197 @@
 
 #include "runtime/engine/cpu_affinity_utils.h"
 
-#if defined(__ANDROID__)
+#if defined(__linux__)
 #include <sched.h>
+#include <unistd.h>
+#endif  // defined(__linux__)
+
+#if defined(__ANDROID__)
 #include <sys/system_properties.h>
 #include <sys/types.h>
-#include <unistd.h>
 
 #include <cerrno>
 #include <cstring>
+#endif  // defined(__ANDROID__)
+
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <fstream>
+#include <memory>
+#include <optional>
+#include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "absl/log/absl_log.h"  // from @com_google_absl
 #include "absl/status/status.h"  // from @com_google_absl
-#include "absl/status/statusor.h"  // from @com_google_absl
 #include "absl/strings/str_cat.h"  // from @com_google_absl
-#include "runtime/util/status_macros.h"
-#endif  // defined(__ANDROID__)
+#include "absl/strings/str_join.h"  // from @com_google_absl
+#include "absl/strings/string_view.h"  // from @com_google_absl
 
 namespace litert::lm {
+
+namespace {
+
+// The pinning of the calling thread by the innermost ScopedCpuAffinity.
+thread_local std::set<int> pinned_cores;
+thread_local std::set<int> unpinned_cores;
+
+#if defined(__linux__)
+bool SetCallerCpus(const std::vector<int>& cores) {
+  cpu_set_t mask;
+  CPU_ZERO(&mask);
+  for (int cpu : cores) {
+    CPU_SET(cpu, &mask);
+  }
+  return sched_setaffinity(0, sizeof(mask), &mask) == 0;
+}
+#endif  // defined(__linux__)
+
+std::optional<int64_t> ReadNumber(const std::string& path) {
+  std::ifstream file(path);
+  int64_t value = 0;
+  if (!(file >> value) || value <= 0) {
+    return std::nullopt;
+  }
+  return value;
+}
+
+// Whether every one of `cores` has a value.
+bool Covers(const std::vector<std::optional<int64_t>>& values,
+            const std::vector<int>& cores) {
+  return !cores.empty() &&
+         std::all_of(cores.begin(), cores.end(), [&values](int cpu) {
+           return cpu >= 0 && static_cast<size_t>(cpu) < values.size() &&
+                  values[cpu].has_value();
+         });
+}
+
+}  // namespace
+
+CoreSelection SelectFastCores(const CpuReadings& readings,
+                              const std::vector<int>& allowed_cores,
+                              int thread_count) {
+  const bool by_capacity = Covers(readings.capacity, allowed_cores);
+  if (!by_capacity && !Covers(readings.max_freq, allowed_cores)) {
+    return {{}, "cannot read the capacity or the maximum frequency of the CPUs"};
+  }
+  const auto& values = by_capacity ? readings.capacity : readings.max_freq;
+
+  int64_t highest = 0;
+  int64_t lowest = 0;
+  for (const auto& value : values) {
+    if (!value.has_value()) continue;
+    highest = std::max(highest, *value);
+    lowest = lowest == 0 ? *value : std::min(lowest, *value);
+  }
+
+  std::vector<int> fast;
+  for (int cpu : allowed_cores) {
+    const int64_t value = *values[cpu];
+    if (by_capacity ? value * 5 >= highest * 2
+                    : value > lowest || highest == lowest) {
+      fast.push_back(cpu);
+    }
+  }
+
+  const std::string basis = by_capacity ? "capacity" : "maximum frequency";
+  if (fast.size() == allowed_cores.size()) {
+    return {{}, absl::StrCat("every allowed core is fast by ", basis)};
+  }
+  if (fast.empty() || static_cast<int>(fast.size()) < thread_count) {
+    return {{},
+            absl::StrCat("only ", fast.size(), " fast cores by ", basis,
+                         " for ", thread_count, " threads")};
+  }
+  return {std::move(fast), absl::StrCat("chosen by ", basis)};
+}
+
+CpuReadings ReadCpuReadings(const std::string& cpu_dir, int num_cpus) {
+  CpuReadings readings;
+  for (int cpu = 0; cpu < num_cpus; ++cpu) {
+    const std::string dir = absl::StrCat(cpu_dir, "/cpu", cpu);
+    readings.capacity.push_back(
+        ReadNumber(absl::StrCat(dir, "/cpu_capacity")));
+    readings.max_freq.push_back(
+        ReadNumber(absl::StrCat(dir, "/cpufreq/cpuinfo_max_freq")));
+  }
+  return readings;
+}
+
+std::vector<int> GetCallerCpus() {
+  std::vector<int> cores;
+#if defined(__linux__)
+  cpu_set_t mask;
+  CPU_ZERO(&mask);
+  if (sched_getaffinity(0, sizeof(mask), &mask) == 0) {
+    for (int cpu = 0; cpu < CPU_SETSIZE; ++cpu) {
+      if (CPU_ISSET(cpu, &mask)) cores.push_back(cpu);
+    }
+  }
+#endif  // defined(__linux__)
+  return cores;
+}
+
+ScopedCpuAffinity::ScopedCpuAffinity(const std::vector<int>& cores) {
+#if defined(__linux__)
+  if (cores.empty()) return;
+  previous_ = GetCallerCpus();
+  if (previous_.empty() || !SetCallerCpus(cores)) return;
+  active_ = true;
+  outer_pinned_ = pinned_cores;
+  outer_unpinned_ = unpinned_cores;
+  pinned_cores = std::set<int>(cores.begin(), cores.end());
+  unpinned_cores = std::set<int>(previous_.begin(), previous_.end());
+#endif  // defined(__linux__)
+}
+
+ScopedCpuAffinity::~ScopedCpuAffinity() {
+#if defined(__linux__)
+  if (!active_) return;
+  if (!SetCallerCpus(previous_)) {
+    ABSL_LOG(WARNING) << "Failed to restore the CPU affinity.";
+  }
+  pinned_cores = outer_pinned_;
+  unpinned_cores = outer_unpinned_;
+#endif  // defined(__linux__)
+}
+
+std::set<int> ScopedCpuAffinity::PinnedCores() { return pinned_cores; }
+
+std::set<int> ScopedCpuAffinity::UnpinnedCores() { return unpinned_cores; }
+
+std::unique_ptr<ScopedCpuAffinity> PinToFastCores(int thread_count) {
+  CoreSelection selection;
+#if defined(__ANDROID__)
+  char property[PROP_VALUE_MAX] = {0};
+  __system_property_get("debug.hypr.pin", property);
+  if (std::string(property) == "0") {
+    selection.reason = "turned off by debug.hypr.pin";
+  } else {
+    selection = SelectFastCores(
+        ReadCpuReadings("/sys/devices/system/cpu",
+                        static_cast<int>(sysconf(_SC_NPROCESSORS_CONF))),
+        GetCallerCpus(), thread_count);
+  }
+#else
+  selection.reason = "not an Android device";
+#endif  // defined(__ANDROID__)
+  auto pin = std::make_unique<ScopedCpuAffinity>(selection.cores);
+  if (pin->active()) {
+    ABSL_LOG(INFO) << "CPU workers pinned to cores "
+                   << absl::StrJoin(selection.cores, ",") << ", "
+                   << selection.reason << ".";
+  } else {
+    ABSL_LOG(INFO) << "CPU workers not pinned: "
+                   << (selection.cores.empty() ? selection.reason
+                                               : "setting affinity failed")
+                   << ".";
+  }
+  return pin;
+}
 
 #if defined(__ANDROID__)
 

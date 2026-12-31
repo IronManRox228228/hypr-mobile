@@ -78,6 +78,7 @@ THREADED_EXECUTION_MANAGER_COMMON_DEPS = [
     "//runtime/components:sampler_factory",
     "//runtime/components:stop_token_detector",
     "//runtime/core:tasks",
+    "//runtime/engine:cpu_affinity_utils",
     "//runtime/engine:engine_interface",
     "//runtime/engine:engine_settings",
     "//runtime/engine:io_types",

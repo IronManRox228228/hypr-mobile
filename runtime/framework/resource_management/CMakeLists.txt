@@ -74,6 +74,7 @@ target_include_directories(runtime_framework_resource_manager_threaded_execution
 
 target_link_libraries(runtime_framework_resource_manager_threaded_execution_manager
   PUBLIC
+    LiteRTLM::Runtime::Engine::CpuAffinityUtils
     LiteRTLM::Runtime::Framework::ThreadOptions
     LiteRTLM::Runtime::Util::RuntimeDebugger
     LITERTLM_DEPS

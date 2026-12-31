@@ -105,6 +105,7 @@ cc_library(
         "@com_google_absl//absl/strings:string_view",
         "//runtime/executor:executor_backend_registry",
         "//runtime/executor:executor_settings_base",
+        "//runtime/executor:llm_executor_settings",
     ],
 )
 
@@ -129,9 +130,7 @@ cc_library(
     deps = [
         "@com_google_absl//absl/log:absl_log",
         "@com_google_absl//absl/status",
-        "@com_google_absl//absl/status:statusor",
         "@com_google_absl//absl/strings",
-        "//runtime/util:litert_status_util",
     ],
 )
 

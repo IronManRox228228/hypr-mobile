@@ -55,6 +55,7 @@
 #include "runtime/components/sampler_factory.h"
 #include "runtime/components/stop_token_detector.h"
 #include "runtime/core/tasks.h"
+#include "runtime/engine/cpu_affinity_utils.h"
 #include "runtime/engine/engine.h"
 #include "runtime/engine/engine_settings.h"
 #include "runtime/engine/io_types.h"
@@ -138,13 +139,20 @@ ThreadedExecutionManager::ThreadedExecutionManager(
       resource_manager_(std::move(resource_manager)),
       litert_env_(litert_env),
       runtime_debugger_(std::move(runtime_debugger)) {
+  // Both pools create their threads at the first task, after the engine's
+  // creator has its own cores back, so the affinity is set on the pools. The
+  // execution thread decodes and takes a share of the CPU kernels' work. The
+  // callback thread is started by it and must not stay on the fast cores.
   execution_thread_pool_ = std::make_unique<ThreadPool>(
       /*name_prefix=*/"execution_thread_pool",
       /*max_num_threads=*/1,
-      ThreadOptions().set_stack_size(kExecutionThreadStackSize));
-  callback_thread_pool_ =
-      std::make_unique<ThreadPool>(/*name_prefix=*/"callback_thread_pool",
-                                   /*max_num_threads=*/1);
+      ThreadOptions()
+          .set_stack_size(kExecutionThreadStackSize)
+          .set_cpu_set(ScopedCpuAffinity::PinnedCores()));
+  callback_thread_pool_ = std::make_unique<ThreadPool>(
+      /*name_prefix=*/"callback_thread_pool",
+      /*max_num_threads=*/1,
+      ThreadOptions().set_cpu_set(ScopedCpuAffinity::UnpinnedCores()));
 }
 
 ThreadedExecutionManager::~ThreadedExecutionManager() {

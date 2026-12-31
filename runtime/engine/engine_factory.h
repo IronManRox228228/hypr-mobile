@@ -33,6 +33,7 @@
 #include "runtime/engine/engine_settings.h"
 #include "runtime/executor/executor_backend_registry.h"
 #include "runtime/executor/executor_settings_base.h"
+#include "runtime/executor/llm_executor_settings.h"
 
 namespace litert::lm {
 
@@ -145,6 +146,20 @@ class EngineFactory {
       auto status = SetCpuAffinity(cores);
       if (!status.ok()) {
         ABSL_LOG(WARNING) << "Failed to set CPU affinity: " << status;
+      }
+    }
+
+    // Elsewhere, keep the CPU workers on the fast cores. The threads that the
+    // engine creates below stay there; the caller gets its own cores back when
+    // this returns.
+    std::unique_ptr<ScopedCpuAffinity> pin;
+    const auto& executor_settings = settings.GetMainExecutorSettings();
+    if (!IsPixelTensorDevice() &&
+        executor_settings.GetBackend() == Backend::CPU) {
+      const auto cpu_config =
+          executor_settings.GetBackendConfig<CpuConfig>();
+      if (cpu_config.ok()) {
+        pin = PinToFastCores(cpu_config->number_of_threads);
       }
     }
 
