@@ -428,6 +428,50 @@ TEST(LlmLiteRtCompiledModelExecutorStaticTest, PrefillTest) {
   EXPECT_EQ(current_step, 3);
 }
 
+TEST(LlmLiteRtCompiledModelExecutorStaticTest,
+     NpuPrefillThatCannotStartReadsOnTheCpuAndSaysWhy) {
+  LITERT_ASSERT_OK_AND_ASSIGN(
+      auto env, Environment::Create(std::vector<Environment::Option>()));
+  auto model_path =
+      std::filesystem::path(::testing::SrcDir()) / kTestStaticModelPath;
+  ASSERT_OK_AND_ASSIGN(
+      auto model_resources,
+      CreateExecutorModelResourcesLitertLm(model_path.string()));
+  ASSERT_OK_AND_ASSIGN(auto model_assets,
+                       ModelAssets::Create(model_path.string()));
+  for (const bool set_option : {false, true}) {
+    SCOPED_TRACE(set_option);
+    ASSERT_OK_AND_ASSIGN(
+        auto executor_settings,
+        LlmExecutorSettings::CreateDefault(model_assets, Backend::CPU));
+    executor_settings.SetCacheDir(":nocache");
+    executor_settings.SetMaxNumTokens(kMaxNumTokens);
+    if (set_option) {
+      executor_settings.SetNpuPrefillOptions(
+          {"/no/such/model", "/no/such/rope", "/no/such/dir"});
+    }
+    ASSERT_OK_AND_ASSIGN(auto executor,
+                         LlmLiteRtCompiledModelExecutorStatic::Create(
+                             executor_settings, env, *model_resources));
+    const std::vector<int> tokens = {2, 90, 47, 90};
+    ASSERT_OK(executor->Prefill(MakeTextInputs(tokens)));
+
+    const std::optional<PrefillReport> report =
+        executor->GetLastPrefillReport();
+    EXPECT_EQ(report.has_value(), set_option);
+    if (report.has_value()) {
+      EXPECT_EQ(report->npu_tokens, 0);
+      // The last token stays pending until the next step.
+      EXPECT_EQ(report->cpu_tokens, 3);
+      EXPECT_THAT(report->cpu_reason, HasSubstr("NPU"));
+      // The report travels with the context of its session.
+      ASSERT_OK_AND_ASSIGN(RuntimeState state, executor->GetRuntimeState());
+      ASSERT_TRUE(state.last_prefill_report.has_value());
+      EXPECT_EQ(state.last_prefill_report->cpu_tokens, 3);
+    }
+  }
+}
+
 TEST(LlmLiteRtCompiledModelExecutorStaticTest, ResetTest) {
   auto model_path =
       std::filesystem::path(::testing::SrcDir()) / kTestStaticModelPath;

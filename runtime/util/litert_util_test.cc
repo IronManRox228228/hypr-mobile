@@ -364,6 +364,41 @@ TEST(LiteRtUtilTest,
 #endif
 }
 
+TEST(LiteRtUtilTest, CreateEnvironment_CpuWithNpuPrefill_SetsDispatchDir) {
+  auto model_assets = ModelAssets::Create(TestTaskPath());
+  ASSERT_OK(model_assets);
+
+  auto cpu_settings =
+      EngineSettings::CreateDefault(*model_assets, Backend::CPU);
+  ASSERT_OK(cpu_settings);
+  cpu_settings->GetMutableMainExecutorSettings().SetNpuPrefillOptions(
+      {"/models/npu.tflite", "/models/rope.bin", "/app/lib"});
+
+  FakeModelResources fake_resources;
+  auto env_status = CreateEnvironment(*cpu_settings, &fake_resources);
+  ASSERT_OK(env_status);
+
+  auto options_status = env_status->env.GetOptions();
+  ASSERT_TRUE(options_status.HasValue());
+  auto dispatch_lib_status =
+      options_status->GetOption(EnvironmentOptions::Tag::kDispatchLibraryDir);
+  auto accelerators_status = options_status->GetOption(
+      EnvironmentOptions::Tag::kAutoRegisterAccelerators);
+  ASSERT_TRUE(accelerators_status.HasValue());
+  const bool has_npu =
+      std::get<int64_t>(*accelerators_status) &
+      static_cast<int64_t>(::litert::HwAccelerators::kNpu);
+#if !defined(LITERT_DISABLE_NPU)
+  ASSERT_TRUE(dispatch_lib_status.HasValue());
+  EXPECT_EQ(std::string(std::get<const char*>(*dispatch_lib_status)),
+            "/app/lib");
+  EXPECT_TRUE(has_npu);
+#else
+  EXPECT_FALSE(dispatch_lib_status.HasValue());
+  EXPECT_FALSE(has_npu);
+#endif
+}
+
 TEST(LiteRtUtilTest, CreateEnvironment_CpuWithCompilerLibDir_IgnoresIt) {
   auto model_assets = ModelAssets::Create(TestTaskPath());
   ASSERT_OK(model_assets);

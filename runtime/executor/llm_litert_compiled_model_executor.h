@@ -47,6 +47,8 @@
 #include "runtime/executor/llm_executor_io_types.h"
 #include "runtime/executor/llm_executor_processed_tokens.h"
 #include "runtime/executor/llm_executor_settings.h"
+#include "runtime/executor/npu_prefill.h"
+#include "runtime/executor/prefill_report.h"
 #include "runtime/executor/llm_litert_mtp_drafter.h"
 #include "runtime/executor/llm_litert_verifier.h"
 #include "runtime/executor/llm_processed_context.h"
@@ -152,6 +154,12 @@ class LlmLiteRtCompiledModelExecutorBase : public LlmExecutor {
   // verifier in sync if already initialized.
   absl::Status UpdateRuntimeConfig(
       const RuntimeConfig& runtime_config) override;
+
+  // Which processor read the latest prompt of the current context. Empty unless
+  // the NPU option is set.
+  std::optional<PrefillReport> GetLastPrefillReport() const override {
+    return llm_context_->runtime_state().last_prefill_report;
+  }
 
   // Gets the runtime state.
   absl::StatusOr<RuntimeState> GetRuntimeState() const override {
@@ -404,13 +412,22 @@ class LlmLiteRtCompiledModelExecutorBase : public LlmExecutor {
 
   // Helper function of PrefillInternal to bind input/output tensors for prefill
   // and run prefill signature.
+  // Runs the prefill graph, or the NPU graph in its place, for the `count`
+  // tokens at positions `start`.. that are in the input buffers.
   absl::Status BindTensorsAndRunPrefill(
       absl::string_view prefill_signature,
       absl::flat_hash_map<absl::string_view /*input_name*/, TensorBuffer>&
           prefill_input_buffers,
       absl::flat_hash_map<absl::string_view /*output_name*/, TensorBuffer>&
           prefill_output_buffers,
-      bool async);
+      bool async, int start, int count);
+
+  // Reads a prefill block on the NPU and returns true, or returns false for the
+  // CPU to read it. `input_buffers` holds the state's cache tensors.
+  bool TryNpuPrefill(
+      absl::flat_hash_map<absl::string_view /*input_name*/, TensorBuffer>&
+          input_buffers,
+      int start, int count);
 
   // Decode internal implementation. Uses the specified 'token' as the input
   // token and uses the specified 'step' as the current time step.  The
@@ -586,6 +603,9 @@ class LlmLiteRtCompiledModelExecutorBase : public LlmExecutor {
   // 2. The internal states.
   // 3. The processed tokens.(e.g. KVCache)
   std::unique_ptr<LlmContext> llm_context_;
+
+  // Set if the settings ask for prefill on the NPU. Static executor only.
+  std::unique_ptr<NpuPrefillSession> npu_prefill_;
 
   // Whether the executor needs to prepare the kvcache buffers before execution.
   bool force_prepare_needed_ = false;

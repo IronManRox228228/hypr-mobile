@@ -26,6 +26,7 @@
 #include "absl/status/statusor.h"  // from @com_google_absl
 #include "runtime/components/constrained_decoding/constrained_decoder.h"
 #include "runtime/components/random_state.h"
+#include "runtime/executor/prefill_report.h"
 #include "runtime/executor/llm_executor_processed_tokens.h"
 #include "runtime/executor/llm_executor_settings.h"
 #include "runtime/executor/speculative_decoding_mode.h"
@@ -131,6 +132,9 @@ struct RuntimeState {
 
   // Optional 3D mRoPE position of the held-back pending token.
   std::optional<MropePosition> pending_mrope_pos;
+
+  // Which processor read the latest prompt, if the executor records it.
+  std::optional<PrefillReport> last_prefill_report;
 };
 
 // A resource interface to hold the llm context.

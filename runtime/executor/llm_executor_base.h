@@ -33,6 +33,7 @@
 #include "runtime/executor/llm_executor_io_types.h"
 #include "runtime/executor/llm_executor_processed_tokens.h"
 #include "runtime/executor/llm_executor_settings.h"
+#include "runtime/executor/prefill_report.h"
 #include "runtime/executor/run_options.h"
 #include "support/util/io_types.h"
 
@@ -310,6 +311,11 @@ class LlmExecutorBase {
   // executor/backend. The statistics are executor-wide: an executor shared by
   // several sessions accumulates the steps of all of them.
   virtual std::optional<ExecutorStats> GetExecutorStats() const {
+    return std::nullopt;
+  }
+
+  // Which processor read the latest prompt and why, if the executor records it.
+  virtual std::optional<PrefillReport> GetLastPrefillReport() const {
     return std::nullopt;
   }
 

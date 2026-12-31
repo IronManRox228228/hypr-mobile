@@ -82,7 +82,7 @@ void PopulateAutoRegisterAccelerators(
     Backend backend, Backend sampler_backend,
     const std::optional<VisionExecutorSettings>& vision_settings,
     const std::optional<AudioExecutorSettings>& audio_settings,
-    std::vector<EnvironmentOptions::Option>& env_options) {
+    bool npu_prefill, std::vector<EnvironmentOptions::Option>& env_options) {
   ::litert::HwAcceleratorSet accelerators(::litert::HwAccelerators::kCpu);
 #if defined(__EMSCRIPTEN__)
   accelerators |= ::litert::HwAccelerators::kWebNn;
@@ -93,7 +93,7 @@ void PopulateAutoRegisterAccelerators(
     accelerators |= ::litert::HwAccelerators::kGpu;
   }
 #if !defined(LITERT_DISABLE_NPU)
-  if (UsesNpu(backend, vision_settings, audio_settings)) {
+  if (UsesNpu(backend, vision_settings, audio_settings) || npu_prefill) {
     accelerators |= ::litert::HwAccelerators::kNpu;
   }
 #endif
@@ -258,10 +258,23 @@ absl::StatusOr<OwnedEnvironment> CreateEnvironment(
   PopulateNpuOptions(backend, engine_settings.GetVisionExecutorSettings(),
                      engine_settings.GetAudioExecutorSettings(),
                      main_executor_settings, env_options);
+  // A CPU engine that reads prompts on the NPU needs the dispatch library and
+  // the NPU accelerator in the same environment.
+  const auto& npu_prefill = main_executor_settings.GetNpuPrefillOptions();
+  const bool uses_npu_prefill =
+      backend == Backend::CPU && npu_prefill.has_value();
+#if !defined(LITERT_DISABLE_NPU)
+  if (uses_npu_prefill && !npu_prefill->library_dir.empty()) {
+    env_options.push_back(::litert::EnvironmentOptions::Option{
+        ::litert::EnvironmentOptions::Tag::kDispatchLibraryDir,
+        npu_prefill->library_dir.c_str()});
+  }
+#endif
   PopulateAutoRegisterAccelerators(
       backend, main_executor_settings.GetSamplerBackend(),
       engine_settings.GetVisionExecutorSettings(),
-      engine_settings.GetAudioExecutorSettings(), env_options);
+      engine_settings.GetAudioExecutorSettings(), uses_npu_prefill,
+      env_options);
 
   if (auto severity = GetMinLogSeverity()) {
     env_options.push_back(::litert::EnvironmentOptions::Option{

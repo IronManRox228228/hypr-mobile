@@ -81,6 +81,8 @@
 #include "runtime/executor/nvidia_mtp_drafter_support.h"
 #include "runtime/executor/nvidia_token_table_support.h"
 #include "runtime/executor/run_options.h"
+#include "runtime/executor/npu_prefill.h"
+#include "runtime/executor/npu_prefill_util.h"
 #include "runtime/executor/speculative_decoding_controller.h"
 #include "runtime/executor/speculative_decoding_mode.h"
 #include "runtime/executor/state_interface.h"
@@ -874,6 +876,8 @@ absl::Status LlmLiteRtCompiledModelExecutorBase::PrefillInternal(
       llm_context_->processed_context()
           .processed_tokens()
           .GetNextUnprocessedToken();
+  int block_start = 0;
+  int block_count = 0;
 
   {
     // Fill the input buffers with scoped locks.
@@ -902,6 +906,7 @@ absl::Status LlmLiteRtCompiledModelExecutorBase::PrefillInternal(
             .GetNextUnprocessedToken();
     RET_CHECK_LE(pending_input_token.size(), 1);
     const int start_step = internal_start_step;
+    block_start = start_step;
     const bool has_pending_input_token = !pending_input_token.empty();
     const bool use_token_as_lookup = !prefill_signatures_.input_tokens.empty();
     const bool use_per_layer_embedding =
@@ -911,6 +916,7 @@ absl::Status LlmLiteRtCompiledModelExecutorBase::PrefillInternal(
     bool skip_prefill = !has_pending_input_token && prefill_length == 0;
     if (!skip_prefill) {
       int input_idx = 0;
+      block_count = prefill_length + (has_pending_input_token ? 1 : 0);
       if (has_pending_input_token) {
         if (use_token_as_lookup) {
           ABSL_RETURN_IF_ERROR(FillInputBufferWithToken(
@@ -1131,8 +1137,11 @@ absl::Status LlmLiteRtCompiledModelExecutorBase::PrefillInternal(
       return absl::OkStatus();
     }
   }
+  // The graph reads the pending token, if there is one, and then all new tokens
+  // but the last, and writes their cache entries from `block_start` on.
   return BindTensorsAndRunPrefill(prefill_signature, prefill_input_buffers,
-                                  prefill_output_buffers, async);
+                                  prefill_output_buffers, async, block_start,
+                                  block_count);
 }
 
 absl::Status LlmLiteRtCompiledModelExecutorBase::BindTensorsAndRunPrefill(
@@ -1140,7 +1149,7 @@ absl::Status LlmLiteRtCompiledModelExecutorBase::BindTensorsAndRunPrefill(
     absl::flat_hash_map<absl::string_view, TensorBuffer>& prefill_input_buffers,
     absl::flat_hash_map<absl::string_view, TensorBuffer>&
         prefill_output_buffers,
-    bool async) {
+    bool async, int start, int count) {
   absl::flat_hash_map<absl::string_view, TensorBuffer> input_buffers;
   for (const auto& [input_name, input_buffer] : prefill_input_buffers) {
     LITERT_ASSIGN_OR_RETURN(auto input_buffer_dup, input_buffer.Duplicate());
@@ -1162,6 +1171,12 @@ absl::Status LlmLiteRtCompiledModelExecutorBase::BindTensorsAndRunPrefill(
     for (auto& [name, buffer] : state_buffers.input_buffers) {
       input_buffers.insert_or_assign(name, std::move(buffer));
     }
+    // The NPU writes into the state's current input buffers, so there is
+    // nothing to commit. This has to come before the events of the output
+    // buffers are cleared below, which may be the same buffers.
+    if (npu_prefill_ != nullptr && TryNpuPrefill(input_buffers, start, count)) {
+      return absl::OkStatus();
+    }
     for (auto& [name, buffer] : state_buffers.output_buffers) {
       buffer.ClearEvent();
       output_buffers.insert_or_assign(name, std::move(buffer));
@@ -1176,12 +1191,42 @@ absl::Status LlmLiteRtCompiledModelExecutorBase::BindTensorsAndRunPrefill(
     output_buffers.insert_or_assign(output_name, std::move(output_buffer_dup));
   }
 
+  const absl::Time run_start = absl::Now();
   ABSL_RETURN_IF_ERROR(
       RunSignature(prefill_signature, input_buffers, output_buffers, async));
   if (litert_state != nullptr) {
     litert_state->CommitRun();
   }
+  if (npu_prefill_ != nullptr) {
+    npu_prefill_->AddCpuBlock(
+        count, absl::ToDoubleMilliseconds(absl::Now() - run_start));
+  }
   return absl::OkStatus();
+}
+
+bool LlmLiteRtCompiledModelExecutorBase::TryNpuPrefill(
+    absl::flat_hash_map<absl::string_view, TensorBuffer>& input_buffers,
+    int start, int count) {
+  auto find = [&](absl::string_view name) -> TensorBuffer* {
+    auto it = input_buffers.find(name);
+    return it == input_buffers.end() ? nullptr : &it->second;
+  };
+  // The NPU is only set up for models that take both embeddings.
+  if (!prefill_signatures_.input_embeddings.has_value() ||
+      !prefill_signatures_.input_per_layer_embeddings.has_value()) {
+    return false;
+  }
+  TensorBuffer* embeddings = find(*prefill_signatures_.input_embeddings);
+  TensorBuffer* per_layer_embeddings =
+      find(*prefill_signatures_.input_per_layer_embeddings);
+  if (embeddings == nullptr || per_layer_embeddings == nullptr) return false;
+  CpuCache cache;
+  for (int layer = 0; layer < kNpuPrefillLayers; ++layer) {
+    cache.keys[layer] = find(absl::StrCat("kv_cache_k_", layer));
+    cache.values[layer] = find(absl::StrCat("kv_cache_v_", layer));
+  }
+  return npu_prefill_->TryRunBlock(*embeddings, *per_layer_embeddings, start,
+                                   count, cache);
 }
 
 absl::Status LlmLiteRtCompiledModelExecutorBase::RunSignature(
@@ -2715,6 +2760,58 @@ absl::Status LlmLiteRtCompiledModelExecutorBase::BindZeroLoRABuffers(
 /* LlmLiteRtCompiledModelExecutorStatic */
 /* ===========================================================================*/
 
+namespace {
+
+// Sets up the NPU if the settings ask for it, or null if they do not. A failure
+// gives a session that reads prompts on the CPU and says why.
+std::unique_ptr<NpuPrefillSession> CreateNpuPrefillSession(
+    const LlmExecutorSettings& settings, Environment& env,
+    CompiledModel& compiled_model, ModelResources* resources,
+    const ModelSignatures& prefill_signatures,
+    const SortedPrefillSignatureMap& prefill_runner_set,
+    const StateInterface& state) {
+  const std::optional<NpuPrefillOptions>& options =
+      settings.GetNpuPrefillOptions();
+  if (!options.has_value() || settings.GetBackend() != Backend::CPU) {
+    return nullptr;
+  }
+  auto off = [](const std::string& reason) {
+    ABSL_LOG(ERROR) << "NPU prefill is off: " << reason;
+    return std::make_unique<NpuPrefillSession>(nullptr, reason);
+  };
+  constexpr char kUnsupportedModel[] = "this model cannot use the NPU";
+  // The NPU graph takes the embeddings of up to 128 tokens and writes nothing
+  // but the cache.
+  if (!prefill_signatures.input_embeddings.has_value() ||
+      !prefill_signatures.input_per_layer_embeddings.has_value() ||
+      prefill_signatures.input_mrope_positions.has_value() ||
+      prefill_runner_set.empty() ||
+      prefill_runner_set.rbegin()->first > npu_prefill::kBlock) {
+    return off(kUnsupportedModel);
+  }
+  for (const auto& [size, name] : prefill_runner_set) {
+    auto signature = compiled_model.FindSignature(name);
+    if (!signature) return off(kUnsupportedModel);
+    for (absl::string_view output : signature->OutputNames()) {
+      if (!state.Contains(output)) return off(kUnsupportedModel);
+    }
+  }
+  const litert::Model* cpu_model = nullptr;
+  if (resources != nullptr) {
+    auto model =
+        resources->GetTFLiteModel(proto::LlmMetadata::TF_LITE_PREFILL_DECODE);
+    if (model.ok()) cpu_model = *model;
+  }
+  auto npu = NpuPrefill::Create(*options, env, cpu_model);
+  if (!npu.ok()) {
+    return std::make_unique<NpuPrefillSession>(
+        nullptr, std::string(npu.status().message()));
+  }
+  return std::make_unique<NpuPrefillSession>(std::move(*npu), "");
+}
+
+}  // namespace
+
 absl::Status LlmLiteRtCompiledModelExecutorStatic::Prefill(
     const ExecutorInputs& inputs, const ExecutorPrefillParams& params) {
 
@@ -2753,9 +2850,29 @@ absl::Status LlmLiteRtCompiledModelExecutorStatic::Prefill(
       state_->GetNumEntries() - llm_context_->runtime_state().current_step;
 
   const bool is_cpu = executor_settings_.GetBackend() == Backend::CPU;
+  const SortedPrefillSignatureMap* signature_map = &prefill_signature_map_;
+  SortedPrefillSignatureMap npu_signature_map;
+  if (npu_prefill_ != nullptr) {
+    ABSL_RETURN_IF_ERROR(RollBackProcessedTokens());
+    const bool has_media =
+        inputs.GetVisionDataPtr().ok() || inputs.GetAudioDataPtr().ok() ||
+        absl::c_any_of(ids, [](int32_t id) { return id < 0; });
+    npu_prefill_->BeginPrefill(
+        has_media, llm_context_->processed_context().lora_id().has_value(),
+        output_heads);
+    // While the NPU can take blocks, cut the prompt into blocks that fit it.
+    if (npu_prefill_->MayUseNpu(llm_context_->runtime_state().current_step)) {
+      for (const auto& [size, name] : prefill_signature_map_) {
+        if (size <= npu_prefill::kBlock && size <= remaining_capacity) {
+          npu_signature_map.emplace(size, name);
+        }
+      }
+      if (!npu_signature_map.empty()) signature_map = &npu_signature_map;
+    }
+  }
   ABSL_ASSIGN_OR_RETURN(auto work_groups, GetOptimizedPrefillWorkGroups(
-                                              prefill_signature_map_,
-                                              ids.size(), remaining_capacity,
+                                              *signature_map, ids.size(),
+                                              remaining_capacity,
                                               /*use_greedy_chunking=*/is_cpu));
   std::optional<MropePositionResult> mrope_result;
   int mrope_start_phys = 0;
@@ -2803,7 +2920,8 @@ absl::Status LlmLiteRtCompiledModelExecutorStatic::Prefill(
           prefill_input_buffers_[prefill_signature].end(),
           [](const auto& pair) { return pair.second.IsMetalMemory(); });
     }
-    bool async = !*do_prefill_sync_ &&
+    // With the NPU, the CPU cache has to be complete when a block returns.
+    bool async = npu_prefill_ == nullptr && !*do_prefill_sync_ &&
                  (i < work_groups.size() - 1 || !params.GetWaitForCompletion());
     absl::Span<const MropePosition> chunk_mrope;
     if (mrope_result.has_value()) {
@@ -2824,6 +2942,9 @@ absl::Status LlmLiteRtCompiledModelExecutorStatic::Prefill(
 
   if (embedding_lookup_ != nullptr) {
     ABSL_RETURN_IF_ERROR(embedding_lookup_->CleanupMultiModalEmbeddings());
+  }
+  if (npu_prefill_ != nullptr) {
+    llm_context_->runtime_state().last_prefill_report = npu_prefill_->report();
   }
 
   return absl::OkStatus();
@@ -3051,6 +3172,9 @@ LlmLiteRtCompiledModelExecutorStatic::Create(
   bool enable_profiling =
       executor_settings.GetAdvancedSettings() &&
       executor_settings.GetAdvancedSettings()->enable_profiling;
+  std::unique_ptr<NpuPrefillSession> npu_prefill = CreateNpuPrefillSession(
+      executor_settings, lrt_env, *compiled_model, resources,
+      prefill_signatures, prefill_runner_set, *state);
   auto executor = absl::WrapUnique(new LlmLiteRtCompiledModelExecutorStatic(
       std::move(executor_settings), lrt_env, std::move(compiled_model),
       std::move(decode_input_buffers), std::move(decode_output_buffers),
@@ -3060,6 +3184,7 @@ LlmLiteRtCompiledModelExecutorStatic::Create(
       use_fp16_precision,
       SamplerDataType(output_logits_buffer_tensor_type.ElementType()),
       executor_metadata, resources));
+  executor->npu_prefill_ = std::move(npu_prefill);
   ABSL_ASSIGN_OR_RETURN(
       executor->draft_verifier_,
       LlmLiteRtDraftVerifier::Create(
