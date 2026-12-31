@@ -16,7 +16,8 @@
 
 package com.google.ai.edge.gallery.ui.home
 
-// import androidx.compose.ui.tooling.preview.Preview
+// import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.tooling.preview.Preview
 // import com.google.ai.edge.gallery.ui.theme.GalleryTheme
 // import com.google.ai.edge.gallery.ui.preview.PreviewModelManagerViewModel
 import com.google.ai.edge.gallery.ui.hypr.Vinyl
@@ -1032,7 +1033,9 @@ internal fun TaskCard(
               style =
                 MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp, lineHeight = 14.sp),
               minLines = 2,
-              maxLines = 2,
+              // With larger text two lines beside the arrow can be too few even at the smallest
+              // size, and the card grows instead of dropping words.
+              maxLines = if (LocalDensity.current.fontScale > 1f) 3 else 2,
               autoSize =
                 TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 12.sp, stepSize = 1.sp),
               modifier = Modifier.weight(1f),
