@@ -46,6 +46,8 @@ object SheetTuning {
   /** A slope of 1 in height per this many dp moves a dot by [MOVE_DP]. Steeper moves no further. */
   const val SLOPE_DP = 30f
 
+  const val DOT_COLOR = 0xFF3E3F45.toInt()
+
   const val BREATHING_FPS = 30
   const val GENERATING_FPS = 20
 

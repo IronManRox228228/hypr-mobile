@@ -91,7 +91,6 @@ fun StillWhile(active: Boolean) {
 }
 
 private val SPACING = 8.dp
-private const val DOT_COLOR = 0xFF62636B.toInt()
 // Dots are drawn in this many sizes, one drawPoints call each.
 private const val SIZE_STEPS = 16
 private const val SIZE_STEP_DP =
@@ -134,7 +133,7 @@ class SheetHost(private val mayMove: () -> Boolean) {
   private val paints by lazy {
     Array(SIZE_STEPS) {
       Paint().apply {
-        color = DOT_COLOR
+        color = SheetTuning.DOT_COLOR
         strokeCap = Paint.Cap.SQUARE
         isAntiAlias = true
       }
