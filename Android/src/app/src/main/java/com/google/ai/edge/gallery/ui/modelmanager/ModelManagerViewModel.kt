@@ -2704,7 +2704,12 @@ constructor(
               throw e
             } catch (e: Exception) {
               Log.e(TAG, "Failed to load model allowlist", e)
-              _uiState.update { it.copy(loadingModelAllowlistError = "Failed to load model list") }
+              // Only if the list never appeared: a later step failing leaves a usable app.
+              if (_uiState.value.loadingModelAllowlist) {
+                _uiState.update {
+                  it.copy(loadingModelAllowlistError = "Failed to load model list")
+                }
+              }
             }
           }
         }
