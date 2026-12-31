@@ -93,7 +93,7 @@ fun StillWhile(active: Boolean) {
 private val SPACING = 8.dp
 private const val DOT_COLOR = 0xFF62636B.toInt()
 // Dots are drawn in this many sizes, one drawPoints call each.
-private const val SIZE_STEPS = 8
+private const val SIZE_STEPS = 16
 private const val SIZE_STEP_DP =
   (SheetTuning.MAX_SIZE_DP - SheetTuning.MIN_SIZE_DP) / (SIZE_STEPS - 1)
 private const val TAG = "HyprSheet"
@@ -323,7 +323,7 @@ class SheetHost(private val mayMove: () -> Boolean) {
         var y = (j - 1) * spacing + pushY[k]
         if (moves) {
           swell.at(i, j)
-          size = SheetTuning.REST_SIZE_DP + swell.height * SheetTuning.SWELL_SIZE_DP
+          size = SheetTuning.sizeFor(swell.height)
           x += swell.x * move
           y += swell.y * move
         }

@@ -8,13 +8,23 @@ import kotlin.math.sin
 object SheetTuning {
   /** The furthest the swell moves a dot, in dp. */
   const val MOVE_DP = 3f
-  /** The size of a dot the swell has not changed, and how far it changes it, in dp. */
-  const val REST_SIZE_DP = 0.95f
-  const val SWELL_SIZE_DP = 0.45f
+  /** The size of a dot the swell has not changed, in dp. */
+  const val REST_SIZE_DP = 0.9f
   /** The size of a dot when the sheet does not animate. */
   const val STILL_SIZE_DP = 0.85f
-  const val MIN_SIZE_DP = 0.6f
-  const val MAX_SIZE_DP = 1.5f
+  /** The smallest and largest dot: the trough and the crest of the swell. */
+  const val MIN_SIZE_DP = 0.4f
+  const val MAX_SIZE_DP = 2.0f
+
+  /**
+   * The size of a dot under a swell of height [h], from -1 to 1. A curve through the three sizes
+   * above, so that crests can grow further than troughs shrink while the average stays near rest.
+   */
+  fun sizeFor(h: Float): Float {
+    val half = (MAX_SIZE_DP - MIN_SIZE_DP) / 2f
+    val bend = (MAX_SIZE_DP + MIN_SIZE_DP) / 2f - REST_SIZE_DP
+    return REST_SIZE_DP + h * (half + bend * h)
+  }
 
   // One entry per travelling wave. The periods share no short common multiple, so the pattern does
   // not visibly repeat.

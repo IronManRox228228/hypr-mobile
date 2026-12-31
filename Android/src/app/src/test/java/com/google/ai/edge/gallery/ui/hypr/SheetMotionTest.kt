@@ -32,12 +32,16 @@ class SheetMotionTest {
     swell.resize(54, 117, 8f)
     var highest = 0f
     var furthest = 0f
+    var sizes = 0.0
+    var dots = 0
     var now = 3 * 86_400 * second // A phone that has been up for days.
     repeat(10 * 60 * 4) {
       now += second / 4
       swell.moveTo(now)
       for (j in 0 until 117 step 3) for (i in 0 until 54 step 3) {
         swell.at(i, j)
+        sizes += SheetTuning.sizeFor(swell.height)
+        dots++
         highest = maxOf(highest, abs(swell.height))
         furthest = maxOf(furthest, hypot(swell.x, swell.y))
       }
@@ -45,10 +49,18 @@ class SheetMotionTest {
     assertTrue("height $highest", highest > 0.7f && highest <= 1.0001f)
     assertTrue("move $furthest", furthest > 0.5f && furthest <= 1.0001f)
     assertEquals(1f, SheetTuning.WEIGHT.sum(), 0.0001f)
-    val smallest = SheetTuning.REST_SIZE_DP - SheetTuning.SWELL_SIZE_DP
-    val largest = SheetTuning.REST_SIZE_DP + SheetTuning.SWELL_SIZE_DP
-    // Sizes below the minimum are clamped when drawn; the swell itself stays close to the range.
-    assertTrue(smallest >= SheetTuning.MIN_SIZE_DP - 0.11f && largest <= SheetTuning.MAX_SIZE_DP)
+    assertEquals(0.95, sizes / dots, 0.05)
+  }
+
+  @Test
+  fun dotsGrowFromTheSmallestToTheLargestSize() {
+    assertEquals(0.4f, SheetTuning.sizeFor(-1f), 0.0001f)
+    assertEquals(0.9f, SheetTuning.sizeFor(0f), 0.0001f)
+    assertEquals(2.0f, SheetTuning.sizeFor(1f), 0.0001f)
+    // Always growing with the swell.
+    for (n in -100 until 100) {
+      assertTrue(SheetTuning.sizeFor((n + 1) / 100f) > SheetTuning.sizeFor(n / 100f))
+    }
   }
 
   @Test
