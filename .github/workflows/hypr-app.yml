@@ -87,7 +87,7 @@ jobs:
 
       - name: Test and build
         working-directory: app/Android/src
-        run: ./gradlew testReleaseUnitTest assembleRelease
+        run: ./gradlew testReleaseUnitTest assembleRelease --stacktrace
 
       - name: Check the APK
         run: |
