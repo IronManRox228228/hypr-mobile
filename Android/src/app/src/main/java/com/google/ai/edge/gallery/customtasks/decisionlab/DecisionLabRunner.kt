@@ -181,7 +181,8 @@ private constructor(
         when (preferredAccelerator) {
           Accelerator.TPU,
           Accelerator.NPU -> DecisionMakerDelegate.NPU
-          Accelerator.CPU -> DecisionMakerDelegate.CPU
+          Accelerator.CPU,
+          Accelerator.CPU_NPU -> DecisionMakerDelegate.CPU
           Accelerator.GPU -> DecisionMakerDelegate.GPU
           else ->
             if (HardwareUtils.isOldMaliGpu()) {

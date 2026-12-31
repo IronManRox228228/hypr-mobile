@@ -200,7 +200,9 @@ object LlmBenchmarkRunner {
       "gpu" -> Backend.GPU()
       "npu",
       "tpu" -> Backend.NPU(nativeLibraryDir = context.applicationInfo.nativeLibraryDir.orEmpty())
-      "cpu" -> Backend.CPU()
+      "cpu",
+      // The benchmark cannot use the NPU prefill graph.
+      "cpu + npu" -> Backend.CPU()
       else -> {
         Log.w(TAG, "Unrecognized accelerator '$accelerator', falling back to CPU")
         Backend.CPU()

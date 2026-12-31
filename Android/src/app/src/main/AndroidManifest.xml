@@ -58,7 +58,7 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="${appIcon}"
-        android:label="Edge Gallery"
+        android:label="hypr-mobile"
         android:roundIcon="${appIcon}"
         android:supportsRtl="true"
         android:theme="@style/Theme.Gallery"
@@ -197,6 +197,15 @@
         <uses-native-library android:name="libedgetpu_litert.so" android:required="false" />
         <uses-native-library android:name="libedgetpu_util.so" android:required="false"/>
         <uses-native-library android:name="libedgetpu_client.google.so" android:required="false"/>
+        <!-- MediaTek NPU libraries, for reading prompts on the NPU. -->
+        <uses-native-library android:name="libneuronusdk_adapter.mtk.so" android:required="false" />
+        <uses-native-library android:name="libneuronusdk_adapter.8.mtk.so" android:required="false" />
+        <uses-native-library android:name="libneuronusdk_adapter.9.mtk.so" android:required="false" />
+        <uses-native-library android:name="libneuronusdk_adapter.10.mtk.so" android:required="false" />
+        <uses-native-library android:name="libneuronusdk_adapter.so" android:required="false" />
+        <uses-native-library android:name="libneuron_adapter_mgvi.so" android:required="false" />
+        <uses-native-library android:name="libneuron_adapter.so" android:required="false" />
+        <uses-native-library android:name="libneuron_sys_util.mtk.so" android:required="false" />
     </application>
 
     <!-- Speech recognition and text-to-speech engines and the XR glasses service used by speech and XR Language Teacher. -->

@@ -113,13 +113,17 @@ fun BenchmarkScreen(
   val filteredResults = remember { mutableStateListOf<BenchmarkResultInfo>() }
   val configs =
     remember(selectedModel) {
+      // The benchmark cannot use the NPU prefill graph, so "CPU + NPU" is offered as plain CPU.
+      val accelerators =
+        selectedModel.backendSpec.accelerators
+          .map { if (it == Accelerator.CPU_NPU) Accelerator.CPU else it }
+          .distinct()
       mutableStateListOf<Config>().apply {
         add(
           SegmentedButtonConfig(
             key = ConfigKeys.ACCELERATOR,
-            defaultValue =
-              selectedModel.backendSpec.defaultAccelerator?.label ?: Accelerator.CPU.label,
-            options = selectedModel.backendSpec.accelerators.map { it.label },
+            defaultValue = accelerators.firstOrNull()?.label ?: Accelerator.CPU.label,
+            options = accelerators.map { it.label },
             allowMultiple = false,
           )
         )

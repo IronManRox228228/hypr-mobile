@@ -1,0 +1,3 @@
+/build
+# Native libraries built by the hypr-android workflow.
+/jniLibs

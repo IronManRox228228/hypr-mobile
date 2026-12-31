@@ -766,6 +766,9 @@ fun ChatPanel(
                   }
 
                   if (message.side == ChatSide.AGENT) {
+                    if (message is ChatMessageText && message.prefillLine.isNotEmpty()) {
+                      PrefillText(line = message.prefillLine)
+                    }
                     Row(
                       verticalAlignment = Alignment.CenterVertically,
                       horizontalArrangement = Arrangement.spacedBy(8.dp),

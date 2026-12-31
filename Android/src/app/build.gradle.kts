@@ -33,7 +33,7 @@ android {
   compileSdk { this.version = release(37) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "com.google.aiedge.gallery"
+    applicationId = "io.github.ironmanrox228228.hyprmobile"
     minSdk = 31
     targetSdk = 37
     versionCode = 60
@@ -49,6 +49,9 @@ android {
     buildConfigField("String", "FEEDBACK_API_KEY", "\"\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+    // The LiteRT-LM and NPU dispatch libraries are built for this ABI only.
+    ndk { abiFilters += "arm64-v8a" }
   }
 
   buildTypes {
@@ -66,7 +69,9 @@ android {
     compose = true
     buildConfig = true
   }
-  packaging { jniLibs { pickFirsts.add("**/liblitertlm_jni.so") } }
+  // The NPU dispatch library must exist as a file in nativeLibraryDir.
+  packaging { jniLibs { useLegacyPackaging = true } }
+  testOptions { unitTests { isReturnDefaultValues = true } }
 }
 
 kotlin {
@@ -95,7 +100,7 @@ dependencies {
   implementation(libs.androidx.lifecycle.process)
   implementation(libs.androidx.security.crypto)
   implementation(libs.androidx.webkit)
-  implementation(libs.litertlm)
+  implementation(project(":litertlm"))
   implementation(libs.commonmark)
   implementation(libs.richtext)
   implementation(libs.camerax.core)
@@ -149,7 +154,27 @@ dependencies {
   implementation(libs.androidx.pdf.document.service)
 }
 
-configurations.all { resolutionStrategy.force("org.jetbrains.kotlin:kotlin-metadata-jvm:2.4.0") }
+configurations.all {
+  resolutionStrategy.force("org.jetbrains.kotlin:kotlin-metadata-jvm:2.4.0")
+  // Replaced by the :litertlm module. Some libraries also pull it in transitively.
+  exclude(group = "com.google.ai.edge.litertlm", module = "litertlm-android")
+}
+
+// Two copies of liblitertlm_jni.so already fail the merge. Also fail if a library is missing, which
+// would otherwise only show when the app loads a model.
+tasks
+  .matching { it.name.startsWith("merge") && it.name.endsWith("NativeLibs") }
+  .configureEach {
+    doLast {
+      val merged = outputs.files.asFileTree.files
+      for (name in listOf("liblitertlm_jni.so", "libLiteRtDispatch_MediaTek.so")) {
+        val count = merged.count { it.name == name }
+        check(count == 1) {
+          "Expected exactly one $name, found $count. See litertlm/build.gradle.kts."
+        }
+      }
+    }
+  }
 
 protobuf {
   protoc { artifact = "com.google.protobuf:protoc:4.26.1" }

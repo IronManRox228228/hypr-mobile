@@ -42,7 +42,10 @@ import com.google.ai.edge.gallery.runtime.CleanUpListener
 import com.google.ai.edge.gallery.runtime.EXTRA_CONTEXT_MAX_OUTPUT_TOKENS
 import com.google.ai.edge.gallery.runtime.LlmConversationInstance
 import com.google.ai.edge.gallery.runtime.LlmModelHelper
+import com.google.ai.edge.gallery.runtime.NpuPrefillFiles
 import com.google.ai.edge.gallery.runtime.ResultListener
+import com.google.ai.edge.gallery.runtime.cpuPrefillLine
+import com.google.ai.edge.gallery.runtime.prefillLine
 import com.google.ai.edge.litertlm.Backend
 import com.google.ai.edge.litertlm.Content
 import com.google.ai.edge.litertlm.Contents
@@ -55,6 +58,7 @@ import com.google.ai.edge.litertlm.ExperimentalFlags
 import com.google.ai.edge.litertlm.Message
 import com.google.ai.edge.litertlm.MessageCallback
 import com.google.ai.edge.litertlm.ModelInfo
+import com.google.ai.edge.litertlm.NpuPrefillConfig
 import com.google.ai.edge.litertlm.SamplerConfig
 import com.google.ai.edge.litertlm.ToolProvider
 import java.util.Collections
@@ -88,6 +92,8 @@ data class LlmModelInstance(
   val engine: Engine,
   var conversation: Conversation?,
   val metricsTracker: MetricsTracker? = null,
+  /** The NPU files found for "CPU + NPU", or null for every other accelerator. */
+  val npuFiles: NpuPrefillFiles.Result? = null,
 ) : LlmConversationInstance {
   val activeEphemeralConversations: MutableSet<Conversation> =
     Collections.synchronizedSet(mutableSetOf())
@@ -204,7 +210,8 @@ object LlmChatModelHelper : LlmModelHelper {
       model.getIntConfigValue(key = ConfigKeys.MAX_TOKENS, defaultValue = DEFAULT_MAX_TOKEN)
     val visionBackend =
       when (model.currentVisionAccelerator) {
-        Accelerator.CPU -> Backend.CPU()
+        Accelerator.CPU,
+        Accelerator.CPU_NPU -> Backend.CPU()
         Accelerator.GPU -> Backend.GPU()
         Accelerator.NPU -> Backend.NPU(nativeLibraryDir = context.applicationInfo.nativeLibraryDir)
         Accelerator.TPU -> Backend.NPU(nativeLibraryDir = context.applicationInfo.nativeLibraryDir)
@@ -218,8 +225,18 @@ object LlmChatModelHelper : LlmModelHelper {
         Accelerator.GPU -> Backend.GPU()
         Accelerator.NPU -> Backend.NPU(nativeLibraryDir = context.applicationInfo.nativeLibraryDir)
         Accelerator.TPU -> Backend.NPU(nativeLibraryDir = context.applicationInfo.nativeLibraryDir)
+        Accelerator.CPU_NPU -> Backend.CPU()
       }
     Log.d(TAG, "Preferred backend: $preferredBackend")
+    val npuFiles =
+      if (model.currentAccelerator == Accelerator.CPU_NPU) {
+        NpuPrefillFiles.find(context.getExternalFilesDir("npu"))
+      } else {
+        null
+      }
+    if (npuFiles is NpuPrefillFiles.Result.Missing) {
+      Log.w(TAG, "NPU prefill is off: ${npuFiles.reason}")
+    }
 
     val modelPath = model.getPath(context = context)
     val engineConfig =
@@ -233,6 +250,14 @@ object LlmChatModelHelper : LlmModelHelper {
           if (modelPath.startsWith("/data/local/tmp"))
             context.getExternalFilesDir(null)?.absolutePath
           else null,
+        npuPrefill =
+          (npuFiles as? NpuPrefillFiles.Result.Ready)?.let {
+            NpuPrefillConfig(
+              modelPath = it.model.absolutePath,
+              ropePath = it.rope.absolutePath,
+              nativeLibraryDir = context.applicationInfo.nativeLibraryDir,
+            )
+          },
       )
 
     var supportsSpeculativeDecoding = false
@@ -294,6 +319,7 @@ object LlmChatModelHelper : LlmModelHelper {
           engine = engine,
           conversation = conversation,
           metricsTracker = metricsTracker,
+          npuFiles = npuFiles,
         )
       )
     } catch (e: Exception) {
@@ -423,6 +449,28 @@ object LlmChatModelHelper : LlmModelHelper {
       )
     } finally {
       ExperimentalFlags.enableConversationConstrainedDecoding = false
+    }
+  }
+
+  /**
+   * Which processor read the latest prompt of [model]'s conversation, as a line for the user, or
+   * null when [model] does not use "CPU + NPU". Call it after a reply has finished.
+   */
+  fun lastPrefillLine(model: Model): String? {
+    val instance = model.instance as? LlmModelInstance ?: return null
+    return when (val files = instance.npuFiles) {
+      null -> null
+      is NpuPrefillFiles.Result.Missing -> cpuPrefillLine(files.reason)
+      is NpuPrefillFiles.Result.Ready ->
+        synchronized(instance.conversationLock) {
+            try {
+              instance.conversation?.getLastPrefillReport()
+            } catch (e: Exception) {
+              Log.w(TAG, "Failed to get the prefill report", e)
+              null
+            }
+          }
+          ?.let(::prefillLine)
     }
   }
 

@@ -24,6 +24,9 @@ import com.google.gson.annotations.SerializedName
 
 private const val TAG = "AGModelAllowlist"
 
+/** The only model that has an NPU prefill graph. */
+private const val NPU_PREFILL_MODEL_ID = "litert-community/gemma-4-E2B-it-litert-lm"
+
 /**
  * Returns the base file name of a file [path] relative to a model repo root, e.g.
  * "subfolder/model.litertlm" -> "model.litertlm". Downloaded files are stored on device under their
@@ -219,6 +222,12 @@ data class AllowedModel(
       if (parsedAccelerators.isNotEmpty()) {
         accelerators = parsedAccelerators
       }
+    }
+    // Applied here so that it also holds for an allowlist downloaded at run time.
+    if (modelId == NPU_PREFILL_MODEL_ID && resolvedRuntime == RuntimeType.LITERT_LM) {
+      accelerators =
+        listOf(Accelerator.CPU_NPU, Accelerator.CPU) +
+          listOf(Accelerator.GPU).filterNot { isPixel10() }
     }
 
     Accelerator.fromLabel(defaultConfig?.visionAccelerator)?.let { visionAccelerator = it }

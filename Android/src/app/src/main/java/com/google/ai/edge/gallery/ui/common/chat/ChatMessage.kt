@@ -149,6 +149,8 @@ open class ChatMessageText(
   override val hideSenderLabel: Boolean = false,
   var data: Any? = null,
   override val id: String = UUID.randomUUID().toString(),
+  // Which processor read the prompt of this reply. Empty hides the line.
+  var prefillLine: String = "",
 ) :
   ChatMessage(
     type = ChatMessageType.TEXT,
@@ -170,6 +172,7 @@ open class ChatMessageText(
         hideSenderLabel = hideSenderLabel,
         data = data,
         id = id,
+        prefillLine = prefillLine,
       )
     return cloned
   }

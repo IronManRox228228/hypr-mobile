@@ -24,6 +24,7 @@ import com.google.ai.edge.gallery.data.Model
 import com.google.ai.edge.gallery.data.Task
 import com.google.ai.edge.gallery.data.awaitInitialization
 import com.google.ai.edge.gallery.runtime.runtimeHelper
+import com.google.ai.edge.gallery.ui.llmchat.LlmChatModelHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
@@ -46,6 +47,9 @@ data class LlmSingleTurnUiState(
 
   // model -> <template label -> response>
   val responsesByModel: Map<String, Map<String, String>>,
+
+  // model -> <template label -> which processor read the prompt>
+  val prefillLinesByModel: Map<String, Map<String, String>> = mapOf(),
 
   /** Selected prompt template type. */
   val selectedPromptTemplateType: PromptTemplateType = PromptTemplateType.entries[0],
@@ -104,6 +108,7 @@ class LlmSingleTurnViewModel @Inject constructor() : ViewModel() {
             model = model,
             promptTemplateType = uiState.value.selectedPromptTemplateType,
             response = response,
+            prefillLine = if (done) LlmChatModelHelper.lastPrefillLine(model).orEmpty() else "",
           )
 
           if (done) {
@@ -142,14 +147,25 @@ class LlmSingleTurnViewModel @Inject constructor() : ViewModel() {
     _uiState.update { _uiState.value.copy(preparing = preparing) }
   }
 
-  fun updateResponse(model: Model, promptTemplateType: PromptTemplateType, response: String) {
+  fun updateResponse(
+    model: Model,
+    promptTemplateType: PromptTemplateType,
+    response: String,
+    prefillLine: String = "",
+  ) {
     _uiState.update { currentState ->
       val currentResponses = currentState.responsesByModel
       val modelResponses = currentResponses[model.name]?.toMutableMap() ?: mutableMapOf()
       modelResponses[promptTemplateType.name] = response
       val newResponses = currentResponses.toMutableMap()
       newResponses[model.name] = modelResponses
-      currentState.copy(responsesByModel = newResponses)
+      val lines = currentState.prefillLinesByModel[model.name].orEmpty()
+      currentState.copy(
+        responsesByModel = newResponses,
+        prefillLinesByModel =
+          currentState.prefillLinesByModel +
+            (model.name to lines + (promptTemplateType.name to prefillLine)),
+      )
     }
   }
 

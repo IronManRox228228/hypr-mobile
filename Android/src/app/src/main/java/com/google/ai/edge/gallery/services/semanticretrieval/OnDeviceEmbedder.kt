@@ -266,7 +266,8 @@ class UniversalOnDeviceEmbedder(
       Accelerator.NPU,
       Accelerator.TPU -> Delegate.NPU
       Accelerator.GPU -> Delegate.GPU
-      Accelerator.CPU -> Delegate.CPU
+      Accelerator.CPU,
+      Accelerator.CPU_NPU -> Delegate.CPU
       else -> Delegate.GPU
     }
   }

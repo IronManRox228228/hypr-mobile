@@ -67,6 +67,7 @@ import com.google.ai.edge.gallery.data.Task
 import com.google.ai.edge.gallery.ui.common.BufferedFadingMarkdownText
 import com.google.ai.edge.gallery.ui.common.ScrollToBottomButton
 import com.google.ai.edge.gallery.ui.common.chat.MessageBodyLoading
+import com.google.ai.edge.gallery.ui.common.chat.PrefillText
 import com.google.ai.edge.gallery.ui.modelmanager.ModelManagerViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -123,6 +124,9 @@ fun ResponsePanel(
     val response =
       uiState.responsesByModel[curPageModel.name]?.get(selectedPromptTemplateType.name) ?: ""
 
+    val prefillLine =
+      uiState.prefillLinesByModel[curPageModel.name]?.get(selectedPromptTemplateType.name).orEmpty()
+
     if (initializing) {
       Box(
         contentAlignment = Alignment.TopStart,
@@ -174,13 +178,20 @@ fun ResponsePanel(
                   text = response,
                   inProgress = uiState.inProgress,
                   modifier =
-                    Modifier.padding(top = 8.dp, bottom = 40.dp).semantics {
-                      // Only announce when message is complete.
-                      if (!inProgress) {
-                        liveRegion = LiveRegionMode.Polite
-                      }
-                    },
+                    Modifier.padding(
+                        top = 8.dp,
+                        bottom = if (prefillLine.isEmpty()) 40.dp else 4.dp,
+                      )
+                      .semantics {
+                        // Only announce when message is complete.
+                        if (!inProgress) {
+                          liveRegion = LiveRegionMode.Polite
+                        }
+                      },
                 )
+                if (prefillLine.isNotEmpty()) {
+                  PrefillText(line = prefillLine, modifier = Modifier.padding(bottom = 40.dp))
+                }
               }
               // Copy button.
               IconButton(

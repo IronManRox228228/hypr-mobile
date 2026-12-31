@@ -856,8 +856,18 @@ abstract class ChatViewModel(
           accelerator = lastMessage.accelerator,
           hideSenderLabel = lastMessage.hideSenderLabel,
           id = lastMessage.id,
+          prefillLine = lastMessage.prefillLine,
         )
       currentMessages.toMutableList().apply { this[lastIndex] = newLastMessage }
+    }
+  }
+
+  fun updateLastTextMessagePrefillLine(model: Model, prefillLine: String) {
+    updateMessages(model) { currentMessages ->
+      val lastMessage =
+        currentMessages.lastOrNull() as? ChatMessageText ?: return@updateMessages null
+      val updatedMessage = lastMessage.clone().apply { this.prefillLine = prefillLine }
+      currentMessages.toMutableList().apply { this[lastIndex] = updatedMessage }
     }
   }
 
@@ -915,7 +925,7 @@ abstract class ChatViewModel(
     completedIcon: ProgressPanelIcon = ProgressPanelIcon.CHECK,
     shouldApply: () -> Boolean = { true },
   ): String? {
-    val accelerator = model.currentAccelerator?.name ?: ""
+    val accelerator = model.currentAccelerator?.label ?: ""
     var appliedPanelId: String? = null
     updateMessages(model, createIfMissing = true) { currentMessages ->
       if (!shouldApply()) {

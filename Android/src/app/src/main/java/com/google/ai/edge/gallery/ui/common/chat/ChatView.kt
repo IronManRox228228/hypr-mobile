@@ -630,5 +630,6 @@ private fun buildFirstMessageWithHistory(
     accelerator = originalShortMessage.accelerator,
     hideSenderLabel = originalShortMessage.hideSenderLabel,
     data = originalShortMessage.data,
+    prefillLine = originalShortMessage.prefillLine,
   )
 }

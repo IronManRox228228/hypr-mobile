@@ -21,6 +21,8 @@ enum class Accelerator(val label: String) {
   GPU(label = "GPU"),
   NPU(label = "NPU"),
   TPU(label = "TPU"),
+  /** Prompts are read on the NPU and replies are written on the CPU. */
+  CPU_NPU(label = "CPU + NPU"),
   ;
 
   companion object {

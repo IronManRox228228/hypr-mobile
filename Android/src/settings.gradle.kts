@@ -47,3 +47,5 @@ dependencyResolutionManagement {
 rootProject.name = "AI Edge Gallery"
 
 include(":app")
+
+include(":litertlm")

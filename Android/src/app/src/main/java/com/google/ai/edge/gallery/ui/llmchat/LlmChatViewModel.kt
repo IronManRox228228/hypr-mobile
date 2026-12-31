@@ -233,7 +233,7 @@ open class LlmChatViewModelBase(
     allowThinking: Boolean = false,
   ) {
     observeLiveMetrics(model)
-    val accelerator = model.currentAccelerator?.name ?: ""
+    val accelerator = model.currentAccelerator?.label ?: ""
     val turnStopped = AtomicBoolean(false)
     activeTurnStoppedByModel.put(model.name, turnStopped)?.set(true)
     viewModelScope.launch(defaultDispatcher) {
@@ -496,6 +496,11 @@ open class LlmChatViewModelBase(
                       partialContent = event.token,
                       latencyMs = latencyMs.toFloat(),
                     )
+                  }
+                  if (event.done) {
+                    LlmChatModelHelper.lastPrefillLine(model)?.let {
+                      updateLastTextMessagePrefillLine(model, it)
+                    }
                   }
                 }
 
