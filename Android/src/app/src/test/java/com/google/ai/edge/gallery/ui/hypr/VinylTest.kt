@@ -47,8 +47,10 @@ class VinylTest {
 
   @Test
   fun theColourFollowsTheTaskIndex() {
-    assertEquals(listOf(0, 1, 2, 3, 0, 1), (0..5).map { Vinyl.colourIndex(it) })
-    assertEquals(0, Vinyl.colourIndex(-1))
+    assertEquals(listOf(0, 1, 2, 3, 0, 1), (0..5).map { Vinyl.colourIndex("llm_chat", it) })
+    assertEquals(0, Vinyl.colourIndex("llm_chat", -1))
+    // Decision Lab is red wherever it is in the list.
+    assertTrue((-1..5).all { Vinyl.colourIndex("decision_lab", it) == 3 })
     assertEquals(0xFF669DF6.toInt(), Vinyl.COLOURS[0])
     assertEquals(0xFF41A15F.toInt(), Vinyl.COLOURS[1])
     assertEquals(0xFFCAA12A.toInt(), Vinyl.COLOURS[2])

@@ -1,5 +1,6 @@
 package com.google.ai.edge.gallery.ui.hypr
 
+import com.google.ai.edge.gallery.data.BuiltInTaskId
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.exp
@@ -17,8 +18,15 @@ object Vinyl {
   val COLOURS =
     intArrayOf(0xFF669DF6.toInt(), 0xFF41A15F.toInt(), 0xFFCAA12A.toInt(), 0xFFE25F57.toInt())
 
-  /** Which of [COLOURS] the card of the task with [taskIndex] has. */
-  fun colourIndex(taskIndex: Int): Int = taskIndex.coerceAtLeast(0) % COLOURS.size
+  /**
+   * Cards whose colour does not follow their place. Decision Lab is red in the released Edge
+   * Gallery, which has one demo more ahead of it than this app.
+   */
+  private val FIXED_COLOURS = mapOf(BuiltInTaskId.DECISION_LAB to 3)
+
+  /** Which of [COLOURS] the card of the task [taskId], at [taskIndex] in its list, has. */
+  fun colourIndex(taskId: String, taskIndex: Int): Int =
+    FIXED_COLOURS[taskId] ?: (taskIndex.coerceAtLeast(0) % COLOURS.size)
 
   /** How deep a torn strip goes at most. */
   const val MAX_DEPTH = 8f

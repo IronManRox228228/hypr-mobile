@@ -997,7 +997,7 @@ internal fun TaskCard(
           contentDescription = cbTask
           role = Role.Button
         }
-        .tornWrap(task.id, Vinyl.colourIndex(task.index)),
+        .tornWrap(task.id, Vinyl.colourIndex(task.id, task.index)),
     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
   ) {
     if (square) {
