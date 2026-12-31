@@ -16,7 +16,7 @@
 - PC limits: at most 4 threads (`--max-workers=4`, Gradle JVM heap at most 4 GB), no PC GPU, at least 12 GB free on C: at all times. No Docker, no WSL, no system-wide installs, no admin rights.
 - LiteRT-LM work goes on branch `npu-prefill`, pushed only to remote `hypr` (public). Gallery stays local and is not pushed anywhere.
 - Never commit or upload model files, graphs made from them, `rope_2048.bin`, or KV dumps.
-- Commits: no `Co-Authored-By` line and no mention of Claude. Keep the repository's configured no-reply address. No local paths containing the user's name, and no phone serial number, in committed files.
+- Commits: no `Co-Authored-By` line and no mention of AI tools. Keep the repository's configured no-reply address. No local paths containing the user's name, and no phone serial number, in committed files.
 - With the new option unset, behaviour is unchanged.
 - The CPU cache is always the correct one. Any doubt leads to CPU prefill with a reason, never to a guess.
 - Block size 128. NPU context 2048. Cache tensors: int8, 15 layers, keys and values. D is 512 for layers 4, 9 and 14, else 256.
@@ -148,9 +148,11 @@ Decisions:
 - Produces: `object NpuPrefillFiles { fun find(dir: File): Result }` with `sealed interface Result { data class Ready(val model: File, val rope: File); data class Missing(val reason: String) }`; `Accelerator.CPU_NPU(label = "CPU + NPU")`
 
 Decisions:
+- The local module keeps the Maven dependencies of the published library, which supply the GPU libraries: `litert-gpu:2.5.0` and `litert-ynnpack:2.5.0`. Exclude `litertlm-android` everywhere and drop the `pickFirsts` rule, so exactly one `liblitertlm_jni.so` can be packaged.
+- `versionName` stays as it is, because it selects the allowlist address.
 - Install the Android SDK command-line tools into `npu-spike/android-sdk` only: platform 37.1, matching build tools, nothing else.
 - `applicationId = "io.github.ironmanrox228228.hyprmobile"`, launcher name `hypr-mobile`. Keep the Kotlin namespace. `packaging.jniLibs.useLegacyPackaging = true` so the dispatch library exists as a file in `nativeLibraryDir`. arm64 only.
-- Manifest: `<uses-native-library android:required="false">` for `libneuronusdk_adapter.mtk.so`, `libneuronusdk_adapter.9.mtk.so`, `libneuron_adapter_mgvi.so`, `libneuron_adapter.so`, `libneuron_sys_util.mtk.so`.
+- Manifest: `<uses-native-library android:required="false">` for `libneuronusdk_adapter.mtk.so`, `libneuronusdk_adapter.8.mtk.so`, `libneuronusdk_adapter.9.mtk.so`, `libneuronusdk_adapter.10.mtk.so`, `libneuronusdk_adapter.so`, `libneuron_adapter_mgvi.so`, `libneuron_adapter.so`, `libneuron_sys_util.mtk.so`.
 - NPU files live in `getExternalFilesDir("npu")` as `gemma4_e2b_prefill.tflite` and `rope_2048.bin`.
 - Gemma 4 E2B offers "CPU + NPU" first and by default, then CPU, then GPU. If the bundled allowlist is replaced at run time by a downloaded one, apply this after loading so it survives. Vision and audio backends keep their present defaults.
 - Under each reply the statistics show `Prefill: NPU, N tokens, X tok/s` or `Prefill: CPU (reason)`.
@@ -171,7 +173,7 @@ Decisions:
 - Consumes: the APK, `npu-spike/scripts/shrink_ctx.py`, `npu-spike/diag/scale_pow2.py`, `npu-spike/models/sec1.tflite`.
 
 - [ ] **Step 1:** `make_rope.py`: run the helper's `prefill_rope_128` for positions 0..2047 and write i8 rows in the order cos(512), sin(512), local_cos(256), local_sin(256). Check that rows for positions 700..827 equal a direct helper run.
-- [ ] **Step 2:** `prepare_graph.py`: the context cut and power-of-two scaling in one documented script. Check its output is byte-identical to `npu-spike/diag/2k_pow2.tflite`.
+- [ ] **Step 2:** `prepare_graph.py`: norm expansion, float32 softmax, the context cut and power-of-two scaling in one documented script. Check its output is byte-identical to `npu-spike/diag/2k_pow2.tflite`.
 - [ ] **Step 3:** `install_hypr.sh`, written but **not run**: exits if `PHONE_PAUSED` exists; installs the APK; copies `/data/local/tmp/npu-spike/npu_2kp.tflite` and the rope table into the app's `npu` folder, and `/data/local/tmp/npu-spike/e2b.litertlm` to where Gallery looks for a finished download of Gemma 4 E2B at the allowlist's commit; checks sizes; deletes nothing.
 - [ ] **Step 4:** Commit the two scripts `Add scripts that prepare the NPU prefill files`.
 

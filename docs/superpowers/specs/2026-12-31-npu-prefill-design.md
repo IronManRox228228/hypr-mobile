@@ -2,7 +2,7 @@
 
 Status: approved to build on 2026-12-31, with the Edge Gallery app as the target.
 The section "Changes for the app" overrides anything below that disagrees with it.
-Tested device: Tecno Pova 7 Pro, Dimensity 7300 (MT6878), Android 16
+Tested device: a phone with MediaTek Dimensity 7300 (MT6878), Android 16
 Tested model: Gemma 4 E2B
 
 ## Changes for the app
@@ -118,8 +118,10 @@ are measured and reported without a target.
 
 It holds the prefill graph (285 MB) and the small mask and position helper graph
 (under 0.1 MB). It is made on the PC by scripts from the public Gemma NPU file,
-with two edits that the feasibility test proved necessary:
+with four edits that the feasibility test proved necessary:
 
+- the 116 norm composites are expanded into plain operations;
+- the 14 softmax operations run in float32;
 - the context is cut from 4,096 to 2,048 tokens;
 - the norm layers are scaled by exact powers of two so that 16-bit maths does not
   overflow. On the PC this gives a cache identical to the unscaled graph's.
