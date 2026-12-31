@@ -43,23 +43,22 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
-import androidx.compose.material3.Card
+import com.google.ai.edge.gallery.ui.hypr.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import com.google.ai.edge.gallery.ui.hypr.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.google.ai.edge.gallery.ui.hypr.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
+import com.google.ai.edge.gallery.ui.hypr.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -68,7 +67,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
+import com.google.ai.edge.gallery.ui.hypr.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.ai.edge.gallery.GalleryTopAppBar
@@ -247,18 +246,6 @@ fun HfExploreContent(
         }
       }
 
-      // Gradient overlay at the bottom matching GlobalModelManager.
-      Box(
-        modifier =
-          Modifier.fillMaxWidth()
-            .height(innerPadding.calculateBottomPadding())
-            .background(
-              Brush.verticalGradient(
-                colors = listOf(Color.Transparent, MaterialTheme.colorScheme.surfaceContainer)
-              )
-            )
-            .align(Alignment.BottomCenter)
-      )
 
       if (uiState.isFetchingDetails) {
         Box(

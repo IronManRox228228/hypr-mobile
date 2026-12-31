@@ -44,9 +44,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
+import com.google.ai.edge.gallery.ui.hypr.AlertDialog
+import com.google.ai.edge.gallery.ui.hypr.Button
+import com.google.ai.edge.gallery.ui.hypr.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -619,8 +619,7 @@ fun AgentChatScreen(
                 style =
                   MaterialTheme.typography.headlineLarge.copy(
                     fontWeight = FontWeight.Medium,
-                    brush =
-                      Brush.linearGradient(colors = listOf(Color(0xFF85B1F8), Color(0xFF3174F1))),
+                    color = MaterialTheme.colorScheme.primary,
                   ),
                 modifier = Modifier.padding(top = 12.dp, bottom = 16.dp),
                 textAlign = TextAlign.Center,

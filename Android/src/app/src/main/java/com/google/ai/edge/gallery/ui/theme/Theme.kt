@@ -16,6 +16,9 @@
 
 package com.google.ai.edge.gallery.ui.theme
 
+import com.google.ai.edge.gallery.ui.hypr.HyprIndication
+import androidx.compose.material3.LocalRippleConfiguration
+import androidx.compose.foundation.LocalIndication
 import android.app.Activity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -267,8 +270,14 @@ fun GalleryTheme(content: @Composable () -> Unit) {
       colorScheme = colorScheme,
       shapes = hyprMaterialShapes,
       typography = AppTypography,
-      content = content,
-    )
+    ) {
+      // The press animation replaces the ripple, whose translucent layer reads as a grey fill.
+      CompositionLocalProvider(
+        LocalIndication provides HyprIndication,
+        LocalRippleConfiguration provides null,
+        content = content,
+      )
+    }
   }
 
   // Make sure the navigation bar stays transparent on manual theme changes.

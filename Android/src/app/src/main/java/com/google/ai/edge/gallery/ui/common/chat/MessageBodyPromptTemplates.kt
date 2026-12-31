@@ -60,7 +60,6 @@ fun MessageBodyPromptTemplates(
 ) {
   val rowCount = message.templates.size.toFloat()
   val color = getTaskIconColor(task)
-  val gradientColors = listOf(color.copy(alpha = 0.5f), color)
 
   Column(
     modifier = Modifier.padding(top = 12.dp),
@@ -71,7 +70,7 @@ fun MessageBodyPromptTemplates(
       style =
         MaterialTheme.typography.titleLarge.copy(
           fontWeight = FontWeight.Bold,
-          brush = Brush.linearGradient(colors = gradientColors),
+          color = color,
         ),
       modifier = Modifier.fillMaxWidth(),
       textAlign = TextAlign.Center,
@@ -94,11 +93,10 @@ fun MessageBodyPromptTemplates(
           modifier =
             Modifier.border(
                 width = 1.dp,
-                color = color.copy(alpha = 0.3f),
+                color = color,
                 shape = HyprShape(24.dp),
               )
               .height(CARD_HEIGHT.dp)
-              .shadow(elevation = 2.dp, shape = HyprShape(24.dp), spotColor = color)
               .background(MaterialTheme.colorScheme.surface)
               .clickable { onPromptClicked(template) }
         ) {

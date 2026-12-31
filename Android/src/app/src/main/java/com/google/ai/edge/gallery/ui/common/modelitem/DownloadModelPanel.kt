@@ -29,7 +29,7 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Update
 import androidx.compose.material.icons.rounded.BarChart
-import androidx.compose.material3.Button
+import com.google.ai.edge.gallery.ui.hypr.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme

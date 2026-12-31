@@ -43,18 +43,18 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import com.google.ai.edge.gallery.ui.hypr.Button
+import com.google.ai.edge.gallery.ui.hypr.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.google.ai.edge.gallery.ui.hypr.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MultiChoiceSegmentedButtonRow
-import androidx.compose.material3.OutlinedButton
+import com.google.ai.edge.gallery.ui.hypr.OutlinedButton
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SegmentedButton
+import com.google.ai.edge.gallery.ui.hypr.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.Switch
+import com.google.ai.edge.gallery.ui.hypr.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -79,7 +79,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
+import com.google.ai.edge.gallery.ui.hypr.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.ai.edge.gallery.BuildConfig
 import com.google.ai.edge.gallery.R
@@ -171,7 +171,7 @@ fun SettingsDialog(
               THEME_OPTIONS.forEachIndexed { index, theme ->
                 SegmentedButton(
                   shape =
-                    SegmentedButtonDefaults.itemShape(index = index, count = THEME_OPTIONS.size),
+                    SegmentedButtonDefaults.itemShape(index = index, count = THEME_OPTIONS.size, baseShape = HyprShapes.control),
                   onCheckedChange = {
                     selectedTheme = theme
 

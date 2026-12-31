@@ -61,20 +61,20 @@ import androidx.compose.material.icons.rounded.Gesture
 import androidx.compose.material.icons.rounded.PanoramaWideAngle
 import androidx.compose.material.icons.rounded.Rotate90DegreesCw
 import androidx.compose.material.icons.rounded.UTurnLeft
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
+import com.google.ai.edge.gallery.ui.hypr.AlertDialog
+import com.google.ai.edge.gallery.ui.hypr.Button
+import com.google.ai.edge.gallery.ui.hypr.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledTonalButton
+import com.google.ai.edge.gallery.ui.hypr.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.google.ai.edge.gallery.ui.hypr.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.google.ai.edge.gallery.ui.hypr.OutlinedButton
 import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.SegmentedButton
+import com.google.ai.edge.gallery.ui.hypr.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Slider
+import com.google.ai.edge.gallery.ui.hypr.Slider
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -737,8 +737,7 @@ fun CutoutEditor(
                                           shape =
                                             SegmentedButtonDefaults.itemShape(
                                               index = index,
-                                              count = FILL_MODES.size,
-                                            ),
+                                              count = FILL_MODES.size, baseShape = HyprShapes.control),
                                           contentPadding =
                                             PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                                           onClick = {

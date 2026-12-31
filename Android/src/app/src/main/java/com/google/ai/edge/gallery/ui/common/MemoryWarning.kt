@@ -20,9 +20,9 @@ import android.app.ActivityManager
 import android.content.Context
 import android.os.Build
 import android.util.Log
-import androidx.compose.material3.AlertDialog
+import com.google.ai.edge.gallery.ui.hypr.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.google.ai.edge.gallery.ui.hypr.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource

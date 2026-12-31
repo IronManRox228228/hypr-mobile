@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common
 
+import androidx.compose.foundation.border
 import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -33,11 +34,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDropDown
-import androidx.compose.material3.CircularProgressIndicator
+import com.google.ai.edge.gallery.ui.hypr.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.google.ai.edge.gallery.ui.hypr.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -97,6 +98,7 @@ fun ModelPickerChip(
         modifier =
           Modifier.clip(HyprShapes.control)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .border(1.dp, MaterialTheme.colorScheme.outline, HyprShapes.control)
             .clickable(enabled = enabled) {
               modelPickerModel = initialModel
               showModelPicker = true

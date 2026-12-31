@@ -36,11 +36,11 @@ import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.google.ai.edge.gallery.ui.hypr.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.google.ai.edge.gallery.ui.hypr.ModalBottomSheet
 import androidx.compose.material3.MultiChoiceSegmentedButtonRow
-import androidx.compose.material3.SegmentedButton
+import com.google.ai.edge.gallery.ui.hypr.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -136,7 +136,7 @@ fun LogsViewer(logs: List<LogMessage>, onDismissRequest: () -> Unit) {
       ) {
         LogMessageLevel.entries.forEachIndexed { index, level ->
           SegmentedButton(
-            shape = SegmentedButtonDefaults.itemShape(index, LogMessageLevel.entries.size),
+            shape = SegmentedButtonDefaults.itemShape(index = index, count = LogMessageLevel.entries.size, baseShape = HyprShapes.control),
             onCheckedChange = {
               selectedLevels =
                 if (selectedLevels.contains(level)) {

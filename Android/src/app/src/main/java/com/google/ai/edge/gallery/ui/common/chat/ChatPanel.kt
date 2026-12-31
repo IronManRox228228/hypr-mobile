@@ -63,7 +63,7 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.google.ai.edge.gallery.ui.hypr.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -86,7 +86,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
@@ -451,13 +450,6 @@ fun ChatPanel(
 
   val isShowingEmptyState =
     messages.isEmpty() && pickedImagesCount == 0 && pickedAudioClipsCount == 0
-  val isDarkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-  val emptyStateGradientProgress by
-    animateFloatAsState(
-      targetValue = if (isShowingEmptyState && !showAudioRecorder) 1f else 0f,
-      animationSpec = tween(durationMillis = 300),
-      label = "emptyStateGradientProgress",
-    )
   val slashSkillOverlayState = rememberSlashSkillOverlayState()
   val recognizedSkillNames =
     remember(availableSkills) { availableSkills.mapTo(mutableSetOf()) { it.name } }
@@ -468,34 +460,6 @@ fun ChatPanel(
         .slashSkillOverlayContainer(slashSkillOverlayState),
     contentAlignment = Alignment.BottomCenter,
   ) {
-    if (emptyStateGradientProgress > 0f) {
-      val colorStops =
-        if (isDarkTheme) {
-          arrayOf(
-            0.5f to Color.Transparent,
-            0.75f to
-              MaterialTheme.colorScheme.primary.copy(alpha = 0.25f * emptyStateGradientProgress),
-            1.0f to
-              MaterialTheme.colorScheme.inversePrimary.copy(
-                alpha = 0.55f * emptyStateGradientProgress
-              ),
-          )
-        } else {
-          arrayOf(
-            0.5f to Color.Transparent,
-            1.0f to
-              MaterialTheme.colorScheme.inversePrimary.copy(
-                alpha = 0.50f * emptyStateGradientProgress
-              ),
-          )
-        }
-      Box(
-        modifier =
-          Modifier.fillMaxSize()
-            .imePadding()
-            .background(Brush.verticalGradient(colorStops = colorStops))
-      )
-    }
     // Audio record animation.
     AnimatedVisibility(
       showAudioRecorder,
@@ -1098,12 +1062,7 @@ private fun ChatMessages(
 @Composable
 private fun DictationBottomFade(visible: Boolean, modifier: Modifier = Modifier) {
   AnimatedVisibility(visible = visible, enter = fadeIn(), exit = fadeOut(), modifier = modifier) {
-    val surfaceColor = MaterialTheme.colorScheme.surface
-    Box(
-      modifier =
-        Modifier.fillMaxSize()
-          .background(Brush.verticalGradient(colors = listOf(Color.Transparent, surfaceColor)))
-    )
+    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface))
   }
 }
 

@@ -17,9 +17,9 @@
 package com.google.ai.edge.gallery.ui.common
 
 import androidx.annotation.StringRes
-import androidx.compose.material3.AlertDialog
+import com.google.ai.edge.gallery.ui.hypr.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.google.ai.edge.gallery.ui.hypr.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier

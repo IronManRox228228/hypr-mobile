@@ -53,7 +53,7 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.East
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.South
-import androidx.compose.material3.DropdownMenu
+import com.google.ai.edge.gallery.ui.hypr.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme

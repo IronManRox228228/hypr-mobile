@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.customtasks.common.segmentation
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,7 +27,7 @@ import androidx.compose.material.icons.rounded.Gesture
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
+import com.google.ai.edge.gallery.ui.hypr.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.runtime.Composable
@@ -98,7 +99,7 @@ fun SegmentationBrushModeButtons(
         selected = selected == mode,
         onClick = { onSelect(mode) },
         enabled = enabled,
-        shape = SegmentedButtonDefaults.itemShape(index = index, count = modes.size),
+        shape = SegmentedButtonDefaults.itemShape(index = index, count = modes.size, baseShape = HyprShapes.control),
         icon = {},
         contentPadding = PaddingValues(horizontal = 4.dp),
       ) {

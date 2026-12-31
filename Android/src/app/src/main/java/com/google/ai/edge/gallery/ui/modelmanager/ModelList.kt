@@ -41,7 +41,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import com.google.ai.edge.gallery.ui.hypr.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -234,18 +234,6 @@ fun ModelList(
       }
     }
 
-    // Gradient overlay at the bottom.
-    Box(
-      modifier =
-        Modifier.fillMaxWidth()
-          .height(contentPadding.calculateBottomPadding())
-          .background(
-            Brush.verticalGradient(
-              colors = listOf(Color.Transparent, MaterialTheme.colorScheme.surfaceContainer)
-            )
-          )
-          .align(Alignment.BottomCenter)
-    )
   }
 }
 
@@ -345,9 +333,7 @@ fun TaskHeader(
         RevealingText(
           text = task.label,
           style =
-            headlineLargeMedium.copy(
-              brush = Brush.linearGradient(getTaskBgGradientColors(task = task))
-            ),
+            headlineLargeMedium.copy(color = MaterialTheme.colorScheme.primary),
           textAlign = TextAlign.Center,
           animationProgress = animation.taskIconProgress,
         )

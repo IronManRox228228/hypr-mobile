@@ -87,17 +87,17 @@ import androidx.compose.material.icons.rounded.Photo
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Stop
-import androidx.compose.material3.DropdownMenu
+import com.google.ai.edge.gallery.ui.hypr.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.google.ai.edge.gallery.ui.hypr.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
+import com.google.ai.edge.gallery.ui.hypr.ModalBottomSheet
+import com.google.ai.edge.gallery.ui.hypr.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -473,7 +473,6 @@ fun MessageInputText(
               contentDescription = stringResource(R.string.cd_image_thumbnail),
               modifier =
                 Modifier.height(80.dp)
-                  .shadow(2.dp, shape = HyprShape(8.dp))
                   .clip(HyprShape(8.dp))
                   .border(1.dp, MaterialTheme.colorScheme.outline, HyprShape(8.dp)),
             )
@@ -485,8 +484,7 @@ fun MessageInputText(
           Box(contentAlignment = Alignment.TopEnd) {
             Box(
               modifier =
-                Modifier.shadow(2.dp, shape = HyprShape(8.dp))
-                  .clip(HyprShape(8.dp))
+                Modifier.clip(HyprShape(8.dp))
                   .background(MaterialTheme.colorScheme.surface)
                   .border(1.dp, MaterialTheme.colorScheme.outline, HyprShape(8.dp))
             ) {
@@ -510,8 +508,7 @@ fun MessageInputText(
             Box(contentAlignment = Alignment.TopEnd) {
               Box(
                 modifier =
-                  Modifier.shadow(2.dp, shape = HyprShape(8.dp))
-                    .clip(HyprShape(8.dp))
+                  Modifier.clip(HyprShape(8.dp))
                     .background(MaterialTheme.colorScheme.surface)
                     .border(1.dp, MaterialTheme.colorScheme.outline, HyprShape(8.dp))
                     .padding(horizontal = 12.dp, vertical = 8.dp)

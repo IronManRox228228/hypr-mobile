@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.llmsingleturn
 
+import androidx.compose.ui.text.font.FontWeight
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Brush.Companion.linearGradient
 import androidx.compose.ui.graphics.Color
@@ -103,10 +104,7 @@ class PromptTemplateSingleSelectInputEditor(
 
 data class PromptTemplateConfig(val inputEditors: List<PromptTemplateInputEditor> = listOf())
 
-private val GEMINI_GRADIENT_STYLE =
-  SpanStyle(
-    brush = linearGradient(colors = listOf(Color(0xFF4285f4), Color(0xFF9b72cb), Color(0xFFd96570)))
-  )
+private val GEMINI_GRADIENT_STYLE = SpanStyle(fontWeight = FontWeight.Bold)
 
 @Suppress("ImmutableEnum")
 enum class PromptTemplateType(
