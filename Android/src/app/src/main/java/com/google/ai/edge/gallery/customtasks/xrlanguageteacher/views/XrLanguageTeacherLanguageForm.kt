@@ -42,12 +42,12 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Stop
 import com.google.ai.edge.gallery.ui.hypr.CircularProgressIndicator
 import com.google.ai.edge.gallery.ui.hypr.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.google.ai.edge.gallery.ui.hypr.DropdownMenuItem
 import com.google.ai.edge.gallery.ui.hypr.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import com.google.ai.edge.gallery.ui.hypr.Surface
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import com.google.ai.edge.gallery.ui.hypr.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect

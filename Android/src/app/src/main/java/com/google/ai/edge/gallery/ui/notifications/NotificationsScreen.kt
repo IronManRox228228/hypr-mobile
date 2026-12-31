@@ -50,7 +50,7 @@ import com.google.ai.edge.gallery.ui.hypr.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.google.ai.edge.gallery.ui.hypr.OutlinedButton
 import com.google.ai.edge.gallery.ui.hypr.Scaffold
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -166,8 +166,8 @@ fun NotificationsScreen(
             Row(
               modifier =
                 Modifier.fillMaxWidth()
-                  .clip(HyprShape(8.dp))
                   .clickable { expandedStates[name] = !isExpanded }
+                  .clip(HyprShape(8.dp))
                   .padding(vertical = 8.dp, horizontal = 16.dp),
               verticalAlignment = Alignment.CenterVertically,
               horizontalArrangement = Arrangement.SpaceBetween,

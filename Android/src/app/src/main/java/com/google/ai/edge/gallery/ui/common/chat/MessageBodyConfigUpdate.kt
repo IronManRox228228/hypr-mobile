@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common.chat
 
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -28,7 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -105,7 +106,7 @@ fun MessageBodyConfigUpdate(message: ChatMessageConfigValuesChange) {
     Box(
       modifier =
         Modifier.clip(HyprShape(4.dp))
-          .background(MaterialTheme.colorScheme.tertiaryContainer)
+          .background(MaterialTheme.colorScheme.tertiaryContainer).hyprPanel()
     ) {
       Column(modifier = Modifier.padding(8.dp)) {
         // Title.
@@ -122,7 +123,7 @@ fun MessageBodyConfigUpdate(message: ChatMessageConfigValuesChange) {
               Text(
                 "${rowData.label}:",
                 style = bodySmallNarrow,
-                modifier = Modifier.alpha(0.6f),
+                modifier = Modifier,
                 maxLines = 1,
                 overflow = TextOverflow.MiddleEllipsis,
               )

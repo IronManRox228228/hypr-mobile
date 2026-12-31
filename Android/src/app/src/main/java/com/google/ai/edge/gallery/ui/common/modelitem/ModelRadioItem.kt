@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common.modelitem
 
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -50,8 +51,8 @@ import com.google.ai.edge.gallery.ui.hypr.IconButton
 import com.google.ai.edge.gallery.ui.hypr.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import com.google.ai.edge.gallery.ui.hypr.OutlinedButton
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.RadioButton
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -150,7 +151,7 @@ fun ModelRadioItem(
       modifier
         .fillMaxWidth()
         .clip(HyprShape(size = 12.dp))
-        .background(color = MaterialTheme.customColors.taskCardBgColor)
+        .background(color = MaterialTheme.customColors.taskCardBgColor).hyprPanel()
         .then(interactionModifier)
   ) {
     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -246,7 +247,7 @@ fun ModelRadioItem(
             contentDescription =
               stringResource(if (expanded) R.string.cd_collapse_icon else R.string.cd_expand_icon),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.alpha(0.6f),
+            modifier = Modifier,
           )
         }
       }
@@ -368,7 +369,7 @@ private fun SupportedLanguagesSection(
       modifier
         .fillMaxWidth()
         .clip(HyprShape(12.dp))
-        .background(MaterialTheme.colorScheme.surfaceContainer)
+        .background(MaterialTheme.colorScheme.surfaceContainer).hyprPanel()
   ) {
     Row(
       verticalAlignment = Alignment.CenterVertically,
@@ -407,7 +408,7 @@ private fun SupportedLanguagesSection(
       Column(modifier = Modifier.fillMaxWidth()) {
         HorizontalDivider(
           modifier = Modifier.padding(horizontal = 14.dp),
-          color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+          color = MaterialTheme.colorScheme.outlineVariant,
         )
         Column(
           modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),

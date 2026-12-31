@@ -59,7 +59,7 @@ import androidx.compose.material3.MaterialTheme
 import com.google.ai.edge.gallery.ui.hypr.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import com.google.ai.edge.gallery.ui.hypr.Surface
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import com.google.ai.edge.gallery.ui.hypr.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
@@ -111,7 +111,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Popup
+import com.google.ai.edge.gallery.ui.hypr.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import androidx.lifecycle.Lifecycle

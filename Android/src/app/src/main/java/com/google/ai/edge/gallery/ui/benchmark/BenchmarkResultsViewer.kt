@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.benchmark
 
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.content.ClipData
 import androidx.activity.compose.BackHandler
@@ -60,7 +61,7 @@ import androidx.compose.material3.ButtonDefaults
 import com.google.ai.edge.gallery.ui.hypr.CenterAlignedTopAppBar
 import com.google.ai.edge.gallery.ui.hypr.CircularProgressIndicator
 import com.google.ai.edge.gallery.ui.hypr.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.google.ai.edge.gallery.ui.hypr.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import com.google.ai.edge.gallery.ui.hypr.FilterChip
 import androidx.compose.material3.Icon
@@ -69,7 +70,7 @@ import androidx.compose.material3.MaterialTheme
 import com.google.ai.edge.gallery.ui.hypr.ModalBottomSheet
 import com.google.ai.edge.gallery.ui.hypr.OutlinedButton
 import com.google.ai.edge.gallery.ui.hypr.Scaffold
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -86,7 +87,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.platform.ClipEntry
@@ -465,7 +465,7 @@ fun BenchmarkResultsViewer(
                                         .background(
                                           MaterialTheme.colorScheme.surfaceContainerLowest,
                                           shape = HyprShape(8.dp),
-                                        )
+                                        ).hyprPanel()
                                         .border(
                                           width = 1.dp,
                                           color = MaterialTheme.colorScheme.outlineVariant,
@@ -698,18 +698,6 @@ fun BenchmarkResultsViewer(
               }
             }
 
-            // Gradient overlay at the bottom.
-            Box(
-              modifier =
-                Modifier.fillMaxWidth()
-                  .height(innerPadding.calculateBottomPadding())
-                  .background(
-                    Brush.verticalGradient(
-                      colors = listOf(Color.Transparent, MaterialTheme.colorScheme.surfaceContainer)
-                    )
-                  )
-                  .align(Alignment.BottomCenter)
-            )
           }
         }
       }
@@ -849,7 +837,7 @@ private fun StatRow(
         Text(
           unit,
           style = MaterialTheme.typography.labelMedium,
-          color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
     }
@@ -982,7 +970,7 @@ private fun ValueSeriesRow(
         Text(
           unit,
           style = MaterialTheme.typography.labelMedium,
-          color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
     }

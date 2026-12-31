@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common.chat
 
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import android.annotation.SuppressLint
 import android.content.Context
@@ -38,7 +39,7 @@ import androidx.compose.material3.Icon
 import com.google.ai.edge.gallery.ui.hypr.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.MutableLongState
@@ -148,7 +149,7 @@ fun AudioRecorderPanel(
       modifier =
         Modifier.clip(HyprShapes.control)
           .weight(1f)
-          .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = PANEL_ALPHA))
+          .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = PANEL_ALPHA)).hyprPanel()
           .padding(start = 12.dp),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.SpaceBetween,

@@ -93,13 +93,13 @@ fun SideSheetDialog(
         Box(
           modifier =
             Modifier.fillMaxSize()
-              .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.5f))
               .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
               ) {
                 requestDismiss()
               }
+              .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.5f))
         )
       }
 

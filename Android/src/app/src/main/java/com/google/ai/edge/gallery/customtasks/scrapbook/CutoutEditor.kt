@@ -64,7 +64,7 @@ import androidx.compose.material.icons.rounded.UTurnLeft
 import com.google.ai.edge.gallery.ui.hypr.AlertDialog
 import com.google.ai.edge.gallery.ui.hypr.Button
 import com.google.ai.edge.gallery.ui.hypr.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.google.ai.edge.gallery.ui.hypr.DropdownMenuItem
 import com.google.ai.edge.gallery.ui.hypr.FilledTonalButton
 import androidx.compose.material3.Icon
 import com.google.ai.edge.gallery.ui.hypr.IconButton
@@ -75,8 +75,8 @@ import com.google.ai.edge.gallery.ui.hypr.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import com.google.ai.edge.gallery.ui.hypr.Slider
-import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Tab
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect

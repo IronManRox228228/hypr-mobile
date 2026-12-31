@@ -1,7 +1,6 @@
 package com.google.ai.edge.gallery.ui.hypr
 
 import android.content.Context
-import android.content.pm.ApplicationInfo
 import android.graphics.Paint
 import android.os.PowerManager
 import android.provider.Settings
@@ -73,10 +72,11 @@ private val SPACING = 8.dp
 private const val DOT_COLOR = 0xFF62636B.toInt()
 // Dot sizes in dp. The second is the size at rest.
 private val SIZES = floatArrayOf(0.6f, 0.85f, 1.15f, 1.5f)
+private const val TAG = "HyprSheet"
 private const val MAX_PANELS = 32
 private const val STEP_NANOS = 1_000_000_000L / SheetSim.STEPS_PER_SECOND
 
-class SheetHost(private val mayMove: () -> Boolean, private val debug: Boolean) {
+class SheetHost(private val mayMove: () -> Boolean) {
   val sim = SheetSim()
   var origin = Offset.Zero
   var wake by mutableIntStateOf(0)
@@ -239,7 +239,9 @@ class SheetHost(private val mayMove: () -> Boolean, private val debug: Boolean) 
           canvas.nativeCanvas.drawPoints(points[s], 0, counts[s], paints[s])
         }
       }
-      if (debug) Log.d("HyprSheet", "draw ${++draws}")
+      // For proving on a phone that nothing draws at rest, release builds included:
+      // adb shell setprop log.tag.HyprSheet DEBUG
+      if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "draw ${++draws}")
     }
 }
 
@@ -255,10 +257,7 @@ fun HyprSheetHost(modifier: Modifier = Modifier, content: @Composable () -> Unit
   val context = LocalContext.current
   val host =
     remember(context) {
-      SheetHost(
-        mayMove = { !SheetStill.isGenerating && systemAllowsMotion(context) },
-        debug = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0,
-      )
+      SheetHost(mayMove = { !SheetStill.isGenerating && systemAllowsMotion(context) })
     }
   LaunchedEffect(host) {
     snapshotFlow { host.wake to SheetStill.isGenerating }

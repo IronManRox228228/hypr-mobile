@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.customtasks.agentchat
 
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
@@ -32,8 +33,8 @@ import androidx.compose.material3.MaterialTheme
 import com.google.ai.edge.gallery.ui.hypr.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Tab
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -122,7 +123,7 @@ fun SkillTesterBottomSheet(agentTools: AgentTools, skill: Skill, onDismiss: () -
           Modifier.fillMaxWidth()
             .weight(1f, fill = true)
             .padding(vertical = 8.dp)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, HyprShape(4.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, HyprShape(4.dp)).hyprPanel()
             .padding(8.dp)
       ) {
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {

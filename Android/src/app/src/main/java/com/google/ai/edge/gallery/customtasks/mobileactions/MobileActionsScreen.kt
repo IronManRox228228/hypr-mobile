@@ -15,6 +15,7 @@
  */
 package com.google.ai.edge.gallery.customtasks.mobileactions
 
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.Manifest
 import android.content.pm.PackageManager
@@ -75,9 +76,9 @@ import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Tab
+import com.google.ai.edge.gallery.ui.hypr.Tab
 import androidx.compose.material3.TabRowDefaults
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import com.google.ai.edge.gallery.ui.hypr.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -480,7 +481,7 @@ fun MainUi(
           // The current user prompt.
           Box(
             modifier =
-              Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer),
+              Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).hyprPanel(),
             contentAlignment = Alignment.CenterStart,
           ) {
             Text(
@@ -654,9 +655,9 @@ fun MainUi(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelLarge,
                 modifier =
-                  Modifier.clip(HyprShape(12.dp))
-                    .clickable(enabled = !uiState.processing) { send(item.prompt) }
-                    .background(color = MaterialTheme.colorScheme.surfaceContainerLow)
+                  Modifier.clickable(enabled = !uiState.processing) { send(item.prompt) }
+                    .clip(HyprShape(12.dp))
+                    .background(color = MaterialTheme.colorScheme.surfaceContainerLow).hyprPanel()
                     .border(
                       width = 1.dp,
                       color = MaterialTheme.colorScheme.outlineVariant,

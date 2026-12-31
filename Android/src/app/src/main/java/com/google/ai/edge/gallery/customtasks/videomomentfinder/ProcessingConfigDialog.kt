@@ -30,14 +30,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import com.google.ai.edge.gallery.ui.hypr.AlertDialog
 import com.google.ai.edge.gallery.ui.hypr.Button
-import androidx.compose.material3.Checkbox
+import com.google.ai.edge.gallery.ui.hypr.Checkbox
 import com.google.ai.edge.gallery.ui.hypr.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import com.google.ai.edge.gallery.ui.hypr.OutlinedButton
 import com.google.ai.edge.gallery.ui.hypr.Slider
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf

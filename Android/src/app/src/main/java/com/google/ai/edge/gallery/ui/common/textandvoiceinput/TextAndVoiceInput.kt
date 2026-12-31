@@ -15,6 +15,7 @@
  */
 package com.google.ai.edge.gallery.ui.common.textandvoiceinput
 
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.animation.AnimatedContent
@@ -34,7 +35,7 @@ import androidx.compose.material.icons.outlined.KeyboardAlt
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -93,7 +94,7 @@ fun TextAndVoiceInput(
             }
           )
           .graphicsLayer { alpha = if (!processing) 1f else 0.5f }
-          .background(MaterialTheme.colorScheme.surfaceContainerLow)
+          .background(MaterialTheme.colorScheme.surfaceContainerLow).hyprPanel()
           .border(
             width = 1.dp,
             color = MaterialTheme.colorScheme.outlineVariant,
@@ -120,7 +121,7 @@ fun TextAndVoiceInput(
           modifier =
             Modifier.fillMaxWidth()
               .clip(HyprShape(28.dp))
-              .background(MaterialTheme.colorScheme.surface)
+              .background(MaterialTheme.colorScheme.surface).hyprPanel()
               .border(
                 width = 1.dp,
                 color = MaterialTheme.colorScheme.outlineVariant,

@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.customtasks.agentchat
 
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.os.Bundle
@@ -62,7 +63,7 @@ import androidx.compose.material.icons.rounded.Search
 import com.google.ai.edge.gallery.ui.hypr.AlertDialog
 import com.google.ai.edge.gallery.ui.hypr.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
+import com.google.ai.edge.gallery.ui.hypr.Checkbox
 import com.google.ai.edge.gallery.ui.hypr.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import com.google.ai.edge.gallery.ui.hypr.FilledTonalButton
@@ -72,7 +73,7 @@ import androidx.compose.material3.MaterialTheme
 import com.google.ai.edge.gallery.ui.hypr.ModalBottomSheet
 import com.google.ai.edge.gallery.ui.hypr.OutlinedButton
 import com.google.ai.edge.gallery.ui.hypr.Switch
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import com.google.ai.edge.gallery.ui.hypr.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -444,11 +445,11 @@ fun SkillManagerBottomSheet(
               modifier =
                 Modifier.fillMaxHeight()
                   .aspectRatio(1f)
-                  .clip(HyprShapes.control)
                   .clickable {
                     searchQuery = ""
                     showAddSkillOptionsSheet = true
                   }
+                  .clip(HyprShapes.control)
                   .background(MaterialTheme.colorScheme.primary),
               contentAlignment = Alignment.Center,
             ) {
@@ -524,8 +525,8 @@ fun SkillManagerBottomSheet(
                     Row(
                       modifier =
                         Modifier.fillMaxWidth()
-                          .clip(shape = HyprShape(20.dp))
                           .clickable { isBuiltInExpanded = !isBuiltInExpanded }
+                          .clip(shape = HyprShape(20.dp))
                           .padding(vertical = 12.dp, horizontal = 16.dp),
                       verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -591,8 +592,8 @@ fun SkillManagerBottomSheet(
                     Row(
                       modifier =
                         Modifier.fillMaxWidth()
-                          .clip(shape = HyprShape(20.dp))
                           .clickable { isCustomExpanded = !isCustomExpanded }
+                          .clip(shape = HyprShape(20.dp))
                           .padding(vertical = 12.dp, horizontal = 16.dp),
                       verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -948,9 +949,9 @@ private fun SkillItemRow(
   Row(
     modifier =
       Modifier.fillMaxWidth()
-        .then(if (inMultiSelectMode && skill.builtIn) Modifier.alpha(0.5f) else Modifier)
+        .then(if (inMultiSelectMode && skill.builtIn) Modifier else Modifier)
         .clip(shape = HyprShape(20.dp))
-        .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+        .background(MaterialTheme.colorScheme.surfaceContainerLowest).hyprPanel()
         .then(
           if (isCustom) {
             Modifier.combinedClickable(

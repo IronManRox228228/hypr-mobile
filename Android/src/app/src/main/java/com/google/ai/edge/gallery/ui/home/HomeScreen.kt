@@ -19,6 +19,7 @@ package com.google.ai.edge.gallery.ui.home
 // import androidx.compose.ui.tooling.preview.Preview
 // import com.google.ai.edge.gallery.ui.theme.GalleryTheme
 // import com.google.ai.edge.gallery.ui.preview.PreviewModelManagerViewModel
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.SolidColor
 import com.google.ai.edge.gallery.ui.theme.HyprShapes
@@ -76,7 +77,7 @@ import androidx.compose.material3.MaterialTheme
 import com.google.ai.edge.gallery.ui.hypr.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import com.google.ai.edge.gallery.ui.hypr.Scaffold
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import com.google.ai.edge.gallery.ui.hypr.TextButton
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
@@ -536,7 +537,7 @@ private fun IntroText(enableAnimation: Boolean) {
         alpha = progress
         translationY = (CONTENT_COMPOSABLES_OFFSET_Y.dp * (1 - progress)).toPx()
         }
-        .background(MaterialTheme.colorScheme.surface),
+        .background(MaterialTheme.colorScheme.surface).hyprPanel(),
   )
 }
 
@@ -634,13 +635,6 @@ private fun CategoryTabHeader(
       Row(
         modifier =
           Modifier.height(40.dp)
-            .clip(HyprShapes.control)
-            .background(
-              color =
-                if (selectedIndex == index) MaterialTheme.customColors.tabHeaderBgColor
-                else Color.Transparent
-            )
-            .border(1.dp, MaterialTheme.colorScheme.outline, HyprShapes.control)
             .selectable(
               selected = (selectedIndex == index),
               role = Role.Tab,
@@ -663,7 +657,14 @@ private fun CategoryTabHeader(
                   }
                 }
               },
-            ),
+            )
+            .clip(HyprShapes.control)
+            .background(
+              color =
+                if (selectedIndex == index) MaterialTheme.customColors.tabHeaderBgColor
+                else Color.Transparent
+            )
+            .border(1.dp, MaterialTheme.colorScheme.outline, HyprShapes.control).hyprPanel(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
       ) {
@@ -861,8 +862,8 @@ private fun TaskCard(
   Card(
     modifier =
       modifier
-        .clip(HyprShape(24.dp))
         .clickable(onClick = onClick)
+        .clip(HyprShape(24.dp))
         .graphicsLayer { alpha = progress }
         .semantics(mergeDescendants = true) {
           contentDescription = cbTask
@@ -928,7 +929,7 @@ private fun TaskCard(
                 modifier =
                   Modifier.offset(y = (-6).dp, x = 6.dp)
                     .clip(HyprShape(8.dp))
-                    .background(MaterialTheme.customColors.newFeatureContainerColor)
+                    .background(MaterialTheme.customColors.newFeatureContainerColor).hyprPanel()
                     .padding(horizontal = 12.dp)
                     .height(26.dp),
                 contentAlignment = Alignment.Center,

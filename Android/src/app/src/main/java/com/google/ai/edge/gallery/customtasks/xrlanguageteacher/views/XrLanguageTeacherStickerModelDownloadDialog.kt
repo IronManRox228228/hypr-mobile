@@ -25,7 +25,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import com.google.ai.edge.gallery.ui.hypr.AlertDialog
 import com.google.ai.edge.gallery.ui.hypr.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import com.google.ai.edge.gallery.ui.hypr.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment

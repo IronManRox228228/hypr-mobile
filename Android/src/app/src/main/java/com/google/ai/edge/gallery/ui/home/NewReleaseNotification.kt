@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.home
 
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import android.util.Log
 import androidx.compose.animation.AnimatedVisibility
@@ -28,7 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -109,7 +110,7 @@ fun NewReleaseNotification() {
         Modifier.padding(horizontal = 16.dp)
           .padding(bottom = 12.dp)
           .clip(HyprShapes.control)
-          .background(MaterialTheme.colorScheme.tertiaryContainer)
+          .background(MaterialTheme.colorScheme.tertiaryContainer).hyprPanel()
           .padding(4.dp),
     ) {
       Text(

@@ -42,7 +42,7 @@ import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import com.google.ai.edge.gallery.ui.hypr.Surface
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
@@ -183,7 +183,7 @@ fun LiveMetricsBar(
               Icon(
                 imageVector = Icons.Outlined.Info,
                 contentDescription = stringResource(R.string.cd_live_metrics_info),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(14.dp),
               )
             }
@@ -266,7 +266,7 @@ fun LiveMetricsBar(
                     if (uiState.isHighContextUsage) {
                       warningColor
                     } else {
-                      MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                      MaterialTheme.colorScheme.onSurfaceVariant
                     }
                   )
             )
@@ -288,7 +288,7 @@ fun LiveMetricsBar(
                 if (uiState.isHighContextUsage) {
                   warningColor
                 } else {
-                  MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+                  MaterialTheme.colorScheme.onSurfaceVariant
                 },
               maxLines = 1,
             )
@@ -541,7 +541,7 @@ private fun MetricColumn(
         Text(
           text = valueAnnotation,
           style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
-          color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
           autoSize = SUBTEXT_AUTO_SIZE,
@@ -558,7 +558,7 @@ private fun MetricColumn(
             lineHeight = 11.sp,
             fontFeatureSettings = TABULAR_NUMS_FEATURE,
           ),
-        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         autoSize = SUBTEXT_AUTO_SIZE,

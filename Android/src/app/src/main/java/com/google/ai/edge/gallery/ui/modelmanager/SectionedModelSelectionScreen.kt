@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.modelmanager
 
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.icu.text.ListFormatter
@@ -57,7 +58,7 @@ import androidx.compose.material3.MaterialTheme
 import com.google.ai.edge.gallery.ui.hypr.OutlinedButton
 import com.google.ai.edge.gallery.ui.hypr.Scaffold
 import com.google.ai.edge.gallery.ui.hypr.Surface
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -573,7 +574,7 @@ private fun ModelSelectionSummarySheet(
               .background(
                 color = MaterialTheme.colorScheme.surfaceContainer,
                 shape = HyprShape(12.dp),
-              )
+              ).hyprPanel()
               .padding(horizontal = 12.dp, vertical = 12.dp),
         ) {
           for (sectionState in uiState.sections) {
@@ -826,7 +827,7 @@ private fun LaunchProgressRow(
     modifier =
       Modifier.fillMaxWidth()
         .height(56.dp)
-        .background(color = MaterialTheme.colorScheme.surfaceContainer, shape = HyprShapes.control)
+        .background(color = MaterialTheme.colorScheme.surfaceContainer, shape = HyprShapes.control).hyprPanel()
         .padding(start = 20.dp, end = 4.dp),
   ) {
     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {

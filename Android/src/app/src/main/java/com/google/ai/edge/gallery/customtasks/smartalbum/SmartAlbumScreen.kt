@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.customtasks.smartalbum
 
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -71,7 +72,7 @@ import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import com.google.ai.edge.gallery.ui.hypr.Surface
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import com.google.ai.edge.gallery.ui.hypr.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -619,7 +620,7 @@ private fun PhotoStackCard(
             if (placeholderIcon == Icons.Outlined.AddPhotoAlternate) {
               MaterialTheme.colorScheme.primary
             } else {
-              MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+              MaterialTheme.colorScheme.onSurfaceVariant
             },
           modifier = Modifier.size(48.dp),
         )
@@ -1035,7 +1036,7 @@ internal fun StartAnalyzingAllPhotosBottomSheet(
           Box(
             modifier =
               Modifier.clip(HyprShape(8.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest).hyprPanel()
                 .border(
                   width = if (isTextFieldFocused) 2.dp else 1.dp,
                   color =
@@ -1087,7 +1088,7 @@ internal fun StartAnalyzingAllPhotosBottomSheet(
                   modifier =
                     Modifier.width(2.dp)
                       .height(4.dp)
-                      .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+                      .background(MaterialTheme.colorScheme.onSurfaceVariant)
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(

@@ -37,12 +37,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowRight
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material3.Checkbox
+import com.google.ai.edge.gallery.ui.hypr.Checkbox
 import com.google.ai.edge.gallery.ui.hypr.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import com.google.ai.edge.gallery.ui.hypr.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -238,7 +238,7 @@ fun OptionalComponentsPanel(
   Column(modifier = modifier.fillMaxWidth()) {
     HorizontalDivider(
       modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
-      color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+      color = MaterialTheme.colorScheme.outlineVariant,
     )
 
     // Collapsible header: "▾ Optional components"
@@ -246,8 +246,8 @@ fun OptionalComponentsPanel(
       verticalAlignment = Alignment.CenterVertically,
       modifier =
         Modifier.fillMaxWidth()
-          .clip(HyprShape(8.dp))
           .clickable { isExpanded = !isExpanded }
+          .clip(HyprShape(8.dp))
           .padding(vertical = 4.dp),
     ) {
       Icon(

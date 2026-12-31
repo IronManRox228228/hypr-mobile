@@ -18,6 +18,7 @@ package com.google.ai.edge.gallery.ui.common.chat
 
 // import androidx.compose.ui.tooling.preview.Preview
 // import com.google.ai.edge.gallery.ui.theme.GalleryTheme
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -40,7 +41,7 @@ import androidx.compose.material3.Icon
 import com.google.ai.edge.gallery.ui.hypr.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.google.ai.edge.gallery.ui.hypr.ModalBottomSheet
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import com.google.ai.edge.gallery.ui.hypr.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -141,9 +142,9 @@ private fun SheetContent(
           modifier =
             Modifier.fillMaxWidth()
               .padding(horizontal = 8.dp, vertical = 2.dp)
+              .clickable { onHistoryItemClicked(item) }
               .clip(HyprShape(24.dp))
-              .background(MaterialTheme.customColors.agentBubbleBgColor)
-              .clickable { onHistoryItemClicked(item) },
+              .background(MaterialTheme.customColors.agentBubbleBgColor).hyprPanel(),
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {

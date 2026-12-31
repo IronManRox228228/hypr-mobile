@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.customtasks.agentchat
 
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.foundation.background
@@ -43,7 +44,7 @@ import androidx.compose.material3.Icon
 import com.google.ai.edge.gallery.ui.hypr.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.google.ai.edge.gallery.ui.hypr.ModalBottomSheet
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -282,7 +283,7 @@ private fun FeaturedSkillItem(
     modifier =
       Modifier.fillMaxWidth()
         .clip(shape = HyprShape(20.dp))
-        .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+        .background(MaterialTheme.colorScheme.surfaceContainerLowest).hyprPanel()
         .padding(vertical = 12.dp)
         .padding(start = 16.dp, end = 8.dp),
     verticalAlignment = Alignment.Top,

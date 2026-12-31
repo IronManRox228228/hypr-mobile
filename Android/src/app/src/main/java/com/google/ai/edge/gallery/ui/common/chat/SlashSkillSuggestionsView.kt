@@ -32,7 +32,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import com.google.ai.edge.gallery.ui.hypr.Surface
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
@@ -271,7 +271,7 @@ fun SlashSkillSuggestionsView(
   }
 
   val accessibilityDescription = stringResource(R.string.cd_slash_skill_suggestions)
-  val highlightBackgroundColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+  val highlightBackgroundColor = MaterialTheme.colorScheme.surface
   val highlightTextColor = MaterialTheme.colorScheme.onPrimaryContainer
 
   Surface(
@@ -282,7 +282,7 @@ fun SlashSkillSuggestionsView(
       },
     shape = HyprShape(16.dp),
     color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     shadowElevation = 4.dp,
   ) {
     Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(vertical = 4.dp)) {

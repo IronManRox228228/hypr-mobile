@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common
 
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -39,7 +40,7 @@ import com.google.ai.edge.gallery.ui.hypr.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import com.google.ai.edge.gallery.ui.hypr.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -377,7 +378,7 @@ fun DownloadAndTryButton(
       downloadProgressModifier =
         downloadProgressModifier
           .clip(HyprShapes.control)
-          .background(MaterialTheme.colorScheme.surfaceContainer)
+          .background(MaterialTheme.colorScheme.surfaceContainer).hyprPanel()
           .padding(horizontal = 8.dp)
           .height(42.dp)
       Row(modifier = downloadProgressModifier, verticalAlignment = Alignment.CenterVertically) {

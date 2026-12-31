@@ -192,7 +192,7 @@ fun AsrRecordingPill(
           Modifier.matchParentSize()
             .padding(horizontal = 4.dp, vertical = 2.dp)
             .blur(radius = 28.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
-            .background(color = colors.waveformBarColor.copy(alpha = 0.5f), shape = HyprShapes.control)
+            .background(color = colors.waveformBarColor, shape = HyprShapes.control)
       )
     }
 

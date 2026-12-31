@@ -25,7 +25,7 @@ import androidx.compose.foundation.layout.padding
 import com.google.ai.edge.gallery.ui.hypr.Button
 import com.google.ai.edge.gallery.ui.hypr.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource

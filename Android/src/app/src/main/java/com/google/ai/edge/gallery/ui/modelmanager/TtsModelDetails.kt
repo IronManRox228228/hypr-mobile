@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.modelmanager
 
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.content.ActivityNotFoundException
@@ -47,13 +48,13 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowRight
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material3.Checkbox
+import com.google.ai.edge.gallery.ui.hypr.Checkbox
 import com.google.ai.edge.gallery.ui.hypr.CircularProgressIndicator
 import com.google.ai.edge.gallery.ui.hypr.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import com.google.ai.edge.gallery.ui.hypr.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -389,7 +390,7 @@ private fun SupplementaryNoticePanel(
     modifier =
       Modifier.fillMaxWidth()
         .clip(HyprShape(12.dp))
-        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+        .background(MaterialTheme.colorScheme.surfaceContainerHighest).hyprPanel()
         .padding(16.dp),
     horizontalArrangement = Arrangement.SpaceBetween,
     verticalAlignment = Alignment.CenterVertically,
@@ -453,7 +454,7 @@ private fun DefaultEngineCheckboxRow(
     modifier =
       Modifier.fillMaxWidth()
         .clip(HyprShapes.control)
-        .background(MaterialTheme.colorScheme.surfaceContainer),
+        .background(MaterialTheme.colorScheme.surfaceContainer).hyprPanel(),
   ) {
     Row(
       verticalAlignment = Alignment.CenterVertically,
@@ -536,14 +537,14 @@ private fun VoiceProfilesPanel(
   Column(modifier = Modifier.fillMaxWidth()) {
     HorizontalDivider(
       modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
-      color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+      color = MaterialTheme.colorScheme.outlineVariant,
     )
     Row(
       verticalAlignment = Alignment.CenterVertically,
       modifier =
         Modifier.fillMaxWidth()
-          .clip(HyprShape(8.dp))
           .clickable { isExpanded = !isExpanded }
+          .clip(HyprShape(8.dp))
           .padding(vertical = 4.dp),
     ) {
       Icon(
@@ -572,7 +573,7 @@ private fun VoiceProfilesPanel(
           Modifier.fillMaxWidth()
             .padding(top = 8.dp)
             .clip(HyprShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .background(MaterialTheme.colorScheme.surfaceContainer).hyprPanel()
             .padding(LANGUAGE_LIST_PADDING)
       ) {
         for (voice in voices) {
@@ -592,7 +593,7 @@ private fun VoiceProfilesPanel(
                 .clip(HyprShape(12.dp))
                 .background(
                   if (isCurrent) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
-                )
+                ).hyprPanel()
                 .then(
                   if (isActiveEngine) {
                     Modifier.selectable(

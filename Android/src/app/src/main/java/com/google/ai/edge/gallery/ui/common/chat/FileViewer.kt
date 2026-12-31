@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common.chat
 
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -47,7 +48,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import com.google.ai.edge.gallery.ui.hypr.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -228,7 +229,7 @@ private fun PdfPagesContent(file: File, fallbackText: String, modifier: Modifier
     PdfLoadState.Failed -> TextContent(text = fallbackText, modifier = modifier)
     is PdfLoadState.Ready ->
       BoxWithConstraints(
-        modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest)
+        modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest).hyprPanel()
       ) {
         val pageWidthPx =
           with(LocalDensity.current) { (maxWidth - PDF_PAGE_HORIZONTAL_PADDING * 2).roundToPx() }
@@ -273,7 +274,7 @@ private fun PdfPage(document: PdfDocument, index: Int, pageCount: Int, widthPx: 
       modifier =
         Modifier.fillMaxWidth()
           .aspectRatio(PLACEHOLDER_PAGE_ASPECT_RATIO)
-          .background(MaterialTheme.colorScheme.surface)
+          .background(MaterialTheme.colorScheme.surface).hyprPanel()
     )
   }
 }

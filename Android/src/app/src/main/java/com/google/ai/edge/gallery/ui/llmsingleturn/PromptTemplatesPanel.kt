@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.llmsingleturn
 
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import android.content.ClipData
 import androidx.compose.foundation.BorderStroke
@@ -55,8 +56,8 @@ import androidx.compose.material3.MaterialTheme
 import com.google.ai.edge.gallery.ui.hypr.ModalBottomSheet
 import com.google.ai.edge.gallery.ui.hypr.OutlinedIconButton
 import androidx.compose.material3.PrimaryScrollableTabRow
-import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Tab
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -190,7 +191,7 @@ fun PromptTemplatesPanel(
           horizontalArrangement = Arrangement.spacedBy(8.dp),
           modifier =
             Modifier.fillMaxWidth()
-              .background(MaterialTheme.colorScheme.surfaceContainerLow)
+              .background(MaterialTheme.colorScheme.surfaceContainerLow).hyprPanel()
               .padding(horizontal = 16.dp, vertical = 10.dp),
         ) {
           // Input editors.
@@ -227,7 +228,7 @@ fun PromptTemplatesPanel(
                   .padding(16.dp)
                   .padding(bottom = 40.dp)
                   .clip(MessageBubbleShape)
-                  .background(MaterialTheme.customColors.agentBubbleBgColor)
+                  .background(MaterialTheme.customColors.agentBubbleBgColor).hyprPanel()
                   .padding(16.dp)
                   .focusRequester(focusRequester),
             )
@@ -272,16 +273,16 @@ fun PromptTemplatesPanel(
               verticalAlignment = Alignment.CenterVertically,
               horizontalArrangement = Arrangement.spacedBy(4.dp),
               modifier =
-                Modifier.clip(HyprShapes.control)
-                  .background(
-                    if (isFullPromptOn) MaterialTheme.colorScheme.secondaryContainer
-                    else MaterialTheme.customColors.agentBubbleBgColor
-                  )
-                  .toggleable(
+                Modifier.toggleable(
                     value = isFullPromptOn,
                     role = Role.Switch,
                     onValueChange = { inputEditorValues[FULL_PROMPT_SWITCH_KEY] = it },
                   )
+                  .clip(HyprShapes.control)
+                  .background(
+                    if (isFullPromptOn) MaterialTheme.colorScheme.secondaryContainer
+                    else MaterialTheme.customColors.agentBubbleBgColor
+                  ).hyprPanel()
                   .height(40.dp)
                   .border(
                     width = 1.dp,
@@ -453,9 +454,9 @@ fun PromptTemplatesPanel(
                 Box(
                   modifier =
                     Modifier.padding(end = 16.dp)
-                      .clip(HyprShapes.control)
-                      .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                       .clickable { expandedStates[prompt] = !isExpanded }
+                      .clip(HyprShapes.control)
+                      .background(MaterialTheme.colorScheme.surfaceContainerHighest).hyprPanel()
                       .padding(vertical = 1.dp, horizontal = 6.dp)
                 ) {
                   Icon(

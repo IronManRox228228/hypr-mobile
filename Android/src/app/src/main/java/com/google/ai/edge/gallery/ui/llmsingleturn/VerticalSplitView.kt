@@ -18,6 +18,7 @@ package com.google.ai.edge.gallery.ui.llmsingleturn
 
 // import androidx.compose.ui.tooling.preview.Preview
 // import com.google.ai.edge.gallery.ui.theme.GalleryTheme
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -73,7 +74,6 @@ fun VerticalSplitView(
       modifier =
         Modifier.fillMaxWidth()
           .height(handleThickness)
-          .background(MaterialTheme.customColors.agentBubbleBgColor)
           .pointerInput(Unit) {
             detectDragGestures { change, dragAmount ->
               val newTopHeightPx = columnHeightPx * splitRatio + dragAmount.y
@@ -95,7 +95,7 @@ fun VerticalSplitView(
           Modifier.width(32.dp)
             .height(4.dp)
             .clip(HyprShapes.control)
-            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
+            .background(MaterialTheme.colorScheme.onSurfaceVariant)
       )
     }
 

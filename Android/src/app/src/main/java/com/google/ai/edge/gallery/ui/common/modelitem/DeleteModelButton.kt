@@ -58,7 +58,7 @@ fun DeleteModelButton(
               Icons.Outlined.Delete,
               contentDescription = stringResource(R.string.cd_delete_icon),
               tint = MaterialTheme.colorScheme.onSurfaceVariant,
-              modifier = Modifier.alpha(0.6f),
+              modifier = Modifier,
             )
           }
         }

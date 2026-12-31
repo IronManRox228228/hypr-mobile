@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.benchmark
 
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -36,7 +37,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import com.google.ai.edge.gallery.ui.hypr.ModalBottomSheet
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -70,9 +71,9 @@ fun BenchmarkModelPicker(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(4.dp),
     modifier =
-      Modifier.clip(HyprShape(8.dp))
-        .clickable { showBottomSheet = true }
-        .background(MaterialTheme.colorScheme.secondaryContainer)
+      Modifier.clickable { showBottomSheet = true }
+        .clip(HyprShape(8.dp))
+        .background(MaterialTheme.colorScheme.secondaryContainer).hyprPanel()
         .padding(4.dp)
         .padding(start = 8.dp),
   ) {

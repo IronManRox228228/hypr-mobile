@@ -18,6 +18,7 @@ package com.google.ai.edge.gallery.ui.common.chat
 
 // import androidx.compose.ui.tooling.preview.Preview
 // import com.google.ai.edge.gallery.ui.theme.GalleryTheme
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -44,7 +45,7 @@ fun MessageBodyInfo(message: ChatMessageInfo, smallFontSize: Boolean = true) {
     Box(
       modifier =
         Modifier.clip(HyprShape(16.dp))
-          .background(MaterialTheme.customColors.agentBubbleBgColor)
+          .background(MaterialTheme.customColors.agentBubbleBgColor).hyprPanel()
     ) {
       MarkdownText(
         text = message.content,

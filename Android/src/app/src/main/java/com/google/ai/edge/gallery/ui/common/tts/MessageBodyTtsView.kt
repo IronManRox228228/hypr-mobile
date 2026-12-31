@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common.tts
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,7 +26,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.selection.SelectionContainer
 import com.google.ai.edge.gallery.ui.hypr.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -123,7 +124,7 @@ fun MessageBodyTtsView(
           Text(
             text = content.substring(tailRange.start, tailRange.end),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f, fill = false),
           )
           CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
@@ -153,7 +154,7 @@ private fun TtsParagraph(
   val currentOnRequestCenterInRootY by rememberUpdatedState(onRequestCenterInRootY)
   val highlightColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
   val wordHighlightColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
-  val inlineCodeBackground = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+  val inlineCodeBackground = Color.Transparent
   val linkColor = MaterialTheme.customColors.linkColor
   val rendered =
     remember(

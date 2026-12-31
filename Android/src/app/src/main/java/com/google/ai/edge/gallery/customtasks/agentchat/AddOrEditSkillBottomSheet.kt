@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.customtasks.agentchat
 
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import android.util.Log
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.background
@@ -46,7 +47,7 @@ import androidx.compose.material3.AssistChipDefaults
 import com.google.ai.edge.gallery.ui.hypr.Button
 import androidx.compose.material3.ButtonDefaults
 import com.google.ai.edge.gallery.ui.hypr.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
+import com.google.ai.edge.gallery.ui.hypr.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -62,8 +63,8 @@ import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Tab
+import com.google.ai.edge.gallery.ui.hypr.Text
 import com.google.ai.edge.gallery.ui.hypr.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -358,7 +359,7 @@ fun AddOrEditSkillBottomSheet(
         // Action Buttons
         Row(
           modifier =
-            Modifier.background(MaterialTheme.colorScheme.surfaceContainer)
+            Modifier.background(MaterialTheme.colorScheme.surfaceContainer).hyprPanel()
               .fillMaxWidth()
               .padding(vertical = 8.dp, horizontal = 16.dp),
           horizontalArrangement = Arrangement.End,

@@ -16,6 +16,9 @@
 
 package com.google.ai.edge.gallery.ui.home
 
+import com.google.ai.edge.gallery.ui.hypr.TextButton
+import com.google.ai.edge.gallery.ui.hypr.AlertDialog
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import com.google.android.gms.oss.licenses.OssLicensesMenuActivity
@@ -51,11 +54,11 @@ import com.google.ai.edge.gallery.ui.hypr.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MultiChoiceSegmentedButtonRow
 import com.google.ai.edge.gallery.ui.hypr.OutlinedButton
-import androidx.compose.material3.RadioButton
+import com.google.ai.edge.gallery.ui.hypr.RadioButton
 import com.google.ai.edge.gallery.ui.hypr.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import com.google.ai.edge.gallery.ui.hypr.Switch
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -361,7 +364,7 @@ fun SettingsDialog(
                           if (isFocused) MaterialTheme.colorScheme.primary
                           else MaterialTheme.colorScheme.outline,
                         shape = HyprShapes.control,
-                      )
+                      ).hyprPanel()
                       .height(40.dp),
                   contentAlignment = Alignment.CenterStart,
                 ) {
@@ -406,6 +409,7 @@ fun SettingsDialog(
             ) {
               Text(stringResource(R.string.view_licenses))
             }
+            FontLicenceButton()
           }
 
           // Tos
@@ -505,5 +509,30 @@ private fun AsrEngineOptionRow(
       }
     }
     RadioButton(selected = selected, onClick = null, enabled = enabled)
+  }
+}
+
+/** Google Sans is not a library dependency, so the generated licence list does not have it. */
+@Composable
+private fun FontLicenceButton() {
+  var shown by remember { mutableStateOf(false) }
+  OutlinedButton(onClick = { shown = true }) { Text("Google Sans font (OFL 1.1)") }
+  if (shown) {
+    val context = LocalContext.current
+    val licence = remember {
+      context.assets.open("licenses/GoogleSans-OFL.txt").bufferedReader().use { it.readText() }
+    }
+    AlertDialog(
+      onDismissRequest = { shown = false },
+      title = { Text("Google Sans") },
+      text = {
+        Text(
+          licence,
+          style = MaterialTheme.typography.bodySmall,
+          modifier = Modifier.verticalScroll(rememberScrollState()),
+        )
+      },
+      confirmButton = { TextButton(onClick = { shown = false }) { Text(stringResource(R.string.ok)) } },
+    )
   }
 }

@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common.chat
 
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.animation.AnimatedContent
@@ -52,7 +53,7 @@ import com.google.ai.edge.gallery.ui.hypr.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -97,7 +98,7 @@ fun MessageBodyCollapsableProgressPanel(message: ChatMessageCollapsableProgressP
 
   Column(
     modifier =
-      Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)
+      Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh).hyprPanel()
         .semantics { stateDescription = statusDescription }
         .clickable { isExpanded = !isExpanded }
         .fillMaxWidth()
@@ -196,7 +197,7 @@ fun MessageBodyCollapsableProgressPanel(message: ChatMessageCollapsableProgressP
           Row(
             modifier =
               Modifier.clip(shape = HyprShape(12.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                .background(MaterialTheme.colorScheme.surfaceContainerLow).hyprPanel()
                 .padding(12.dp)
                 .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -207,7 +208,7 @@ fun MessageBodyCollapsableProgressPanel(message: ChatMessageCollapsableProgressP
               modifier =
                 Modifier.size(12.dp)
                   .clip(shape = HyprShapes.control)
-                  .background(MaterialTheme.colorScheme.secondaryContainer)
+                  .background(MaterialTheme.colorScheme.secondaryContainer).hyprPanel()
             )
             Column() {
               // Title.

@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common.modelitem
 
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.hypr.sheetPanel
 import com.google.ai.edge.gallery.ui.hypr.HyprPanel
 import androidx.compose.foundation.LocalIndication
@@ -42,11 +43,11 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.rounded.UnfoldLess
 import androidx.compose.material.icons.rounded.UnfoldMore
 import com.google.ai.edge.gallery.ui.hypr.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.google.ai.edge.gallery.ui.hypr.DropdownMenuItem
 import androidx.compose.material3.Icon
 import com.google.ai.edge.gallery.ui.hypr.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -145,7 +146,7 @@ fun ModelItem(
     modifier
       .fillMaxWidth()
       .clip(cardShape)
-      .background(color = MaterialTheme.customColors.taskCardBgColor)
+      .background(color = MaterialTheme.customColors.taskCardBgColor).hyprPanel()
       .border(1.dp, MaterialTheme.colorScheme.outline, cardShape)
       .then(
         if (isCardHighlighted) {
@@ -153,7 +154,7 @@ fun ModelItem(
             width = 2.dp,
             color = MaterialTheme.colorScheme.primary,
             shape = cardShape,
-          )
+          ).hyprPanel()
         } else {
           Modifier
         }
@@ -230,7 +231,7 @@ fun ModelItem(
               if (isExpanded) Icons.Rounded.UnfoldLess else Icons.Rounded.UnfoldMore,
               contentDescription = null,
               tint = MaterialTheme.colorScheme.onSurfaceVariant,
-              modifier = Modifier.alpha(0.6f),
+              modifier = Modifier,
             )
           }
         }
@@ -403,7 +404,7 @@ fun ModelItem(
                         animatedVisibilityScope = this,
                       )
                       .clip(variantShape)
-                      .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                      .background(MaterialTheme.colorScheme.surfaceContainerLow).hyprPanel()
                       .then(
                         if (isVariantHighlighted) {
                           Modifier.border(

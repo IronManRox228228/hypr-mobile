@@ -42,7 +42,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetValue
 import com.google.ai.edge.gallery.ui.hypr.Surface
 import com.google.ai.edge.gallery.ui.hypr.Switch
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import com.google.ai.edge.gallery.ui.hypr.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
@@ -140,8 +140,8 @@ internal fun QuestionEditorSheet(
                 else MaterialTheme.colorScheme.surfaceContainerHigh,
               modifier =
                 Modifier.fillMaxWidth()
-                  .clip(HyprShape(12.dp))
                   .selectable(selected = selected, role = Role.RadioButton) { type = option }
+                  .clip(HyprShape(12.dp))
                   .testTag("question_type_${option.name.lowercase(Locale.ROOT)}"),
             ) {
               Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {

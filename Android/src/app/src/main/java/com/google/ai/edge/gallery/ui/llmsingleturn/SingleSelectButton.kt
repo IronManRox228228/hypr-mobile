@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.llmsingleturn
 
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,10 +27,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import com.google.ai.edge.gallery.ui.hypr.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.google.ai.edge.gallery.ui.hypr.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,9 +64,9 @@ fun SingleSelectButton(
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(2.dp),
       modifier =
-        Modifier.clip(HyprShape(8.dp))
-          .background(MaterialTheme.colorScheme.secondaryContainer)
-          .clickable { showMenu = true }
+        Modifier.clickable { showMenu = true }
+          .clip(HyprShape(8.dp))
+          .background(MaterialTheme.colorScheme.secondaryContainer).hyprPanel()
           .padding(vertical = 4.dp, horizontal = 6.dp)
           .padding(start = 8.dp),
     ) {

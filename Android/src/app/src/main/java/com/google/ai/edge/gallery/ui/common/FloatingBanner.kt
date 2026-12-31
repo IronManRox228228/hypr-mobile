@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common
 
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -29,7 +30,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import com.google.ai.edge.gallery.ui.hypr.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -54,7 +55,7 @@ fun FloatingBanner(
     Box(
       modifier =
         Modifier.fillMaxWidth()
-          .background(MaterialTheme.colorScheme.surfaceVariant, HyprShape(8.dp))
+          .background(MaterialTheme.colorScheme.surfaceVariant, HyprShape(8.dp)).hyprPanel()
           .padding(
             start = 16.dp,
             end = if (hasAction) 8.dp else 16.dp,

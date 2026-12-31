@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common
 
+import androidx.compose.ui.graphics.drawscope.Stroke
 import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.foundation.background
@@ -39,14 +40,13 @@ import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import com.google.ai.edge.gallery.ui.hypr.Surface
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import com.google.ai.edge.gallery.ui.hypr.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
@@ -59,7 +59,7 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Popup
+import com.google.ai.edge.gallery.ui.hypr.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.google.ai.edge.gallery.R
@@ -154,15 +154,9 @@ fun AudioConfigOnboardingTooltip(
             .testTag(AUDIO_CONFIG_ONBOARDING_SPOTLIGHT_TEST_TAG)
             .drawBehind {
               drawCircle(
-                brush =
-                  Brush.radialGradient(
-                    0.0f to inversePrimaryLight.copy(alpha = 0.85f),
-                    0.55f to inversePrimaryLight.copy(alpha = 0.55f),
-                    0.8f to inversePrimaryLight.copy(alpha = 0.2f),
-                    1.0f to Color.Transparent,
-                    radius = glowRadiusPx,
-                  ),
+                color = inversePrimaryLight,
                 radius = glowRadiusPx,
+                style = Stroke(1.dp.toPx()),
               )
             }
             .clickable(onClick = onSpotlightClick)

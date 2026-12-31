@@ -42,7 +42,7 @@ import com.google.ai.edge.gallery.ui.hypr.ModalBottomSheet
 import androidx.compose.material3.MultiChoiceSegmentedButtonRow
 import com.google.ai.edge.gallery.ui.hypr.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -221,13 +221,13 @@ private fun LogItem(log: LogMessage) {
         Text(
           "${log.source}:${log.lineNumber}",
           style = MaterialTheme.typography.labelSmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       } else if (log.source.isNotEmpty()) {
         Text(
           log.source,
           style = MaterialTheme.typography.labelSmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
       Text(

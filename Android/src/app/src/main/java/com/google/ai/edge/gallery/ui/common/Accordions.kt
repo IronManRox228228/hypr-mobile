@@ -35,7 +35,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowRight
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,8 +64,8 @@ fun Accordions(
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(6.dp),
       modifier =
-        Modifier.clip(HyprShape(8.dp))
-          .clickable { onExpandedChange(!expanded) }
+        Modifier.clickable { onExpandedChange(!expanded) }
+          .clip(HyprShape(8.dp))
           .fillMaxWidth(),
     ) {
       Icon(

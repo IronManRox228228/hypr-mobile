@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.customtasks.agentchat
 
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.os.Bundle
@@ -62,7 +63,7 @@ import androidx.compose.material3.MaterialTheme
 import com.google.ai.edge.gallery.ui.hypr.ModalBottomSheet
 import com.google.ai.edge.gallery.ui.hypr.OutlinedButton
 import com.google.ai.edge.gallery.ui.hypr.Switch
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import com.google.ai.edge.gallery.ui.hypr.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -268,7 +269,6 @@ fun McpManagerBottomSheet(
               modifier =
                 Modifier.fillMaxHeight()
                   .aspectRatio(1f)
-                  .clip(HyprShapes.control)
                   .clickable {
                     searchQuery = ""
                     Log.d(TAG, "Analytics: mcp_management, action=open_add_server")
@@ -278,6 +278,7 @@ fun McpManagerBottomSheet(
                     )
                     showAddMcpServerDialog = true
                   }
+                  .clip(HyprShapes.control)
                   .background(MaterialTheme.colorScheme.primary),
               contentAlignment = Alignment.Center,
             ) {
@@ -451,7 +452,7 @@ private fun McpServerItemRow(
     modifier =
       Modifier.fillMaxWidth()
         .clip(shape = HyprShape(20.dp))
-        .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+        .background(MaterialTheme.colorScheme.surfaceContainerLowest).hyprPanel()
         .padding(horizontal = 16.dp, vertical = 12.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {

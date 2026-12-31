@@ -19,7 +19,7 @@ package com.google.ai.edge.gallery.customtasks.agentchat
 import com.google.ai.edge.gallery.ui.hypr.AlertDialog
 import com.google.ai.edge.gallery.ui.hypr.Button
 import com.google.ai.edge.gallery.ui.hypr.OutlinedButton
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.google.ai.edge.gallery.R

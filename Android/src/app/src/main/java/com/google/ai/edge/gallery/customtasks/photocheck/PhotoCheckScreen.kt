@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.customtasks.photocheck
 
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.Manifest
@@ -90,7 +91,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetValue
 import com.google.ai.edge.gallery.ui.hypr.Surface
 import com.google.ai.edge.gallery.ui.hypr.Switch
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import com.google.ai.edge.gallery.ui.hypr.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
@@ -688,7 +689,7 @@ private fun HeroPhotoStageCard(
                 .background(
                   if (isLiveCameraActive) Color.Black
                   else MaterialTheme.colorScheme.surfaceContainerHighest
-                ),
+                ).hyprPanel(),
             contentAlignment = Alignment.Center,
           ) {
             when {
@@ -800,12 +801,12 @@ private fun HeroPhotoStageCard(
                 modifier =
                   Modifier.align(Alignment.TopEnd)
                     .padding(12.dp)
-                    .clip(HyprShapes.control)
                     .toggleable(
                       value = isAutoSnapEnabled,
                       role = Role.Switch,
                       onValueChange = onToggleAutoSnap,
                     )
+                    .clip(HyprShapes.control)
                     .semantics { contentDescription = autoCd }
                     .testTag("photocheck_autosnap_toggle"),
               ) {
@@ -873,9 +874,9 @@ private fun HeroPhotoStageCard(
                     Box(
                       modifier =
                         Modifier.size(64.dp)
+                          .clickable(role = Role.Button, onClick = onSnapLiveNow)
                           .clip(CircleShape)
                           .border(width = 4.dp, color = Color.White, shape = CircleShape)
-                          .clickable(role = Role.Button, onClick = onSnapLiveNow)
                           .semantics { contentDescription = shutterCd }
                           .testTag("photocheck_snap_now_btn"),
                       contentAlignment = Alignment.Center,
@@ -887,13 +888,13 @@ private fun HeroPhotoStageCard(
                       Box(
                         modifier =
                           Modifier.size(48.dp)
-                            .clip(CircleShape)
-                            .background(Color.Black.copy(alpha = 0.6f))
                             .clickable(
                               enabled = onSwitchCamera != null,
                               role = Role.Button,
                               onClick = { onSwitchCamera?.invoke() },
                             )
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.6f))
                             .semantics { contentDescription = switchCd }
                             .testTag("photocheck_switch_camera_btn"),
                         contentAlignment = Alignment.Center,
@@ -1095,8 +1096,8 @@ private fun SamplePhotoPickerSheetContent(
           },
         modifier =
           Modifier.fillMaxWidth()
-            .clip(HyprShape(14.dp))
             .clickable { onSelectSample(sample.id) }
+            .clip(HyprShape(14.dp))
             .semantics { contentDescription = sampleCd }
             .testTag("photocheck_sample_${sample.id}"),
       ) {
@@ -1109,7 +1110,7 @@ private fun SamplePhotoPickerSheetContent(
             modifier =
               Modifier.size(54.dp)
                 .clip(HyprShape(10.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest).hyprPanel()
                 .then(
                   // Selection indicator only; unselected thumbnails have no stroke.
                   if (isSelected) {
@@ -1117,7 +1118,7 @@ private fun SamplePhotoPickerSheetContent(
                       width = 2.dp,
                       color = MaterialTheme.colorScheme.primary,
                       shape = HyprShape(10.dp),
-                    )
+                    ).hyprPanel()
                   } else {
                     Modifier
                   }
@@ -1277,8 +1278,8 @@ private fun RuleEditorBottomSheet(
                   contentDescription = deleteCd,
                   modifier =
                     Modifier.size(16.dp)
-                      .clip(HyprShapes.control)
                       .clickable { onDeleteSavedCustomRule(saved.label) }
+                      .clip(HyprShapes.control)
                       .testTag("photocheck_delete_saved_rule_$idx"),
                 )
               },
@@ -1418,7 +1419,7 @@ private fun PhotoCheckJsonBottomSheet(
         modifier = Modifier.padding(bottom = 12.dp),
       )
 
-      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
       Column(
         modifier =
@@ -1446,7 +1447,7 @@ private fun PhotoCheckJsonBottomSheet(
           )
         }
 
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
         Text(
           text = responseLabel,

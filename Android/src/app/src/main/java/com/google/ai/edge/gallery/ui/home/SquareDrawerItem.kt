@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.home
 
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,7 +30,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,13 +57,13 @@ fun SquareDrawerItem(
     modifier =
       modifier
         .aspectRatio(1f)
-        .clip(HyprShape(24.dp))
         .clickable { onClick() }
+        .clip(HyprShape(24.dp))
         .border(
           width = 1.dp,
           color = MaterialTheme.colorScheme.outline,
           shape = HyprShape(24.dp),
-        )
+        ).hyprPanel()
   ) {
     Column(
       verticalArrangement = Arrangement.SpaceBetween,

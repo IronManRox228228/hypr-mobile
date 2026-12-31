@@ -34,7 +34,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import com.google.ai.edge.gallery.ui.hypr.ModalBottomSheet
 import com.google.ai.edge.gallery.ui.hypr.OutlinedIconButton
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -113,7 +113,7 @@ fun MessageBodyWebview(message: ChatMessageWebView, modifier: Modifier = Modifie
           border =
             IconButtonDefaults.outlinedIconButtonBorder(true)
               .copy(
-                brush = SolidColor(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                brush = SolidColor(MaterialTheme.colorScheme.outlineVariant)
               ),
           modifier = Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp),
         ) {

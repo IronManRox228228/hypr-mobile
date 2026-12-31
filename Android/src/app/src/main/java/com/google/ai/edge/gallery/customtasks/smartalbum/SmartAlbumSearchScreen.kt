@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.customtasks.smartalbum
 
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.text.format.DateUtils
@@ -118,7 +119,7 @@ import androidx.compose.material.icons.outlined.Smartphone
 import androidx.compose.material.icons.rounded.Check
 import com.google.ai.edge.gallery.ui.hypr.CircularProgressIndicator
 import com.google.ai.edge.gallery.ui.hypr.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.google.ai.edge.gallery.ui.hypr.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import com.google.ai.edge.gallery.ui.hypr.IconButton
@@ -127,7 +128,7 @@ import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import com.google.ai.edge.gallery.ui.hypr.Surface
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import com.google.ai.edge.gallery.ui.hypr.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -641,7 +642,7 @@ fun SmartAlbumSearchScreen(
                   Icon(
                     imageVector = Icons.Outlined.Image,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(64.dp),
                   )
                   Spacer(modifier = Modifier.height(16.dp))
@@ -1149,7 +1150,7 @@ fun SmartAlbumSearchScreen(
                   Text(
                     text = stringResource(R.string.smartalbum_search_placeholder_term),
                     style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                   )
                 }
                 BasicTextField(
@@ -1241,13 +1242,13 @@ private fun BackgroundAssetGridTile(
             Modifier.border(
               BorderStroke(2.5.dp, MaterialTheme.colorScheme.primary),
               shape = HyprShape(8.dp),
-            )
+            ).hyprPanel()
           } else {
             Modifier
           }
         )
-        .background(MaterialTheme.colorScheme.surfaceVariant)
         .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+        .background(MaterialTheme.colorScheme.surfaceVariant).hyprPanel()
   ) {
     if (bitmap != null) {
       Image(
@@ -1755,7 +1756,7 @@ private fun PhotoDetailDialog(
                 state = lazyListState,
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface),
+                modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).hyprPanel(),
               ) {
                 items(allMatches.size) { index ->
                   val match = allMatches[index]
@@ -2291,11 +2292,11 @@ private fun EmbeddingInfoScreen(
       modifier =
         Modifier.fillMaxWidth()
           .height(180.dp)
-          .background(MaterialTheme.colorScheme.scrim)
           .clickable {
             logButtonClick("smartalbum_embedding_info_preview_close")
             onBack()
-          },
+          }
+          .background(MaterialTheme.colorScheme.scrim),
       contentAlignment = Alignment.Center,
     ) {
       if (bitmap != null) {
@@ -2714,13 +2715,13 @@ private fun PhotoGridTile(
             Modifier.border(
               BorderStroke(2.5.dp, MaterialTheme.colorScheme.primary),
               shape = HyprShape(8.dp),
-            )
+            ).hyprPanel()
           } else {
             Modifier
           }
         )
-        .background(MaterialTheme.colorScheme.surfaceVariant)
         .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+        .background(MaterialTheme.colorScheme.surfaceVariant).hyprPanel()
   ) {
     if (bitmap != null) {
       Image(
@@ -2810,7 +2811,7 @@ private fun PhotoGridTile(
       Text(
         text = String.format(Locale.US, "%.2f", match.similarity),
         style = MaterialTheme.typography.labelSmall,
-        color = if (isBelowThreshold) Color.White.copy(alpha = 0.7f) else Color.White,
+        color = if (isBelowThreshold) Color.White else Color.White,
         fontWeight = FontWeight.Bold,
         fontSize = 11.sp,
         modifier = Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 6.dp),
@@ -3151,7 +3152,7 @@ private fun LiveCameraSearchContent(
       modifier =
         Modifier.fillMaxWidth()
           .height(140.dp)
-          .background(MaterialTheme.colorScheme.surfaceContainerLow),
+          .background(MaterialTheme.colorScheme.surfaceContainerLow).hyprPanel(),
       contentAlignment = Alignment.Center,
     ) {
       if (cameraSearchResults.isEmpty()) {

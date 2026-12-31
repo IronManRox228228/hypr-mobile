@@ -96,6 +96,7 @@ private class HyprPressNode(
               val target = pressScaleFor(width, currentValueOf(LocalWindowInfo).containerSize.width)
               down = launch { scale.animateTo(target, tween(70)) }
               held = if (sheetFromLocals) currentValueOf(LocalSheet) else sheet
+              if (held != null && isOnPanel()) held = null
               held?.press(requireLayoutCoordinates().boundsInRoot())
             }
             is PressInteraction.Release,

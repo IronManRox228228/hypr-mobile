@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common.modelitem
 
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.background
@@ -34,7 +35,7 @@ import androidx.compose.material.icons.filled.Star
 import com.google.ai.edge.gallery.ui.hypr.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import com.google.ai.edge.gallery.ui.hypr.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -111,7 +112,7 @@ fun ModelNameAndStatus(
           stringResource(R.string.best_overall),
           style = MaterialTheme.typography.labelMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
-          modifier = Modifier.alpha(0.6f),
+          modifier = Modifier,
         )
       }
     }
@@ -183,7 +184,7 @@ fun ModelNameAndStatus(
                 .background(
                   color = MaterialTheme.colorScheme.secondaryContainer,
                   shape = HyprShape(6.dp),
-                )
+                ).hyprPanel()
                 .padding(horizontal = 6.dp, vertical = 2.dp)
           ) {
             Text(
@@ -200,7 +201,7 @@ fun ModelNameAndStatus(
                 .background(
                   color = MaterialTheme.colorScheme.tertiaryContainer,
                   shape = HyprShape(6.dp),
-                )
+                ).hyprPanel()
                 .padding(horizontal = 6.dp, vertical = 2.dp)
           ) {
             Text(

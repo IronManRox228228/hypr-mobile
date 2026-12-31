@@ -21,6 +21,7 @@ package com.google.ai.edge.gallery.ui.common.chat
 // import com.google.ai.edge.gallery.ui.preview.TASK_TEST1
 // import com.google.ai.edge.gallery.ui.theme.GalleryTheme
 
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -37,7 +38,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -95,10 +96,10 @@ fun MessageBodyPromptTemplates(
                 width = 1.dp,
                 color = color,
                 shape = HyprShape(24.dp),
-              )
+              ).hyprPanel()
               .height(CARD_HEIGHT.dp)
-              .background(MaterialTheme.colorScheme.surface)
               .clickable { onPromptClicked(template) }
+              .background(MaterialTheme.colorScheme.surface)
         ) {
           Column(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 20.dp).fillMaxSize(),

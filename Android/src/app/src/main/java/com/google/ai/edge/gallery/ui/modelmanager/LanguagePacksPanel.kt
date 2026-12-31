@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.modelmanager
 
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -43,8 +44,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import com.google.ai.edge.gallery.ui.hypr.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.RadioButton
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -113,7 +114,7 @@ fun LanguagePacksPanel(
     if (showTopDivider) {
       HorizontalDivider(
         modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+        color = MaterialTheme.colorScheme.outlineVariant,
       )
     }
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -124,8 +125,8 @@ fun LanguagePacksPanel(
           verticalAlignment = Alignment.CenterVertically,
           modifier =
             Modifier.weight(1f)
-              .clip(HyprShape(8.dp))
               .clickable { isExpanded = !isExpanded }
+              .clip(HyprShape(8.dp))
               .padding(vertical = 4.dp),
         ) {
           Text(
@@ -148,8 +149,8 @@ fun LanguagePacksPanel(
           verticalAlignment = Alignment.CenterVertically,
           modifier =
             Modifier.weight(1f)
-              .clip(HyprShape(8.dp))
               .clickable { isExpanded = !isExpanded }
+              .clip(HyprShape(8.dp))
               .padding(vertical = 4.dp),
         ) {
           Icon(
@@ -197,7 +198,7 @@ fun LanguagePacksPanel(
           Modifier.fillMaxWidth()
             .padding(top = 8.dp)
             .clip(HyprShape(16.dp))
-            .background(listContainerColor)
+            .background(listContainerColor).hyprPanel()
             .padding(LANGUAGE_LIST_PADDING)
       ) {
         for (row in languages.rows) {
@@ -254,7 +255,7 @@ private fun LanguageSelectionRow(
         .clip(HyprShape(SELECTION_ROW_CORNER_RADIUS))
         .background(
           if (isHighlighted) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
-        )
+        ).hyprPanel()
         .then(
           if (showRadioButton && row.isSelectable) {
             Modifier.selectable(
@@ -362,7 +363,7 @@ private fun LanguagePackRow(
         .clip(HyprShape(SELECTION_ROW_CORNER_RADIUS))
         .background(
           if (isCurrent) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
-        )
+        ).hyprPanel()
         .then(
           if (row.isSelectable) {
             Modifier.selectable(

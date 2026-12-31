@@ -18,6 +18,7 @@ package com.google.ai.edge.gallery.ui.common.chat
 
 // import androidx.compose.ui.tooling.preview.Preview
 // import com.google.ai.edge.gallery.ui.theme.GalleryTheme
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,7 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,12 +52,12 @@ fun MessageActionButton(
     modifier =
       modifier
         .padding(top = 4.dp)
+        .clickable(enabled = enabled) { onClick() }
         .clip(HyprShapes.control)
         .background(
           if (enabled) MaterialTheme.colorScheme.secondaryContainer
           else MaterialTheme.colorScheme.surfaceContainerHigh
-        )
-        .clickable(enabled = enabled) { onClick() },
+        ).hyprPanel(),
     verticalAlignment = Alignment.CenterVertically,
   ) {
     Icon(

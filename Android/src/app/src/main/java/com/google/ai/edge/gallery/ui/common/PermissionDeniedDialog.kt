@@ -46,7 +46,7 @@ import com.google.ai.edge.gallery.ui.hypr.AlertDialog
 import com.google.ai.edge.gallery.ui.hypr.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import com.google.ai.edge.gallery.ui.hypr.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -440,7 +440,7 @@ fun CameraAccessDeniedOverlay(modifier: Modifier = Modifier, onOpenSettings: (()
     Icon(
       imageVector = Icons.Rounded.VideocamOff,
       contentDescription = null,
-      tint = Color.White.copy(alpha = 0.85f),
+      tint = Color.White,
       modifier = Modifier.size(36.dp),
     )
     Spacer(modifier = Modifier.height(12.dp))
@@ -454,7 +454,7 @@ fun CameraAccessDeniedOverlay(modifier: Modifier = Modifier, onOpenSettings: (()
     Text(
       text = stringResource(R.string.camera_access_denied_message),
       style = MaterialTheme.typography.bodyMedium,
-      color = Color.White.copy(alpha = 0.8f),
+      color = Color.White,
       textAlign = TextAlign.Center,
     )
     Spacer(modifier = Modifier.height(16.dp))

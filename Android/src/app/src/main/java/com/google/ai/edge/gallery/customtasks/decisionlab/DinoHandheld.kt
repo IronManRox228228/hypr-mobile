@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.customtasks.decisionlab
 
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.animation.core.Spring
@@ -60,7 +61,7 @@ import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import com.google.ai.edge.gallery.ui.hypr.Surface
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
@@ -701,7 +702,7 @@ internal fun DinoHandheldTelemetryCard(
                 Modifier.weight(1f)
                   .height(8.dp)
                   .clip(HyprShapes.control)
-                  .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                  .background(MaterialTheme.colorScheme.surfaceContainerHighest).hyprPanel()
             ) {
               Box(
                 modifier =

@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common.tts
 
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.icu.text.NumberFormat
 import androidx.compose.foundation.background
@@ -39,14 +40,14 @@ import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.rounded.Close
 import com.google.ai.edge.gallery.ui.hypr.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.google.ai.edge.gallery.ui.hypr.DropdownMenuItem
 import com.google.ai.edge.gallery.ui.hypr.FilledIconButton
 import com.google.ai.edge.gallery.ui.hypr.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import com.google.ai.edge.gallery.ui.hypr.Surface
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -234,7 +235,7 @@ fun TtsControlBar(
               modifier =
                 Modifier.height(CHIP_HEIGHT)
                   .clip(HyprShape(CHIP_CORNER_RADIUS))
-                  .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                  .background(MaterialTheme.colorScheme.surfaceContainerLowest).hyprPanel()
                   .semantics {
                     contentDescription = speedContentDescription
                     stateDescription = formattedCurrentSpeed

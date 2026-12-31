@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common
 
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import androidx.compose.foundation.border
 import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import androidx.compose.animation.AnimatedVisibility
@@ -39,7 +40,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import com.google.ai.edge.gallery.ui.hypr.ModalBottomSheet
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -96,13 +97,13 @@ fun ModelPickerChip(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         modifier =
-          Modifier.clip(HyprShapes.control)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .border(1.dp, MaterialTheme.colorScheme.outline, HyprShapes.control)
-            .clickable(enabled = enabled) {
+          Modifier.clickable(enabled = enabled) {
               modelPickerModel = initialModel
               showModelPicker = true
             }
+            .clip(HyprShapes.control)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh).hyprPanel()
+            .border(1.dp, MaterialTheme.colorScheme.outline, HyprShapes.control)
             .padding(start = 8.dp, end = 2.dp)
             .padding(vertical = 4.dp)
             .graphicsLayer { alpha = if (enabled) 1f else 0.6f }
@@ -121,7 +122,7 @@ fun ModelPickerChip(
           ) {
             // Circular progress indicator.
             CircularProgressIndicator(
-              modifier = Modifier.size(24.dp).alpha(0.5f),
+              modifier = Modifier.size(24.dp),
               strokeWidth = 2.dp,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

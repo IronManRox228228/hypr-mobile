@@ -36,7 +36,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
@@ -132,8 +132,8 @@ internal fun DecisionLabPillSwitcher(
           Box(
             modifier =
               itemModifier
-                .clip(HyprShapes.control)
-                .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(index) }),
+                .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(index) })
+                .clip(HyprShapes.control),
             contentAlignment = Alignment.Center,
           ) {
             content()
@@ -153,8 +153,8 @@ internal fun DecisionLabPillSwitcher(
               Box(
                 modifier =
                   Modifier.fillMaxSize()
-                    .clip(HyprShapes.control)
                     .clickable(role = Role.Tab) { scope.launch { tooltipState.show() } }
+                    .clip(HyprShapes.control)
                     .semantics {
                       contentDescription = "$label. $reason"
                       disabled()

@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.customtasks.decisionlab
 
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -47,7 +48,7 @@ import com.google.ai.edge.gallery.ui.hypr.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import com.google.ai.edge.gallery.ui.hypr.Surface
 import com.google.ai.edge.gallery.ui.hypr.Switch
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import com.google.ai.edge.gallery.ui.hypr.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
@@ -195,7 +196,7 @@ internal fun DecisionDetailsSheet(
                   Modifier.weight(1f)
                     .height(8.dp)
                     .clip(HyprShapes.control)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest).hyprPanel()
               ) {
                 if (details.answer != null) {
                   Box(

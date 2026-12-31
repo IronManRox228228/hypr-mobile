@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common.chat
 
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.hypr.PanelColumn
 import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import com.google.ai.edge.gallery.ui.theme.HyprShape
@@ -89,7 +90,7 @@ import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Stop
 import com.google.ai.edge.gallery.ui.hypr.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.google.ai.edge.gallery.ui.hypr.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import com.google.ai.edge.gallery.ui.hypr.IconButton
@@ -99,7 +100,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import com.google.ai.edge.gallery.ui.hypr.ModalBottomSheet
 import com.google.ai.edge.gallery.ui.hypr.OutlinedButton
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -475,7 +476,7 @@ fun MessageInputText(
               modifier =
                 Modifier.height(80.dp)
                   .clip(HyprShape(8.dp))
-                  .border(1.dp, MaterialTheme.colorScheme.outline, HyprShape(8.dp)),
+                  .border(1.dp, MaterialTheme.colorScheme.outline, HyprShape(8.dp)).hyprPanel(),
             )
             MediaPanelCloseButton { pickedImages = pickedImages.filter { image != it } }
           }
@@ -486,7 +487,7 @@ fun MessageInputText(
             Box(
               modifier =
                 Modifier.clip(HyprShape(8.dp))
-                  .background(MaterialTheme.colorScheme.surface)
+                  .background(MaterialTheme.colorScheme.surface).hyprPanel()
                   .border(1.dp, MaterialTheme.colorScheme.outline, HyprShape(8.dp))
             ) {
               AudioPlaybackPanel(
@@ -510,7 +511,7 @@ fun MessageInputText(
               Box(
                 modifier =
                   Modifier.clip(HyprShape(8.dp))
-                    .background(MaterialTheme.colorScheme.surface)
+                    .background(MaterialTheme.colorScheme.surface).hyprPanel()
                     .border(1.dp, MaterialTheme.colorScheme.outline, HyprShape(8.dp))
                     .padding(horizontal = 12.dp, vertical = 8.dp)
               ) {
@@ -647,7 +648,7 @@ fun MessageInputText(
                   .background(
                     MaterialTheme.colorScheme.surfaceContainerLow,
                     HyprShapes.card,
-                  )
+                  ).hyprPanel()
                   .border(1.dp, MaterialTheme.colorScheme.outline, HyprShapes.card)
             ) {
               // First row: text field for input.
@@ -1066,7 +1067,7 @@ fun MessageInputText(
                             Modifier.background(
                                 MaterialTheme.colorScheme.surfaceContainer,
                                 shape = HyprShapes.control,
-                              )
+                              ).hyprPanel()
                               .height(18.dp)
                               .widthIn(min = 18.dp),
                         ) {
@@ -1096,7 +1097,7 @@ fun MessageInputText(
                             Modifier.background(
                                 MaterialTheme.colorScheme.surfaceContainer,
                                 shape = HyprShapes.control,
-                              )
+                              ).hyprPanel()
                               .height(18.dp)
                               .widthIn(min = 18.dp),
                         ) {
@@ -1430,10 +1431,10 @@ private fun MediaPanelCloseButton(onClicked: () -> Unit) {
   Box(
     modifier =
       Modifier.offset(x = 10.dp, y = (-10).dp)
-        .clip(HyprShapes.control)
-        .background(MaterialTheme.colorScheme.surface)
-        .border((1.5).dp, MaterialTheme.colorScheme.outline, HyprShapes.control)
         .clickable { onClicked() }
+        .clip(HyprShapes.control)
+        .background(MaterialTheme.colorScheme.surface).hyprPanel()
+        .border((1.5).dp, MaterialTheme.colorScheme.outline, HyprShapes.control)
   ) {
     Icon(
       Icons.Rounded.Close,

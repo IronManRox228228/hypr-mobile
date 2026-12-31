@@ -189,7 +189,7 @@ fun LlmSingleTurnScreen(
             Box(
               contentAlignment = Alignment.BottomCenter,
               modifier =
-                Modifier.fillMaxSize().background(MaterialTheme.customColors.agentBubbleBgColor),
+                Modifier.fillMaxSize(),
             ) {
               if (task.models.indexOf(selectedModel) >= 0) {
                 ResponsePanel(

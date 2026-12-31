@@ -36,7 +36,7 @@ import com.google.ai.edge.gallery.ui.hypr.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -146,9 +146,9 @@ fun ExampleCustomTaskScreen(
         for (color in colors) {
           Box(
             modifier =
-              Modifier.size(16.dp).clip(CircleShape).background(color = color).clickable {
+              Modifier.size(16.dp).clickable {
                 viewModel.updateTextColor(color = color)
-              },
+              }.clip(CircleShape).background(color = color),
             contentAlignment = Alignment.Center,
           ) {
             if (color == textColor) {

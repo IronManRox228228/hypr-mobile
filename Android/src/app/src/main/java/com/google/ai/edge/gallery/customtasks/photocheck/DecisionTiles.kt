@@ -35,7 +35,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import com.google.ai.edge.gallery.ui.hypr.Surface
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,7 +80,7 @@ fun DecisionTiles(tiles: List<DecisionTileData>, modifier: Modifier = Modifier) 
     Column {
       tiles.forEachIndexed { index, tile ->
         if (index > 0) {
-          HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+          HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
         DecisionListRow(tile)
       }
@@ -109,7 +109,7 @@ private fun DecisionText(tile: DecisionTileData, modifier: Modifier) {
     style = MaterialTheme.typography.bodyMedium,
     color =
       if (tile.enabled) MaterialTheme.colorScheme.onSurface
-      else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+      else MaterialTheme.colorScheme.onSurfaceVariant,
     maxLines = 2,
     overflow = TextOverflow.Ellipsis,
     modifier = modifier,

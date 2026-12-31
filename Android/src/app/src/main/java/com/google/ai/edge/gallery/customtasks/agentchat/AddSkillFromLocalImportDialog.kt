@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.customtasks.agentchat
 
+import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -40,7 +41,7 @@ import androidx.compose.material3.Icon
 import com.google.ai.edge.gallery.ui.hypr.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.google.ai.edge.gallery.ui.hypr.OutlinedButton
-import androidx.compose.material3.Text
+import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -102,7 +103,7 @@ fun AddSkillFromLocalImportDialog(
           Text(
             text = stringResource(R.string.add_skill_dialog_subtitle_from_local_import),
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 2.dp),
           )
         }
@@ -122,7 +123,7 @@ fun AddSkillFromLocalImportDialog(
               modifier =
                 Modifier.weight(1f)
                   .clip(HyprShape(4.dp))
-                  .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                  .background(MaterialTheme.colorScheme.surfaceContainerHigh).hyprPanel()
                   .padding(horizontal = 12.dp, vertical = 8.dp)
             ) {
               Text(
@@ -132,7 +133,7 @@ fun AddSkillFromLocalImportDialog(
                 style = MaterialTheme.typography.bodyMedium,
                 color =
                   if (directoryUri == null) {
-                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                    MaterialTheme.colorScheme.onSurfaceVariant
                   } else {
                     MaterialTheme.colorScheme.onSurface
                   },

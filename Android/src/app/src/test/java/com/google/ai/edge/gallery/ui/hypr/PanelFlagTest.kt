@@ -33,7 +33,7 @@ class PanelFlagTest {
 
   @Test
   fun aControlOnAPanelSeesNoSheet() {
-    val host = SheetHost(mayMove = { true }, debug = false)
+    val host = SheetHost(mayMove = { true })
     var onBackground: SheetHost? = null
     var onPanel: SheetHost? = host
     var onNestedPanel: SheetHost? = host
