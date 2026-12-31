@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common.chat
 
+import com.google.ai.edge.gallery.ui.common.ModelLoadingLine
 import com.google.ai.edge.gallery.ui.hypr.sheetPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.content.ClipData
@@ -793,22 +794,14 @@ fun ChatPanel(
 
         SnackbarHost(hostState = snackbarHostState, modifier = Modifier.padding(vertical = 4.dp))
 
-        // Loading screen when model is initialized for that first time.
-        val isFirstInitializing =
-          modelInitStatus is Model.InitializationStatus.Initializing &&
-            modelManagerViewModel.isFirstInitialization(selectedModel)
-
         // Show empty state.
         if (
           messages.isEmpty() &&
             pickedImagesCount == 0 &&
-            pickedAudioClipsCount == 0 &&
-            !isFirstInitializing
+            pickedAudioClipsCount == 0
         ) {
           emptyStateComposable(selectedModel)
         }
-
-        ModelInitializingPanel(visible = isFirstInitializing)
 
         FloatingBanner(
           visible = showImageLimitBanner,
@@ -855,6 +848,9 @@ fun ChatPanel(
           )
         }
       }
+
+      // Below the chat, so that it covers none of it.
+      ModelLoadingLine(model = selectedModel, status = modelInitStatus)
 
       val modelNotSupportImageMsg = stringResource(R.string.model_not_support_image_message)
       val modelNotSupportAudioMsg = stringResource(R.string.model_not_support_audio_message)

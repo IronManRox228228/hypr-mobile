@@ -16,6 +16,9 @@
 
 package com.google.ai.edge.gallery.ui.llmsingleturn
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
+import com.google.ai.edge.gallery.ui.common.ModelLoadingLine
 import com.google.ai.edge.gallery.ui.common.ReloadWhenNpuFilesArrive
 import com.google.ai.edge.gallery.ui.hypr.StillWhile
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -193,20 +196,23 @@ fun LlmSingleTurnScreen(
             )
           },
           bottomView = {
-            Box(
-              contentAlignment = Alignment.BottomCenter,
-              modifier =
-                Modifier.fillMaxSize(),
-            ) {
-              if (task.models.indexOf(selectedModel) >= 0) {
-                ResponsePanel(
-                  task = task,
-                  model = selectedModel,
-                  viewModel = viewModel,
-                  modelManagerViewModel = modelManagerViewModel,
-                  modifier =
-                    Modifier.fillMaxSize().padding(bottom = innerPadding.calculateBottomPadding()),
-                )
+            Column(modifier = Modifier.fillMaxSize()) {
+              ModelLoadingLine(model = selectedModel, status = modelInitStatus)
+              Box(
+                contentAlignment = Alignment.BottomCenter,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+              ) {
+                if (task.models.indexOf(selectedModel) >= 0) {
+                  ResponsePanel(
+                    task = task,
+                    model = selectedModel,
+                    viewModel = viewModel,
+                    modelManagerViewModel = modelManagerViewModel,
+                    modifier =
+                      Modifier.fillMaxSize()
+                        .padding(bottom = innerPadding.calculateBottomPadding()),
+                  )
+                }
               }
             }
           },
