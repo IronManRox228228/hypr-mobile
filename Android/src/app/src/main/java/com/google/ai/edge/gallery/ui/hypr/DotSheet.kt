@@ -433,7 +433,11 @@ fun HyprSheetRoot(modifier: Modifier = Modifier, content: @Composable () -> Unit
 fun HyprSheetHost(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
   val host = LocalAppSheet.current
   if (LocalSheetDrawn.current) {
-    Box(modifier, propagateMinConstraints = true) { content() }
+    // A screen in a window of its own, such as a dialog, is a panel and needs its own black.
+    val fill =
+      if (LocalSheet.current == null) Modifier.background(MaterialTheme.colorScheme.background)
+      else Modifier
+    Box(modifier.then(fill), propagateMinConstraints = true) { content() }
     return
   }
   var origin by remember { mutableStateOf(Offset.Zero) }
