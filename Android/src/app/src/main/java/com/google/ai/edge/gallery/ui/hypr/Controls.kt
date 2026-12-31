@@ -77,7 +77,6 @@ fun Button(
   content: @Composable RowScope.() -> Unit,
 ) {
   val source = rememberSource(interactionSource)
-  HyprPanel {
     androidx.compose.material3.Button(
       onClick = onClick,
       modifier = modifier.hyprPress(source),
@@ -89,7 +88,6 @@ fun Button(
       interactionSource = source,
       content = content,
     )
-  }
 }
 
 @Composable
@@ -162,7 +160,6 @@ fun FilledTonalButton(
   content: @Composable RowScope.() -> Unit,
 ) {
   val source = rememberSource(interactionSource)
-  HyprPanel {
     androidx.compose.material3.FilledTonalButton(
       onClick = onClick,
       modifier = modifier.hyprPress(source),
@@ -174,7 +171,6 @@ fun FilledTonalButton(
       interactionSource = source,
       content = content,
     )
-  }
 }
 
 @Composable

@@ -56,7 +56,7 @@ import com.google.ai.edge.gallery.ui.hypr.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.google.ai.edge.gallery.ui.hypr.ModalBottomSheet
 import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Scaffold
+import com.google.ai.edge.gallery.ui.hypr.Scaffold
 import com.google.ai.edge.gallery.ui.hypr.SmallFloatingActionButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -675,8 +675,7 @@ fun GlobalModelManager(
     Box() {
       Column(
         modifier =
-          Modifier.background(MaterialTheme.colorScheme.surfaceContainer)
-            .fillMaxWidth()
+          Modifier.fillMaxWidth()
             .padding(top = innerPadding.calculateTopPadding())
       ) {
         PrimaryTabRow(

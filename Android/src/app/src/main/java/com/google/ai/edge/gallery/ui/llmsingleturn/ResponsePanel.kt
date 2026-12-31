@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.llmsingleturn
 
+import androidx.compose.foundation.background
 import android.content.ClipData
 import android.util.Log
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -178,7 +179,8 @@ fun ResponsePanel(
                   text = response,
                   inProgress = uiState.inProgress,
                   modifier =
-                    Modifier.padding(
+                    Modifier.background(MaterialTheme.colorScheme.surface)
+                      .padding(
                         top = 8.dp,
                         bottom = if (prefillLine.isEmpty()) 40.dp else 4.dp,
                       )

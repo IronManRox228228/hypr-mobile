@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.llmsingleturn
 
+import com.google.ai.edge.gallery.ui.hypr.StillWhile
 import androidx.hilt.navigation.compose.hiltViewModel
 
 import android.util.Log
@@ -32,7 +33,7 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import com.google.ai.edge.gallery.ui.hypr.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -118,6 +119,7 @@ fun LlmSingleTurnScreen(
     showErrorDialog = modelInitStatus is Model.InitializationStatus.Failed
   }
 
+  StillWhile(uiState.inProgress || uiState.preparing)
   Scaffold(
     modifier = modifier,
     topBar = {

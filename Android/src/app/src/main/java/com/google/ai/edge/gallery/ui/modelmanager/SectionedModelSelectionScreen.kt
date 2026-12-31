@@ -55,7 +55,7 @@ import com.google.ai.edge.gallery.ui.hypr.IconButton
 import com.google.ai.edge.gallery.ui.hypr.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import com.google.ai.edge.gallery.ui.hypr.OutlinedButton
-import androidx.compose.material3.Scaffold
+import com.google.ai.edge.gallery.ui.hypr.Scaffold
 import com.google.ai.edge.gallery.ui.hypr.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable

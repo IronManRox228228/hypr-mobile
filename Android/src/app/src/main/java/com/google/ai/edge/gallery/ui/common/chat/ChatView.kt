@@ -21,6 +21,7 @@ package com.google.ai.edge.gallery.ui.common.chat
 // import com.google.ai.edge.gallery.ui.preview.TASK_TEST1
 // import com.google.ai.edge.gallery.ui.theme.GalleryTheme
 
+import com.google.ai.edge.gallery.ui.hypr.StillWhile
 import android.graphics.Bitmap
 import android.os.Bundle
 import android.util.Log
@@ -50,7 +51,7 @@ import com.google.ai.edge.gallery.ui.hypr.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.google.ai.edge.gallery.ui.hypr.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.Scaffold
+import com.google.ai.edge.gallery.ui.hypr.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -279,6 +280,7 @@ fun ChatView(
       gesturesEnabled = drawerState.isOpen,
     ) {
       CompositionLocalProvider(LocalLayoutDirection provides systemLayoutDirection) {
+        StillWhile(uiState.inProgress || uiState.preparing)
         Scaffold(
           modifier = modifier,
           snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -373,7 +375,7 @@ fun ChatView(
             composableBelowMessageList(selectedModel)
 
             Column(
-              modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)
+              modifier = Modifier.fillMaxSize()
             ) {
               AnimatedContent(
                 targetState = curModelDownloadStatus?.status == ModelDownloadStatusType.SUCCEEDED

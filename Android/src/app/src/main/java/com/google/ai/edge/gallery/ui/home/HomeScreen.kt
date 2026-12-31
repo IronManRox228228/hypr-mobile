@@ -75,7 +75,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import com.google.ai.edge.gallery.ui.hypr.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.Scaffold
+import com.google.ai.edge.gallery.ui.hypr.Scaffold
 import androidx.compose.material3.Text
 import com.google.ai.edge.gallery.ui.hypr.TextButton
 import androidx.compose.material3.rememberDrawerState
@@ -314,7 +314,6 @@ fun HomeScreen(
         gesturesEnabled = drawerState.isOpen,
       ) {
         Scaffold(
-          containerColor = MaterialTheme.colorScheme.background,
           topBar = {
             // Top bar animation:
             //
@@ -350,7 +349,7 @@ fun HomeScreen(
           // Outer box for coloring the background edge to edge.
           Box(
             contentAlignment = Alignment.TopCenter,
-            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface),
+            modifier = Modifier.fillMaxSize(),
           ) {
             // Inner box to hold content.
             Box(
@@ -536,7 +535,8 @@ private fun IntroText(enableAnimation: Boolean) {
       Modifier.graphicsLayer {
         alpha = progress
         translationY = (CONTENT_COMPOSABLES_OFFSET_Y.dp * (1 - progress)).toPx()
-      },
+        }
+        .background(MaterialTheme.colorScheme.surface),
   )
 }
 

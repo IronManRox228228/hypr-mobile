@@ -1,5 +1,8 @@
 package com.google.ai.edge.gallery.ui.hypr
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
@@ -40,7 +43,43 @@ import com.google.ai.edge.gallery.ui.theme.HyprShapes
 /** Marks [content] as lying on a panel rather than directly on the background. */
 @Composable
 fun HyprPanel(content: @Composable () -> Unit) {
-  content()
+  CompositionLocalProvider(LocalSheet provides null, content = content)
+}
+
+/** A column that is a panel: the dots make way for it and its controls leave the sheet still. */
+@Composable
+fun PanelColumn(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+  Column(modifier.sheetPanel()) { HyprPanel { content() } }
+}
+
+/** Bars and content of a screen lie on one dot sheet. */
+@Composable
+fun Scaffold(
+  modifier: Modifier = Modifier,
+  topBar: @Composable () -> Unit = {},
+  bottomBar: @Composable () -> Unit = {},
+  snackbarHost: @Composable () -> Unit = {},
+  floatingActionButton: @Composable () -> Unit = {},
+  dots: Boolean = true,
+  content: @Composable (PaddingValues) -> Unit,
+) {
+  val screen: @Composable (Modifier, Color) -> Unit = { screenModifier, fill ->
+    androidx.compose.material3.Scaffold(
+      modifier = screenModifier,
+      topBar = topBar,
+      bottomBar = bottomBar,
+      snackbarHost = snackbarHost,
+      floatingActionButton = floatingActionButton,
+      containerColor = fill,
+      contentColor = MaterialTheme.colorScheme.onSurface,
+      content = content,
+    )
+  }
+  if (dots) {
+    HyprSheetHost(modifier) { screen(Modifier, Color.Transparent) }
+  } else {
+    screen(modifier, MaterialTheme.colorScheme.background)
+  }
 }
 
 @Composable
@@ -55,7 +94,7 @@ fun Card(
   content: @Composable ColumnScope.() -> Unit,
 ) {
   androidx.compose.material3.Card(
-    modifier = modifier,
+    modifier = modifier.sheetPanel(),
     shape = shape,
     colors = colors,
     border = border,
@@ -78,7 +117,7 @@ fun Card(
   val source = rememberSource(interactionSource)
   androidx.compose.material3.Card(
     onClick = onClick,
-    modifier = modifier.hyprPress(source),
+    modifier = modifier.sheetPanel().hyprPress(source),
     enabled = enabled,
     shape = shape,
     colors = colors,

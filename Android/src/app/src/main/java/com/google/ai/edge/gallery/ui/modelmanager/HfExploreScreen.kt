@@ -51,7 +51,7 @@ import androidx.compose.material3.Icon
 import com.google.ai.edge.gallery.ui.hypr.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
+import com.google.ai.edge.gallery.ui.hypr.Scaffold
 import com.google.ai.edge.gallery.ui.hypr.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -156,7 +156,6 @@ fun HfExploreContent(
     Box(
       modifier =
         Modifier.fillMaxSize()
-          .background(MaterialTheme.colorScheme.surfaceContainer)
           .padding(top = innerPadding.calculateTopPadding())
     ) {
       Column(modifier = Modifier.fillMaxSize()) {

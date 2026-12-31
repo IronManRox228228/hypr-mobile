@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.navigation
 
+import com.google.ai.edge.gallery.data.BuiltInTaskId
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -41,7 +42,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.material3.Scaffold
+import com.google.ai.edge.gallery.ui.hypr.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -774,6 +775,15 @@ private fun CustomTaskScreen(
   }
 
   Scaffold(
+    // No dot sheet behind cameras, AR, video or games.
+    dots =
+      task.id !in
+        listOf(
+          BuiltInTaskId.LLM_XR_LANGUAGE_TEACHER,
+          BuiltInTaskId.VIDEO_MOMENT_FINDER,
+          BuiltInTaskId.MP_SCRAPBOOK,
+          BuiltInTaskId.LLM_TINY_GARDEN,
+        ),
     topBar = {
       AnimatedVisibility(
         !hideTopBar,

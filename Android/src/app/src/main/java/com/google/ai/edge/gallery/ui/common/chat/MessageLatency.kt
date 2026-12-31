@@ -19,11 +19,11 @@ package com.google.ai.edge.gallery.ui.common.chat
 // import androidx.compose.ui.tooling.preview.Preview
 // import com.google.ai.edge.gallery.ui.theme.GalleryTheme
 
+import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
 import com.google.ai.edge.gallery.ui.common.humanReadableDuration
 
@@ -33,7 +33,7 @@ fun LatencyText(message: ChatMessage) {
   if (message.latencyMs >= 0) {
     Text(
       message.latencyMs.humanReadableDuration(),
-      modifier = Modifier.alpha(0.5f).testTag("latency_label"),
+      modifier = Modifier.background(MaterialTheme.colorScheme.surface).testTag("latency_label"),
       style = MaterialTheme.typography.labelSmall,
     )
   }
@@ -44,7 +44,7 @@ fun LatencyText(message: ChatMessage) {
 fun PrefillText(line: String, modifier: Modifier = Modifier) {
   Text(
     line,
-    modifier = modifier.alpha(0.5f).testTag("prefill_label"),
+    modifier = modifier.background(MaterialTheme.colorScheme.surface).testTag("prefill_label"),
     style = MaterialTheme.typography.labelSmall,
   )
 }

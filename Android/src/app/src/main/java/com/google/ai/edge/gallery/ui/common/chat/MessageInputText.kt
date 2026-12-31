@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common.chat
 
+import com.google.ai.edge.gallery.ui.hypr.PanelColumn
 import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.Manifest
@@ -638,15 +639,16 @@ fun MessageInputText(
         when (curInputMode) {
           // Input
           InputMode.TEXT ->
-            Column(
+            PanelColumn(
               modifier =
                 Modifier.padding(horizontal = 12.dp)
                   .padding(vertical = 8.dp)
                   .onGloballyPositioned { overlayState?.anchorCoordinates = it }
                   .background(
                     MaterialTheme.colorScheme.surfaceContainerLow,
-                    HyprShape(16.dp),
+                    HyprShapes.card,
                   )
+                  .border(1.dp, MaterialTheme.colorScheme.outline, HyprShapes.card)
             ) {
               // First row: text field for input.
               Row(

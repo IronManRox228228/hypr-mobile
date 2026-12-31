@@ -1,5 +1,7 @@
 package com.google.ai.edge.gallery.ui.hypr
 
+import androidx.compose.ui.node.requireLayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -33,7 +35,9 @@ fun pressScaleFor(width: Float, windowWidth: Int): Float =
  * modifier chain, so that the background and outline shrink with the content. Touch bounds do not
  * change.
  */
-fun Modifier.hyprPress(source: InteractionSource): Modifier = this then HyprPressElement(source)
+@Composable
+fun Modifier.hyprPress(source: InteractionSource): Modifier =
+  this then HyprPressElement(source, LocalSheet.current)
 
 @Composable
 fun rememberSource(source: MutableInteractionSource?): MutableInteractionSource =
@@ -42,29 +46,40 @@ fun rememberSource(source: MutableInteractionSource?): MutableInteractionSource 
 /** The press animation for every plain `clickable`, in place of the ripple. */
 object HyprIndication : IndicationNodeFactory {
   override fun create(interactionSource: InteractionSource): DelegatableNode =
-    HyprPressNode(interactionSource)
+    HyprPressNode(interactionSource, sheet = null, sheetFromLocals = true)
 
   override fun hashCode(): Int = 1
 
   override fun equals(other: Any?): Boolean = other === this
 }
 
-private data class HyprPressElement(val source: InteractionSource) :
+private data class HyprPressElement(val source: InteractionSource, val sheet: SheetHost?) :
   ModifierNodeElement<HyprPressNode>() {
-  override fun create() = HyprPressNode(source)
+  override fun create() = HyprPressNode(source, sheet, sheetFromLocals = false)
 
-  override fun update(node: HyprPressNode) = node.update(source)
+  override fun update(node: HyprPressNode) = node.update(source, sheet)
 }
 
-private class HyprPressNode(private var source: InteractionSource) :
-  Modifier.Node(), DrawModifierNode, CompositionLocalConsumerModifierNode {
+// The sheet is the one seen where the element sits: null on a panel, so nothing there moves it.
+private class HyprPressNode(
+  private var source: InteractionSource,
+  private var sheet: SheetHost?,
+  private val sheetFromLocals: Boolean,
+) : Modifier.Node(), DrawModifierNode, CompositionLocalConsumerModifierNode {
+  private var held: SheetHost? = null
   private val scale = Animatable(1f)
   private var width = 0f
   private var job: Job? = null
 
   override fun onAttach() = listen()
 
-  fun update(newSource: InteractionSource) {
+  override fun onDetach() {
+    held?.cancel()
+    held = null
+  }
+
+  fun update(newSource: InteractionSource, newSheet: SheetHost?) {
+    sheet = newSheet
     if (newSource === source) return
     source = newSource
     job?.cancel()
@@ -80,9 +95,13 @@ private class HyprPressNode(private var source: InteractionSource) :
             is PressInteraction.Press -> {
               val target = pressScaleFor(width, currentValueOf(LocalWindowInfo).containerSize.width)
               down = launch { scale.animateTo(target, tween(70)) }
+              held = if (sheetFromLocals) currentValueOf(LocalSheet) else sheet
+              held?.press(requireLayoutCoordinates().boundsInRoot())
             }
             is PressInteraction.Release,
             is PressInteraction.Cancel -> {
+              if (interaction is PressInteraction.Release) held?.release() else held?.cancel()
+              held = null
               val pressed = down
               launch {
                 pressed?.join()

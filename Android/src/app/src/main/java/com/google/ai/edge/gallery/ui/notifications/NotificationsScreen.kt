@@ -49,7 +49,7 @@ import androidx.compose.material3.Icon
 import com.google.ai.edge.gallery.ui.hypr.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.google.ai.edge.gallery.ui.hypr.OutlinedButton
-import androidx.compose.material3.Scaffold
+import com.google.ai.edge.gallery.ui.hypr.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -139,8 +139,7 @@ fun NotificationsScreen(
   ) { innerPadding ->
     LazyColumn(
       modifier =
-        Modifier.background(MaterialTheme.colorScheme.surfaceContainer)
-          .fillMaxSize()
+        Modifier.fillMaxSize()
           .padding(innerPadding)
           .padding(horizontal = 16.dp),
       verticalArrangement = Arrangement.spacedBy(8.dp),

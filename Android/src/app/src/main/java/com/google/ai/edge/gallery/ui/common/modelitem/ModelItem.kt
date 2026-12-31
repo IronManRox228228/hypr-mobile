@@ -16,6 +16,9 @@
 
 package com.google.ai.edge.gallery.ui.common.modelitem
 
+import com.google.ai.edge.gallery.ui.hypr.sheetPanel
+import com.google.ai.edge.gallery.ui.hypr.HyprPanel
+import androidx.compose.foundation.LocalIndication
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -44,7 +47,6 @@ import androidx.compose.material3.Icon
 import com.google.ai.edge.gallery.ui.hypr.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -144,6 +146,7 @@ fun ModelItem(
       .fillMaxWidth()
       .clip(cardShape)
       .background(color = MaterialTheme.customColors.taskCardBgColor)
+      .border(1.dp, MaterialTheme.colorScheme.outline, cardShape)
       .then(
         if (isCardHighlighted) {
           Modifier.border(
@@ -176,13 +179,15 @@ fun ModelItem(
             }
           },
           interactionSource = remember { MutableInteractionSource() },
-          indication = ripple(bounded = true, radius = 1000.dp),
+          indication = LocalIndication.current,
         )
     } else {
       boxModifier
     }
 
-  Box(modifier = boxModifier) {
+  // The card lies on the dot sheet; what is on it does not.
+  Box(modifier = Modifier.sheetPanel().then(boxModifier)) {
+    HyprPanel {
     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
       Box(
         modifier = Modifier.semantics { isTraversalGroup = true },
@@ -464,6 +469,7 @@ fun ModelItem(
           modelVariants = modelVariants,
         )
       }
+    }
     }
   }
 }

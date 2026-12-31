@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common.chat
 
+import com.google.ai.edge.gallery.ui.hypr.sheetPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -660,6 +661,9 @@ fun ChatPanel(
                         )
                     }
                     messageBubbleModifier = messageBubbleModifier.background(backgroundColor)
+                    if (message.side == ChatSide.USER) {
+                      messageBubbleModifier = Modifier.sheetPanel().then(messageBubbleModifier)
+                    }
                   }
                   Box(modifier = messageBubbleModifier) {
                     when (message) {
