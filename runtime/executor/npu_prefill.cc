@@ -141,11 +141,9 @@ class LiteRtNpuPrefillRunner : public NpuPrefillRunner {
  public:
   using Buffers = absl::flat_hash_map<absl::string_view, TensorBuffer>;
 
-  LiteRtNpuPrefillRunner(std::unique_ptr<litert::Model> model,
-                         litert::CompiledModel compiled, Buffers inputs,
+  LiteRtNpuPrefillRunner(litert::CompiledModel compiled, Buffers inputs,
                          Buffers outputs)
-      : model_(std::move(model)),
-        compiled_(std::move(compiled)),
+      : compiled_(std::move(compiled)),
         inputs_(std::move(inputs)),
         outputs_(std::move(outputs)) {}
 
@@ -165,9 +163,8 @@ class LiteRtNpuPrefillRunner : public NpuPrefillRunner {
   }
 
  private:
-  // The model has to outlive the compiled model, which outlives the buffers.
-  // The buffer maps are keyed by names that the model owns.
-  std::unique_ptr<litert::Model> model_;
+  // The compiled model has to outlive the buffers, and owns the names that the
+  // buffer maps are keyed by.
   litert::CompiledModel compiled_;
   Buffers inputs_;
   Buffers outputs_;
@@ -348,13 +345,15 @@ absl::Status Failed(absl::string_view what) {
 absl::StatusOr<std::unique_ptr<NpuPrefillRunner>> CreateRunner(
     const NpuPrefillOptions& options, litert::Environment& env,
     const litert::Model& cpu_model) {
-  auto model_or = litert::Model::CreateFromFile(env, options.model_path);
-  if (!model_or) {
-    return Failed("NPU model file is damaged", model_or.Error().Message());
-  }
-  auto model = std::make_unique<litert::Model>(std::move(*model_or));
-  if (absl::Status status = CheckTensors(*model, cpu_model); !status.ok()) {
-    return Failed("NPU model file does not match", status.message());
+  // Checked before the NPU sees it, and closed again before it is loaded.
+  {
+    auto model = litert::Model::CreateFromFile(env, options.model_path);
+    if (!model) {
+      return Failed("NPU model file is damaged", model.Error().Message());
+    }
+    if (absl::Status status = CheckTensors(*model, cpu_model); !status.ok()) {
+      return Failed("NPU model file does not match", status.message());
+    }
   }
 
   litert::Options compile_options;
@@ -369,8 +368,8 @@ absl::StatusOr<std::unique_ptr<NpuPrefillRunner>> CreateRunner(
   mediatek.SetPerformanceMode(
       ::litert::mediatek::MediatekOptions::PerformanceMode::kSustainedSpeed);
   const absl::Time start = absl::Now();
-  auto compiled_or =
-      litert::CompiledModel::Create(env, model->Get(), compile_options);
+  auto compiled_or = litert::CompiledModel::Create(env, options.model_path,
+                                                   compile_options);
   if (!compiled_or) {
     return Failed("NPU could not load the model",
                   absl::StrCat(compiled_or.Error().Message(), " (status ",
@@ -385,8 +384,8 @@ absl::StatusOr<std::unique_ptr<NpuPrefillRunner>> CreateRunner(
 
   LiteRtNpuPrefillRunner::Buffers inputs;
   LiteRtNpuPrefillRunner::Buffers outputs;
-  LITERT_ASSIGN_OR_RETURN(auto signature, model->FindSignature(kSignature));
-  // The map keys are views of names that live as long as the model.
+  LITERT_ASSIGN_OR_RETURN(auto signature, compiled.FindSignature(kSignature));
+  // The map keys are views of names that live as long as the compiled model.
   for (absl::string_view name : signature.InputNames()) {
     for (const ExpectedTensor& tensor : ExpectedInputs()) {
       if (tensor.name != name) continue;
@@ -409,8 +408,7 @@ absl::StatusOr<std::unique_ptr<NpuPrefillRunner>> CreateRunner(
   }
   ABSL_LOG(INFO) << "NPU prefill graph loaded in " << (absl::Now() - start);
   return std::make_unique<LiteRtNpuPrefillRunner>(
-      std::move(model), std::move(compiled), std::move(inputs),
-      std::move(outputs));
+      std::move(compiled), std::move(inputs), std::move(outputs));
 }
 
 #endif  // !defined(LITERT_DISABLE_NPU)
