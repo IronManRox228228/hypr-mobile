@@ -179,7 +179,10 @@ std::vector<int8_t> Rope() {
   std::vector<int8_t> rope(2048 * kNpuRopeRowBytes);
   for (int p = 0; p < 2048; ++p) {
     int8_t* row = rope.data() + p * kNpuRopeRowBytes;
-    std::fill_n(row, kNpuRopeRowBytes, static_cast<int8_t>(p % 100));
+    // Each table's columns get their own value.
+    for (int i = 0; i < kNpuRopeRowBytes; ++i) {
+      row[i] = static_cast<int8_t>((p + i / 256) % 100);
+    }
     row[0] = static_cast<int8_t>(p % 128);
     row[1] = static_cast<int8_t>(p / 128);
   }
@@ -380,9 +383,11 @@ TEST_F(NpuPrefillSessionTest, BuildsTheGraphInputsOfABlock) {
   // Position 0 attends to itself and not to position 1.
   EXPECT_EQ(call.mask_global[2048], 127);
   EXPECT_EQ(call.mask_global[2049], -128);
-  EXPECT_EQ(call.cos_row0, std::vector<int8_t>(Rope().begin(),
-                                               Rope().begin() + 512));
-  EXPECT_EQ(call.local_sin_row0, std::vector<int8_t>(256, 0));
+  const std::vector<int8_t> rope = Rope();
+  EXPECT_EQ(call.cos_row0,
+            std::vector<int8_t>(rope.begin(), rope.begin() + 512));
+  EXPECT_EQ(call.local_sin_row0,
+            std::vector<int8_t>(rope.begin() + 1280, rope.begin() + 1536));
 }
 
 TEST_F(NpuPrefillSessionTest, SecondPromptSeesTheDecodedEntries) {
