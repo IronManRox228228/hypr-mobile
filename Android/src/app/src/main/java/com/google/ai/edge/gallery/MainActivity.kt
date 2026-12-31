@@ -36,6 +36,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import com.google.ai.edge.gallery.ui.hypr.HyprSheetRoot
 import com.google.ai.edge.gallery.ui.hypr.Surface
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -110,23 +111,25 @@ class MainActivity : ComponentActivity(), VirtualDevicePermissionsHost {
 
       setContent {
         GalleryTheme {
-          Surface(modifier = Modifier.fillMaxSize()) {
-            GalleryApp(modelManagerViewModel = modelManagerViewModel)
-            // Asks before downloading over mobile data, whichever screen started the download.
-            MobileDataDownloadConfirmationHost(modelManagerViewModel = modelManagerViewModel)
+          HyprSheetRoot(Modifier.fillMaxSize()) {
+            Surface(modifier = Modifier.fillMaxSize()) {
+              GalleryApp(modelManagerViewModel = modelManagerViewModel)
+              // Asks before downloading over mobile data, whichever screen started the download.
+              MobileDataDownloadConfirmationHost(modelManagerViewModel = modelManagerViewModel)
 
-            // Fade out a "mask" that has the same color as the background of the splash screen
-            // to reveal the actual app content.
-            var startMaskFadeout by remember { mutableStateOf(false) }
-            LaunchedEffect(Unit) { startMaskFadeout = true }
-            AnimatedVisibility(
-              !startMaskFadeout,
-              enter = fadeIn(animationSpec = snap(0)),
-              exit =
-                fadeOut(animationSpec = tween(durationMillis = 400, easing = FastOutSlowInEasing)),
-            ) {
-              // The splash screen's background, which is dark in both themes.
-              Box(modifier = Modifier.fillMaxSize().background(Color.Black))
+              // Fade out a "mask" that has the same color as the background of the splash screen
+              // to reveal the actual app content.
+              var startMaskFadeout by remember { mutableStateOf(false) }
+              LaunchedEffect(Unit) { startMaskFadeout = true }
+              AnimatedVisibility(
+                !startMaskFadeout,
+                enter = fadeIn(animationSpec = snap(0)),
+                exit =
+                  fadeOut(animationSpec = tween(durationMillis = 400, easing = FastOutSlowInEasing)),
+              ) {
+                // The splash screen's background, which is dark in both themes.
+                Box(modifier = Modifier.fillMaxSize().background(Color.Black))
+              }
             }
           }
         }

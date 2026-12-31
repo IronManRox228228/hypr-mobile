@@ -66,7 +66,7 @@ private class HyprPressNode(
   private var sheet: SheetHost?,
   private val sheetFromLocals: Boolean,
 ) : Modifier.Node(), DrawModifierNode, CompositionLocalConsumerModifierNode {
-  private var held: SheetHost? = null
+  private val hold = SheetHold()
   private val scale = Animatable(1f)
   private var width = 0f
   private var job: Job? = null
@@ -74,8 +74,7 @@ private class HyprPressNode(
   override fun onAttach() = listen()
 
   override fun onDetach() {
-    held?.cancel()
-    held = null
+    hold.leave()
   }
 
   fun update(newSource: InteractionSource, newSheet: SheetHost?) {
@@ -95,14 +94,13 @@ private class HyprPressNode(
             is PressInteraction.Press -> {
               val target = pressScaleFor(width, currentValueOf(LocalWindowInfo).containerSize.width)
               down = launch { scale.animateTo(target, tween(70)) }
-              held = if (sheetFromLocals) currentValueOf(LocalSheet) else sheet
-              if (held != null && isOnPanel()) held = null
-              held?.press(requireLayoutCoordinates().boundsInRoot())
+              var sheet = if (sheetFromLocals) currentValueOf(LocalSheet) else sheet
+              if (sheet != null && isOnPanel()) sheet = null
+              hold.press(sheet, requireLayoutCoordinates().boundsInRoot())
             }
             is PressInteraction.Release,
             is PressInteraction.Cancel -> {
-              if (interaction is PressInteraction.Release) held?.release() else held?.cancel()
-              held = null
+              if (interaction is PressInteraction.Release) hold.release() else hold.cancel()
               val pressed = down
               launch {
                 pressed?.join()

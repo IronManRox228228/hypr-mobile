@@ -136,13 +136,13 @@ class SheetSim {
     const val MIN_HOLD_STEPS = 8
     /** A backstop just under 3 seconds. The damping settles the sheet well before it. */
     const val MAX_FREE_STEPS = 175
-    const val DEPTH = 3.4f
+    const val DEPTH = 5.1f
     const val PULL = 0.16f
     const val TENSION = 0.45f
     const val SPRING = 0.004f
     /** The mockup uses 0.978, which takes far longer than 3 seconds to settle. */
     const val DAMPING = 0.93f
-    const val LIMIT = 8f
+    const val LIMIT = 12f
     const val STILL = 0.012f
   }
 }

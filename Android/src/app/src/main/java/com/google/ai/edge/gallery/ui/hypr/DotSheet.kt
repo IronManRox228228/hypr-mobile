@@ -1,7 +1,13 @@
 package com.google.ai.edge.gallery.ui.hypr
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.database.ContentObserver
 import android.graphics.Paint
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 import android.util.Log
@@ -16,9 +22,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -30,11 +38,19 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.hypot
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
 /**
@@ -43,7 +59,13 @@ import kotlinx.coroutines.flow.collectLatest
  */
 val LocalSheet = compositionLocalOf<SheetHost?> { null }
 
-/** The sheet lies still while a model is generating. */
+/** The app's one sheet, which every screen with dots shows a part of. */
+private val LocalAppSheet = staticCompositionLocalOf<SheetHost?> { null }
+
+/** True inside a screen that already draws the sheet. */
+private val LocalSheetDrawn = compositionLocalOf { false }
+
+/** Whether a model is generating. Presses add no ripples then, and the sheet is drawn less often. */
 object SheetStill {
   private var generating by mutableIntStateOf(0)
 
@@ -59,7 +81,7 @@ object SheetStill {
   }
 }
 
-/** Keeps the sheet still while [active] is true. */
+/** Marks a reply as being generated while [active] is true. */
 @Composable
 fun StillWhile(active: Boolean) {
   DisposableEffect(active) {
@@ -70,17 +92,31 @@ fun StillWhile(active: Boolean) {
 
 private val SPACING = 8.dp
 private const val DOT_COLOR = 0xFF62636B.toInt()
-// Dot sizes in dp. The second is the size at rest.
-private val SIZES = floatArrayOf(0.6f, 0.85f, 1.15f, 1.5f)
+// Dots are drawn in this many sizes, one drawPoints call each.
+private const val SIZE_STEPS = 8
+private const val SIZE_STEP_DP =
+  (SheetTuning.MAX_SIZE_DP - SheetTuning.MIN_SIZE_DP) / (SIZE_STEPS - 1)
 private const val TAG = "HyprSheet"
-private const val MAX_PANELS = 32
+private const val OFF_TAG = "HyprSheetOff"
+private const val MAX_PANELS = 64
 private const val STEP_NANOS = 1_000_000_000L / SheetSim.STEPS_PER_SECOND
 
+/**
+ * The state of the sheet: ripples, swell and the room made for panels. The grid covers the window,
+ * and all bounds are in root coordinates, so it stays where it is while screens change over it.
+ */
 class SheetHost(private val mayMove: () -> Boolean) {
   val sim = SheetSim()
-  var origin = Offset.Zero
+  private val swell = Swell()
+
   var wake by mutableIntStateOf(0)
     private set
+
+  /** Screens showing the sheet. Nothing is animated while there are none. */
+  var screens by mutableIntStateOf(0)
+
+  /** False with battery saver on, animations turned off, or the sheet disabled for a measurement. */
+  var animated by mutableStateOf(true)
 
   /** Read only while drawing, so a new value redraws the dots and recomposes nothing. */
   private var frame by mutableIntStateOf(0)
@@ -88,12 +124,15 @@ class SheetHost(private val mayMove: () -> Boolean) {
   private val panelKeys = arrayOfNulls<Any>(MAX_PANELS)
   private val panels = FloatArray(MAX_PANELS * 4)
   private var panelsChanged = true
+  private var targetX = FloatArray(0)
+  private var targetY = FloatArray(0)
   private var pushX = FloatArray(0)
   private var pushY = FloatArray(0)
-  private val points = Array(SIZES.size) { FloatArray(0) }
-  private val counts = IntArray(SIZES.size)
+  private var easing = false
+  private val points = Array(SIZE_STEPS) { FloatArray(0) }
+  private val counts = IntArray(SIZE_STEPS)
   private val paints by lazy {
-    Array(SIZES.size) {
+    Array(SIZE_STEPS) {
       Paint().apply {
         color = DOT_COLOR
         strokeCap = Paint.Cap.SQUARE
@@ -102,13 +141,40 @@ class SheetHost(private val mayMove: () -> Boolean) {
     }
   }
   private var spacing = 0f
+  private var density = 1f
+  private var alpha = 1f
+  private var owed = 0L
+  private var last = 0L
+  private var stepping = false
   private var draws = 0
 
-  /** [bounds] is in root coordinates. */
+  /** Fits the grid to a window of [width] by [height] pixels. */
+  fun resize(width: Int, height: Int, density: Float) {
+    this.density = density
+    spacing = SPACING.value * density
+    val columns = (width / spacing).toInt() + 3
+    val rows = (height / spacing).toInt() + 3
+    if (columns == sim.columns && rows == sim.rows) return
+    sim.resize(columns, rows)
+    swell.resize(columns, rows, SPACING.value)
+    swell.moveTo(last)
+    targetX = FloatArray(columns * rows)
+    targetY = FloatArray(columns * rows)
+    pushX = FloatArray(columns * rows)
+    pushY = FloatArray(columns * rows)
+    for (s in 0 until SIZE_STEPS) points[s] = FloatArray(columns * rows * 2)
+    panelsChanged = true
+    frame++
+  }
+
   fun press(bounds: Rect) {
-    if (spacing <= 0f || !mayMove()) return
-    val r = bounds.translate(-origin.x, -origin.y)
-    sim.press(r.left / spacing + 1, r.top / spacing + 1, r.right / spacing + 1, r.bottom / spacing + 1)
+    if (spacing <= 0f || !animated || !mayMove()) return
+    sim.press(
+      bounds.left / spacing + 1,
+      bounds.top / spacing + 1,
+      bounds.right / spacing + 1,
+      bounds.bottom / spacing + 1,
+    )
     wake++
   }
 
@@ -124,28 +190,41 @@ class SheetHost(private val mayMove: () -> Boolean) {
     wake++
   }
 
+  /** Flattens the sheet, for when it may not animate. */
   fun rest() {
     sim.reset()
     alpha = 1f
+    stepping = false
+    owed = 0L
+    last = 0L
     frame++
   }
 
-  private var alpha = 1f
-
   /**
-   * Runs the physics steps that fit into the time owed and returns the rest of it. The sheet is
-   * drawn that far between the last two steps, so it moves smoothly at any display rate while the
-   * ripples keep the same speed.
+   * Brings the sheet to the frame time [now]. The ripples' physics run at a fixed step, and the
+   * sheet is drawn part of the way between the last two, so ripples keep their speed at any rate.
    */
-  fun advance(owed: Long): Long {
-    var left = owed
-    while (left >= STEP_NANOS) {
-      sim.step()
-      left -= STEP_NANOS
+  fun tick(now: Long) {
+    val passed = if (last == 0L) 0L else now - last
+    last = now
+    if (sim.moving) {
+      // The first frame of a ripple runs one step. A long stall is not caught up with.
+      owed += if (stepping) passed.coerceAtMost(STEP_NANOS * 3) else STEP_NANOS
+      while (owed >= STEP_NANOS) {
+        sim.step()
+        owed -= STEP_NANOS
+      }
+      stepping = sim.moving
+      alpha = if (stepping) owed.toFloat() / STEP_NANOS else 1f
+    } else {
+      stepping = false
+      owed = 0L
+      alpha = 1f
     }
-    alpha = if (sim.moving) left.toFloat() / STEP_NANOS else 1f
+    swell.moveTo(now)
+    updateTarget()
+    if (easing) ease(passed / 1e9f)
     frame++
-    return left
   }
 
   /** Dots make way for the panels that lie on the sheet. */
@@ -162,10 +241,10 @@ class SheetHost(private val mayMove: () -> Boolean) {
       panelKeys[slot] = null
       panels.fill(0f, at, at + 4)
     } else {
-      val l = bounds.left - origin.x
-      val t = bounds.top - origin.y
-      val r = bounds.right - origin.x
-      val b = bounds.bottom - origin.y
+      val l = bounds.left
+      val t = bounds.top
+      val r = bounds.right
+      val b = bounds.bottom
       if (panels[at] == l && panels[at + 1] == t && panels[at + 2] == r && panels[at + 3] == b) return
       panels[at] = l
       panels[at + 1] = t
@@ -173,12 +252,16 @@ class SheetHost(private val mayMove: () -> Boolean) {
       panels[at + 3] = b
     }
     panelsChanged = true
-    frame++
+    // An animated sheet picks this up with its next frame.
+    if (!animated) frame++
   }
 
-  private fun computePush(density: Float) {
-    pushX.fill(0f)
-    pushY.fill(0f)
+  private fun updateTarget() {
+    if (!panelsChanged || spacing <= 0f) return
+    panelsChanged = false
+    easing = true
+    targetX.fill(0f)
+    targetY.fill(0f)
     val reach = 34f * density
     for (slot in 0 until MAX_PANELS) {
       if (panelKeys[slot] == null) continue
@@ -198,48 +281,73 @@ class SheetHost(private val mayMove: () -> Boolean) {
         val d = hypot(dx, dy)
         if (d > 0f && d < reach) {
           val f = 5f * density * exp(-d / (11f * density)) / d
-          pushX[j * sim.columns + i] += dx * f
-          pushY[j * sim.columns + i] += dy * f
+          targetX[j * sim.columns + i] += dx * f
+          targetY[j * sim.columns + i] += dy * f
         }
       }
     }
   }
 
-  fun draw(scope: DrawScope) =
+  private fun ease(seconds: Float) {
+    val part = 1f - exp(-seconds / SheetTuning.PUSH_EASE_SECONDS)
+    var far = 0f
+    for (k in pushX.indices) {
+      pushX[k] += (targetX[k] - pushX[k]) * part
+      pushY[k] += (targetY[k] - pushY[k]) * part
+      far = maxOf(far, abs(targetX[k] - pushX[k]), abs(targetY[k] - pushY[k]))
+    }
+    easing = far > 0.1f
+  }
+
+  /** Draws the part of the sheet behind a screen whose top left corner is at [origin]. */
+  fun draw(scope: DrawScope, origin: Offset) =
     with(scope) {
       frame // Subscribes this draw to new frames.
-      spacing = SPACING.toPx()
-      val columns = (size.width / spacing).toInt() + 3
-      val rows = (size.height / spacing).toInt() + 3
-      if (columns != sim.columns || rows != sim.rows) {
-        sim.resize(columns, rows)
-        pushX = FloatArray(columns * rows)
-        pushY = FloatArray(columns * rows)
-        for (s in SIZES.indices) points[s] = FloatArray(columns * rows * 2)
-        panelsChanged = true
-      }
-      if (panelsChanged) {
-        computePush(density)
-        panelsChanged = false
+      val columns = sim.columns
+      val rows = sim.rows
+      if (columns == 0) return@with
+      val moves = animated
+      if (!moves) {
+        updateTarget()
+        targetX.copyInto(pushX)
+        targetY.copyInto(pushY)
+        easing = false
       }
       counts.fill(0)
       val bend = 5f * density
+      val move = SheetTuning.MOVE_DP * density
       for (j in 1 until rows - 1) for (i in 1 until columns - 1) {
         val k = j * columns + i
-        val dot = 0.85f + sim.heightAt(k, alpha) * 0.4f
-        val s = if (dot < 0.72f) 0 else if (dot < 1f) 1 else if (dot < 1.32f) 2 else 3
+        var size = SheetTuning.STILL_SIZE_DP
+        var x = (i - 1) * spacing + pushX[k]
+        var y = (j - 1) * spacing + pushY[k]
+        if (moves) {
+          swell.at(i, j)
+          size = SheetTuning.REST_SIZE_DP + swell.height * SheetTuning.SWELL_SIZE_DP
+          x += swell.x * move
+          y += swell.y * move
+        }
+        size += sim.heightAt(k, alpha) * 0.4f
+        x += (sim.heightAt(k - 1, alpha) - sim.heightAt(k + 1, alpha)) * bend
+        y += (sim.heightAt(k - columns, alpha) - sim.heightAt(k + columns, alpha)) * bend
+        val s =
+          ((size - SheetTuning.MIN_SIZE_DP) / SIZE_STEP_DP + 0.5f).toInt().coerceIn(0, SIZE_STEPS - 1)
         val at = counts[s]
-        points[s][at] = (i - 1) * spacing + pushX[k] + (sim.heightAt(k - 1, alpha) - sim.heightAt(k + 1, alpha)) * bend
-        points[s][at + 1] = (j - 1) * spacing + pushY[k] + (sim.heightAt(k - columns, alpha) - sim.heightAt(k + columns, alpha)) * bend
+        points[s][at] = x - origin.x
+        points[s][at + 1] = y - origin.y
         counts[s] = at + 2
       }
       drawIntoCanvas { canvas ->
-        for (s in SIZES.indices) {
-          paints[s].strokeWidth = SIZES[s] * density
-          canvas.nativeCanvas.drawPoints(points[s], 0, counts[s], paints[s])
+        val native = canvas.nativeCanvas
+        native.save()
+        native.clipRect(0f, 0f, size.width, size.height)
+        for (s in 0 until SIZE_STEPS) {
+          paints[s].strokeWidth = (SheetTuning.MIN_SIZE_DP + s * SIZE_STEP_DP) * density
+          native.drawPoints(points[s], 0, counts[s], paints[s])
         }
+        native.restore()
       }
-      // For proving on a phone that nothing draws at rest, release builds included:
+      // For watching the draw rate on a phone, release builds included:
       // adb shell setprop log.tag.HyprSheet DEBUG
       if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "draw ${++draws}")
     }
@@ -251,42 +359,106 @@ private fun systemAllowsMotion(context: Context): Boolean =
     Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) !=
       0f
 
+/**
+ * Holds the app's one sheet and animates it while the app is visible. Put it around everything.
+ * `adb shell setprop log.tag.HyprSheetOff DEBUG` before the app starts leaves the dots still.
+ */
+@Composable
+fun HyprSheetRoot(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+  val context = LocalContext.current
+  val density = LocalDensity.current.density
+  val lifecycle = LocalLifecycleOwner.current.lifecycle
+  val off = remember { Log.isLoggable(OFF_TAG, Log.DEBUG) }
+  val host = remember { SheetHost(mayMove = { !SheetStill.isGenerating }) }
+
+  DisposableEffect(context) {
+    fun check() {
+      host.animated = !off && systemAllowsMotion(context)
+      if (!host.animated) host.rest()
+    }
+    val receiver =
+      object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = check()
+      }
+    val observer =
+      object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) = check()
+      }
+    ContextCompat.registerReceiver(
+      context,
+      receiver,
+      IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
+      ContextCompat.RECEIVER_NOT_EXPORTED,
+    )
+    context.contentResolver.registerContentObserver(
+      Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
+      false,
+      observer,
+    )
+    check()
+    onDispose {
+      context.unregisterReceiver(receiver)
+      context.contentResolver.unregisterContentObserver(observer)
+    }
+  }
+
+  LaunchedEffect(host, lifecycle) {
+    val pacer = FramePacer()
+    lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+      // A press restarts the loop, so that it does not wait out a sleep.
+      snapshotFlow {
+          listOf(host.wake, host.animated, host.screens > 0, SheetStill.isGenerating)
+        }
+        .collectLatest {
+          if (!host.animated || host.screens == 0) return@collectLatest
+          while (true) {
+            val fps = pacer.fps(SheetStill.isGenerating, host.sim.moving)
+            if (fps > 0) delay(pacer.sleepMillis(System.nanoTime()))
+            withFrameNanos { now -> if (pacer.due(now, fps)) host.tick(now) }
+          }
+        }
+    }
+  }
+
+  Box(
+    modifier.onSizeChanged { host.resize(it.width, it.height, density) },
+    propagateMinConstraints = true,
+  ) {
+    CompositionLocalProvider(LocalAppSheet provides host, content = content)
+  }
+}
+
 /** A black screen with the dot sheet behind [content]. */
 @Composable
 fun HyprSheetHost(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-  val context = LocalContext.current
-  val host =
-    remember(context) {
-      SheetHost(mayMove = { !SheetStill.isGenerating && systemAllowsMotion(context) })
+  val host = LocalAppSheet.current
+  if (LocalSheetDrawn.current) {
+    Box(modifier, propagateMinConstraints = true) { content() }
+    return
+  }
+  var origin by remember { mutableStateOf(Offset.Zero) }
+  if (host != null) {
+    DisposableEffect(host) {
+      host.screens++
+      onDispose { host.screens-- }
     }
-  LaunchedEffect(host) {
-    snapshotFlow { host.wake to SheetStill.isGenerating }
-      .collectLatest { (_, generating) ->
-        if (generating) {
-          if (host.sim.moving || host.sim.holding) host.rest()
-          return@collectLatest
-        }
-        var last = 0L
-        var owed = 0L
-        while (host.sim.moving) {
-          // One draw for every frame of the display, whatever its rate.
-          withFrameNanos { now ->
-            // The first frame runs one step. A long stall is not caught up with.
-            val passed = if (last == 0L) STEP_NANOS else (now - last).coerceAtMost(STEP_NANOS * 3)
-            last = now
-            owed = host.advance(owed + passed)
-          }
-        }
-      }
   }
   Box(
     modifier
       .background(MaterialTheme.colorScheme.background)
-      .onGloballyPositioned { host.origin = it.positionInRoot() },
+      .onGloballyPositioned { origin = it.positionInRoot() },
     propagateMinConstraints = true,
   ) {
-    Spacer(Modifier.matchParentSize().graphicsLayer().drawBehind { host.draw(this) })
-    CompositionLocalProvider(LocalSheet provides host, content = content)
+    if (host == null) {
+      content()
+    } else {
+      Spacer(Modifier.matchParentSize().graphicsLayer().drawBehind { host.draw(this, origin) })
+      CompositionLocalProvider(
+        LocalSheet provides host,
+        LocalSheetDrawn provides true,
+        content = content,
+      )
+    }
   }
 }
 
