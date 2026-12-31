@@ -234,13 +234,13 @@ fun TtsControlBar(
             Box(
               modifier =
                 Modifier.height(CHIP_HEIGHT)
+                  .clickable(role = Role.Button) { showSpeedMenu = true }
                   .clip(HyprShape(CHIP_CORNER_RADIUS))
                   .background(MaterialTheme.colorScheme.surfaceContainerLowest).hyprPanel()
                   .semantics {
                     contentDescription = speedContentDescription
                     stateDescription = formattedCurrentSpeed
                   }
-                  .clickable(role = Role.Button) { showSpeedMenu = true }
                   .padding(horizontal = 8.dp),
               contentAlignment = Alignment.Center,
             ) {

@@ -213,7 +213,7 @@ fun AudioRecorderPanel(
             stringResource(
               if (isRecording) R.string.cd_send_audio_clip_icon else R.string.cd_start_recording
             ),
-          tint = Color.White,
+          tint = MaterialTheme.colorScheme.onPrimary,
         )
       }
     }

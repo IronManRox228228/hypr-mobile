@@ -98,9 +98,9 @@ fun MessageBodyCollapsableProgressPanel(message: ChatMessageCollapsableProgressP
 
   Column(
     modifier =
-      Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh).hyprPanel()
+      Modifier.clickable { isExpanded = !isExpanded }
+        .background(MaterialTheme.colorScheme.surfaceContainerHigh).hyprPanel()
         .semantics { stateDescription = statusDescription }
-        .clickable { isExpanded = !isExpanded }
         .fillMaxWidth()
   ) {
     // Header Row: Contains the title and the expand/collapse button

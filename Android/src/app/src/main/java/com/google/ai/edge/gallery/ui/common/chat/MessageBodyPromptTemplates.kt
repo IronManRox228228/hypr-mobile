@@ -92,13 +92,13 @@ fun MessageBodyPromptTemplates(
       items(message.templates) { template ->
         Box(
           modifier =
-            Modifier.border(
+            Modifier.clickable { onPromptClicked(template) }
+            .border(
                 width = 1.dp,
                 color = color,
                 shape = HyprShape(24.dp),
               ).hyprPanel()
               .height(CARD_HEIGHT.dp)
-              .clickable { onPromptClicked(template) }
               .background(MaterialTheme.colorScheme.surface)
         ) {
           Column(

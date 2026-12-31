@@ -750,7 +750,7 @@ fun MainUi(
           },
           colors = ButtonDefaults.buttonColors(containerColor = taskColor),
         ) {
-          Text(stringResource(R.string.reset), color = Color.White)
+          Text(stringResource(R.string.reset), color = MaterialTheme.colorScheme.onPrimary)
         }
       },
     )

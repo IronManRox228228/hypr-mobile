@@ -48,8 +48,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.BlurredEdgeTreatment
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
@@ -167,8 +165,6 @@ fun asrRecordingPillColors(
  * @param onSend Called when the user wants to finish the recording and send the transcript.
  * @param onStop Called when the user wants to finish the recording without sending it. When `null`,
  *   the stop button is not shown.
- * @param showGlow When `true`, replaces the drop shadow with a soft ambient glow tinted with
- *   [AsrRecordingPillColors.waveformBarColor].
  */
 @Composable
 fun AsrRecordingPill(
@@ -183,25 +179,12 @@ fun AsrRecordingPill(
   colors: AsrRecordingPillColors = asrRecordingPillColors(),
   pillHeight: Dp = 64.dp,
   buttonSize: Dp = 46.dp,
-  showGlow: Boolean = false,
 ) {
   Box(modifier = modifier, contentAlignment = Alignment.Center) {
-    if (showGlow) {
-      Box(
-        modifier =
-          Modifier.matchParentSize()
-            .padding(horizontal = 4.dp, vertical = 2.dp)
-            .blur(radius = 28.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
-            .background(color = colors.waveformBarColor, shape = HyprShapes.control)
-      )
-    }
-
     Surface(
       modifier = Modifier.fillMaxWidth().height(pillHeight),
       shape = HyprShapes.control,
       color = colors.containerColor,
-      tonalElevation = 4.dp,
-      shadowElevation = if (showGlow) 0.dp else 6.dp,
     ) {
       Row(
         modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp),

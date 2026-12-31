@@ -95,7 +95,6 @@ fun ChatAsrDictationPanel(
       onCancel = onCancel,
       onStop = onStop,
       onSend = onSend,
-      showGlow = true,
     )
   }
 }
