@@ -19,6 +19,8 @@ env:
     //runtime/executor:llm_executor_settings_test
     //runtime/executor:npu_prefill_util_test
     //runtime/executor:llm_litert_compiled_model_executor_test
+    //runtime/executor:npu_prefill_test
+    //runtime/util:litert_util_test
 
 jobs:
   android-arm64:

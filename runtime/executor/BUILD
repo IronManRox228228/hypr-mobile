@@ -494,6 +494,58 @@ cc_test(
 )
 
 cc_library(
+    name = "prefill_report",
+    hdrs = ["prefill_report.h"],
+)
+
+cc_library(
+    name = "npu_prefill",
+    srcs = ["npu_prefill.cc"],
+    hdrs = ["npu_prefill.h"],
+    deps = [
+        ":llm_executor_settings",
+        ":npu_prefill_util",
+        ":prefill_report",
+        "@com_google_absl//absl/container:flat_hash_map",
+        "@com_google_absl//absl/log:absl_log",
+        "@com_google_absl//absl/status",
+        "@com_google_absl//absl/status:status_macros",
+        "@com_google_absl//absl/status:statusor",
+        "@com_google_absl//absl/strings",
+        "@com_google_absl//absl/time",
+        "@com_google_absl//absl/types:span",
+        "@litert//litert/cc:litert_compiled_model",
+        "@litert//litert/cc:litert_element_type",
+        "@litert//litert/cc:litert_environment",
+        "@litert//litert/cc:litert_expected",
+        "@litert//litert/cc:litert_macros",
+        "@litert//litert/cc:litert_model",
+        "@litert//litert/cc:litert_options",
+        "@litert//litert/cc:litert_tensor_buffer",
+        "@litert//litert/cc/options:litert_mediatek_options",
+        "//runtime/util:litert_status_util",
+    ],
+)
+
+cc_test(
+    name = "npu_prefill_test",
+    srcs = ["npu_prefill_test.cc"],
+    deps = [
+        ":llm_executor_settings",
+        ":npu_prefill",
+        "@com_google_googletest//:gtest_main",
+        "@com_google_absl//absl/status",
+        "@com_google_absl//absl/strings",
+        "@litert//litert/cc:litert_element_type",
+        "@litert//litert/cc:litert_environment",
+        "@litert//litert/cc:litert_layout",
+        "@litert//litert/cc:litert_ranked_tensor_type",
+        "@litert//litert/cc:litert_tensor_buffer",
+        "@litert//litert/cc:litert_tensor_buffer_types",
+    ],
+)
+
+cc_library(
     name = "llm_litert_compiled_model_executor",
     srcs = ["llm_litert_compiled_model_executor.cc"],
     hdrs = ["llm_litert_compiled_model_executor.h"],
@@ -512,6 +564,9 @@ cc_library(
         ":llm_litert_verifier",
         ":llm_processed_context",
         ":mtp_gating_policy",
+        ":npu_prefill",
+        ":npu_prefill_util",
+        ":prefill_report",
         ":nvidia_mtp_drafter_support",
         ":nvidia_token_table_support",
         ":run_options",
@@ -825,6 +880,7 @@ cc_library(
     name = "llm_executor_base",
     hdrs = ["llm_executor_base.h"],
     deps = [
+        ":prefill_report",
         ":executor_stats",
         ":llm_executor_io_types",
         ":llm_executor_processed_tokens",
@@ -1174,6 +1230,7 @@ cc_library(
     srcs = ["llm_executor_io_types.cc"],
     hdrs = ["llm_executor_io_types.h"],
     deps = [
+        ":prefill_report",
         ":llm_executor_processed_tokens",
         ":llm_executor_settings",
         ":speculative_decoding_mode",

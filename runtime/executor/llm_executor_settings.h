@@ -423,6 +423,16 @@ std::ostream& operator<<(std::ostream& os, const AdvancedSettings& settings);
 // into multiple prefills.
 inline constexpr uint32_t kDefaultMaxNumImages = 4;
 
+// Files with which the CPU executor reads prompts on a MediaTek NPU.
+struct NpuPrefillOptions {
+  // The precompiled prefill graph.
+  std::string model_path;
+  // The table of position embeddings.
+  std::string rope_path;
+  // The directory with the LiteRT dispatch library.
+  std::string library_dir;
+};
+
 namespace proto {
 class LlmNpuExecutorMetadata;
 }  // namespace proto
@@ -452,6 +462,14 @@ class LlmExecutorSettings : public ExecutorSettingsBase {
   NpuOptions& GetMutableNpuOptions() { return npu_options_; }
   void SetNpuOptions(NpuOptions npu_options) {
     npu_options_ = std::move(npu_options);
+  }
+
+  // Set to read prompts on the NPU. CPU backend only.
+  const std::optional<NpuPrefillOptions>& GetNpuPrefillOptions() const {
+    return npu_prefill_options_;
+  }
+  void SetNpuPrefillOptions(NpuPrefillOptions npu_prefill_options) {
+    npu_prefill_options_ = std::move(npu_prefill_options);
   }
 
   uint32_t GetMaxNumImages() const { return max_num_images_; }
@@ -614,6 +632,7 @@ class LlmExecutorSettings : public ExecutorSettingsBase {
 
   // NPU options applied when compiling for the NPU backend.
   NpuOptions npu_options_;
+  std::optional<NpuPrefillOptions> npu_prefill_options_;
 
   // Declare the output stream operator as a friend such that it can be used
   // to print the LlmExecutorSettings private member.
