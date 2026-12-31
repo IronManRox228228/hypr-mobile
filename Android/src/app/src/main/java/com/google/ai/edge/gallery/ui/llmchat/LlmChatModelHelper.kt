@@ -468,6 +468,10 @@ object LlmChatModelHelper : LlmModelHelper {
             } catch (e: Exception) {
               Log.w(TAG, "Failed to get the prefill report", e)
               null
+            } catch (e: LinkageError) {
+              // A native library without the report only hides the line.
+              Log.w(TAG, "The native library has no prefill report", e)
+              null
             }
           }
           ?.let(::prefillLine)
