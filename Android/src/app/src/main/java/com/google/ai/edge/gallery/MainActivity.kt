@@ -36,7 +36,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,6 +43,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.core.animation.doOnEnd
 import androidx.core.net.toUri
 import androidx.core.os.bundleOf
@@ -125,9 +125,8 @@ class MainActivity : ComponentActivity(), VirtualDevicePermissionsHost {
               exit =
                 fadeOut(animationSpec = tween(durationMillis = 400, easing = FastOutSlowInEasing)),
             ) {
-              Box(
-                modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-              )
+              // The splash screen's background, which is dark in both themes.
+              Box(modifier = Modifier.fillMaxSize().background(Color(0xFF0B0B0D)))
             }
           }
         }

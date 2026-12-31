@@ -1,34 +1,16 @@
-<!--
- Copyright 2025 Google LLC
-
- Licensed under the Apache License, Version 2.0 (the "License");
- you may not use this file except in compliance with the License.
- You may obtain a copy of the License at
-
-     http://www.apache.org/licenses/LICENSE-2.0
-
- Unless required by applicable law or agreed to in writing, software
- distributed under the License is distributed on an "AS IS" BASIS,
- WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- See the License for the specific language governing permissions and
- limitations under the License.
--->
-
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The HYPR wordmark. Tint it for light backgrounds.
+     translate(130 0) skewX(-16) of the logo is applied to the coordinates. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="196dp"
-    android:height="199dp"
-    android:viewportWidth="196"
-    android:viewportHeight="199">
-    <path
-        android:fillColor="#FFF6B704"
-        android:pathData="M37.46 2.58c4.46-3.44 10.66-3.44 15.12 0l11.2 8.64c0.87 0.66 1.82 1.21 2.82 1.63l13.06 5.43c5.2 2.15 8.3 7.55 7.56 13.14L85.37 45.5c-0.14 1.08-0.14 2.18 0 3.26l1.85 14.07c0.74 5.59-2.36 10.98-7.56 13.15L66.6 81.39c-1 0.42-1.95 0.96-2.81 1.63l-11.2 8.64c-4.47 3.44-10.67 3.44-15.13 0l-11.2-8.64c-0.87-0.67-1.82-1.21-2.82-1.63l-13.06-5.42c-5.2-2.17-8.3-7.56-7.56-13.15l1.85-14.07c0.14-1.08 0.14-2.18 0-3.26L2.82 31.42c-0.74-5.6 2.37-10.99 7.56-13.14l13.06-5.43c1-0.42 1.95-0.97 2.81-1.63l11.21-8.64Z"/>
-    <path
-        android:fillColor="#FFE54335"
-        android:pathData="M118.52 77.54c-14.84-14.85-14.84-38.93 0-53.78l12.6-12.62c14.85-14.85 38.9-14.85 53.75 0 14.84 14.85 14.84 38.93 0 53.78l-12.61 12.62c-14.84 14.85-38.9 14.85-53.74 0Z"/>
-    <path
-        android:fillColor="#FF34A353"
-        android:pathData="M90.04 153.95c0-24.89-20.15-45.06-45.02-45.06C20.16 108.9 0 129.06 0 153.95 0 178.83 20.16 199 45.02 199c24.87 0 45.02-20.17 45.02-45.05Z"/>
-    <path
-        android:fillColor="#FF4280EF"
-        android:pathData="M109.25 145.13c-7.86-18.12 10.52-36.52 28.64-28.64l3 1.3c5.52 2.4 11.8 2.4 17.33 0l3-1.3c18.1-7.88 36.49 10.52 28.62 28.64l-1.3 3c-2.4 5.54-2.4 11.82 0 17.35l1.3 3c7.87 18.13-10.51 36.52-28.63 28.65l-2.99-1.3c-5.53-2.4-11.81-2.4-17.34 0l-3 1.3c-18.1 7.87-36.5-10.53-28.63-28.65l1.3-3c2.41-5.53 2.41-11.81 0-17.35l-1.3-3Z"/>
+    android:width="132.2dp"
+    android:height="24dp"
+    android:viewportWidth="550.925"
+    android:viewportHeight="100.000">
+  <path
+      android:fillColor="#FFE6E8EE"
+      android:fillType="evenOdd"
+      android:pathData="M87.778,26.000L119.234,0.000L108.337,38.000L170.337,38.000L173.778,26.000L205.234,0.000L176.559,100.000L152.559,100.000L163.455,62.000L101.455,62.000L90.559,100.000L66.559,100.000ZM215.234,0.000L246.234,0.000L261.918,29.000L294.234,0.000L325.234,0.000L267.323,52.000L253.559,100.000L229.559,100.000L243.323,52.000ZM327.778,26.000L359.234,0.000L419.234,0.000L434.925,22.000L427.470,48.000L399.161,70.000L339.161,70.000L330.559,100.000L306.559,100.000ZM352.352,24.000L402.352,24.000L408.058,32.000L406.337,38.000L396.043,46.000L346.043,46.000ZM443.778,26.000L475.234,0.000L535.234,0.000L550.925,22.000L543.470,48.000L515.161,70.000L503.161,70.000L524.559,100.000L490.559,100.000L469.161,70.000L455.161,70.000L446.559,100.000L422.559,100.000ZM468.352,24.000L518.352,24.000L524.058,32.000L522.337,38.000L512.043,46.000L462.043,46.000Z" />
+  <path
+      android:fillColor="#FFE6E8EE"
+      android:pathData="M21.793,12.000L77.793,12.000L75.499,20.000L19.499,20.000ZM12.043,46.000L68.043,46.000L65.749,54.000L9.749,54.000ZM2.294,80.000L58.294,80.000L56.000,88.000L0.000,88.000Z" />
 </vector>
