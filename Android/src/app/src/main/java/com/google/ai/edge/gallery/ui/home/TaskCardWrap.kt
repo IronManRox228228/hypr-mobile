@@ -25,7 +25,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
-import com.google.ai.edge.gallery.ui.hypr.HyprShapes
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import com.google.ai.edge.gallery.ui.hypr.LocalSheet
 import com.google.ai.edge.gallery.ui.hypr.Vinyl
 import com.google.ai.edge.gallery.ui.hypr.scrapSeed
