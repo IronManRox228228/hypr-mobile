@@ -166,3 +166,44 @@ jobs:
             ~/.cache/hypr-bazel/disk
             ~/.cache/hypr-bazel/repos
           key: hypr-bazel-tests-${{ github.run_id }}-${{ github.run_attempt }}
+
+  # The transpose has a NEON path that the x86 unit tests never compile, so run
+  # its tests on an arm64 machine as well.
+  neon-tests:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
+    concurrency:
+      group: hypr-neon-tests-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Restore Bazel cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/hypr-bazel/disk
+            ~/.cache/hypr-bazel/repos
+          key: hypr-bazel-neon-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: hypr-bazel-neon-
+
+      - name: Test
+        run: |
+          bazelisk test --config=linux_arm64 \
+            --disk_cache="$HOME/.cache/hypr-bazel/disk" \
+            --experimental_disk_cache_gc_max_size=1G \
+            --repository_cache="$HOME/.cache/hypr-bazel/repos" \
+            --test_output=all \
+            //runtime/executor:npu_prefill_util_test
+
+      - name: Save Bazel cache
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/hypr-bazel/disk
+            ~/.cache/hypr-bazel/repos
+          key: hypr-bazel-neon-${{ github.run_id }}-${{ github.run_attempt }}
