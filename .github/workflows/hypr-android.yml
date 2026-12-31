@@ -21,6 +21,7 @@ env:
     //runtime/executor:llm_litert_compiled_model_executor_test
     //runtime/executor:npu_prefill_test
     //runtime/util:litert_util_test
+    //runtime/components/embedding_lookup:embedding_prefetch_test
 
 jobs:
   android-arm64:

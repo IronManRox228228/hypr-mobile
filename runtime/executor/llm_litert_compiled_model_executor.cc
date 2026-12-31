@@ -1229,6 +1229,10 @@ bool LlmLiteRtCompiledModelExecutorBase::TryNpuPrefill(
                                    count, cache);
 }
 
+absl::Status LlmLiteRtCompiledModelExecutorBase::WarmUpDecode() {
+  return absl::UnimplementedError("");
+}
+
 absl::Status LlmLiteRtCompiledModelExecutorBase::RunSignature(
     absl::string_view signature,
     absl::flat_hash_map<absl::string_view, TensorBuffer>& input_buffers,

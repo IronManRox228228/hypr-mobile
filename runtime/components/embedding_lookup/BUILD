@@ -159,3 +159,27 @@ cc_library(
         "@litert//tflite/kernels:builtin_ops",
     ],
 )
+
+cc_library(
+    name = "embedding_prefetch",
+    srcs = ["embedding_prefetch.cc"],
+    hdrs = ["embedding_prefetch.h"],
+    deps = [
+        "@com_google_absl//absl/strings:string_view",
+        "@com_google_absl//absl/types:span",
+        "@flatbuffers//:runtime_cc",
+        "@litert//tflite/schema:schema_fbs",
+    ],
+)
+
+cc_test(
+    name = "embedding_prefetch_test",
+    srcs = ["embedding_prefetch_test.cc"],
+    deps = [
+        ":embedding_prefetch",
+        "@com_google_googletest//:gtest_main",
+        "@com_google_absl//absl/strings:string_view",
+        "@flatbuffers//:runtime_cc",
+        "@litert//tflite/schema:schema_fbs",
+    ],
+)

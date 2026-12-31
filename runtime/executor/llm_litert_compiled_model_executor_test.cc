@@ -472,6 +472,44 @@ TEST(LlmLiteRtCompiledModelExecutorStaticTest,
   }
 }
 
+TEST(LlmLiteRtCompiledModelExecutorStaticTest, WarmUpDecodeChangesNothing) {
+  auto model_path =
+      std::filesystem::path(::testing::SrcDir()) / kTestStaticModelPath;
+  ASSERT_OK_AND_ASSIGN(
+      auto model_resources,
+      CreateExecutorModelResourcesLitertLm(model_path.string()));
+  ASSERT_OK_AND_ASSIGN(auto model_assets,
+                       ModelAssets::Create(model_path.string()));
+  ASSERT_OK_AND_ASSIGN(
+      auto executor_settings,
+      LlmExecutorSettings::CreateDefault(model_assets, Backend::CPU));
+  executor_settings.SetCacheDir(":nocache");
+  executor_settings.SetMaxNumTokens(kMaxNumTokens);
+  LITERT_ASSERT_OK_AND_ASSIGN(
+      auto env, Environment::Create(std::vector<Environment::Option>()));
+  const std::vector<int> tokens = {2, 90, 47, 90};
+
+  std::vector<std::vector<float>> logits;
+  for (const bool warm_up : {false, true}) {
+    SCOPED_TRACE(warm_up);
+    ASSERT_OK_AND_ASSIGN(auto executor,
+                         LlmLiteRtCompiledModelExecutorStatic::Create(
+                             executor_settings, env, *model_resources));
+    ASSERT_OK(executor->Prefill(MakeTextInputs(tokens)));
+    if (warm_up) {
+      ASSERT_OK(executor->WarmUpDecode());
+    }
+    ASSERT_OK_AND_ASSIGN(auto current_step, executor->GetCurrentStep());
+    EXPECT_EQ(current_step, 4);
+    ASSERT_OK_AND_ASSIGN(auto output,
+                         executor->DecodeLogits(MakeTextInputs({1})));
+    auto span = ReferTensorBufferAsSpan<float>(output);
+    ASSERT_TRUE(span);
+    logits.emplace_back(span->begin(), span->end());
+  }
+  EXPECT_EQ(logits[0], logits[1]);
+}
+
 TEST(LlmLiteRtCompiledModelExecutorStaticTest, ResetTest) {
   auto model_path =
       std::filesystem::path(::testing::SrcDir()) / kTestStaticModelPath;

@@ -161,6 +161,10 @@ class LlmLiteRtCompiledModelExecutorBase : public LlmExecutor {
     return llm_context_->runtime_state().last_prefill_report;
   }
 
+  // Runs one decode step on buffers of its own, so that the first real one does
+  // not wait for the weights to be read. Changes no cache, token or sampler.
+  absl::Status WarmUpDecode();
+
   // Gets the runtime state.
   absl::StatusOr<RuntimeState> GetRuntimeState() const override {
     return llm_context_->runtime_state();
