@@ -20,8 +20,6 @@ package com.google.ai.edge.gallery.ui.home
 // import com.google.ai.edge.gallery.ui.theme.GalleryTheme
 // import com.google.ai.edge.gallery.ui.preview.PreviewModelManagerViewModel
 import com.google.ai.edge.gallery.ui.hypr.Vinyl
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.layout.onPlaced
@@ -881,44 +879,61 @@ private fun TaskList(
         },
     ) {
       for (i in tasks.indices step 2) {
-        Row(
-          modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
-          horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-          // First item in the row
-          TaskCard(
-            task = tasks[i],
-            index = i,
-            animate =
-              (pageIndex == 0 || pageIndex == 1) && !initialAnimationDone && enableAnimation,
-            onClick = { navigateToTaskScreen(tasks[i]) },
-            modifier = Modifier.weight(1f).fillMaxHeight(),
-            square = true,
-          )
-
-          // Second item in the row, if it exists
-          if (i + 1 < tasks.size) {
-            TaskCard(
-              task = tasks[i + 1],
-              index = i + 1,
-              animate =
-                (pageIndex == 0 || pageIndex == 1) && !initialAnimationDone && enableAnimation,
-              onClick = { navigateToTaskScreen(tasks[i + 1]) },
-              modifier = Modifier.weight(1f).fillMaxHeight(),
-              square = true,
-            )
-          } else {
-            // Add a spacer to fill the remaining space if there's only one item in the last row
-            Spacer(modifier = Modifier.weight(1f))
-          }
-        }
+        TaskCardRow(
+          first = tasks[i],
+          second = tasks.getOrNull(i + 1),
+          firstIndex = i,
+          animate = (pageIndex == 0 || pageIndex == 1) && !initialAnimationDone && enableAnimation,
+          navigateToTaskScreen = navigateToTaskScreen,
+        )
       }
     }
   }
 }
 
+/** Two square cards side by side, or one and the room for another. */
 @Composable
-private fun TaskCard(
+internal fun TaskCardRow(
+  first: Task,
+  second: Task?,
+  firstIndex: Int,
+  animate: Boolean,
+  navigateToTaskScreen: (Task) -> Unit,
+  cardModifier: Modifier = Modifier,
+) {
+  Row(
+    modifier = Modifier.fillMaxWidth(),
+    horizontalArrangement = Arrangement.spacedBy(16.dp),
+  ) {
+    // First item in the row
+    TaskCard(
+      task = first,
+      index = firstIndex,
+      animate = animate,
+      onClick = { navigateToTaskScreen(first) },
+      modifier = cardModifier.weight(1f),
+      square = true,
+    )
+
+    // Second item in the row, if it exists
+    if (second != null) {
+      TaskCard(
+        task = second,
+        index = firstIndex + 1,
+        animate = animate,
+        onClick = { navigateToTaskScreen(second) },
+        modifier = cardModifier.weight(1f),
+        square = true,
+      )
+    } else {
+      // Add a spacer to fill the remaining space if there's only one item in the last row
+      Spacer(modifier = Modifier.weight(1f))
+    }
+  }
+}
+
+@Composable
+internal fun TaskCard(
   task: Task,
   index: Int,
   animate: Boolean,
@@ -1004,18 +1019,22 @@ private fun TaskCard(
             color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.titleMedium,
             minLines = 2,
+            maxLines = 2,
           )
           Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
           ) {
             Text(
               task.shortDescription,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
               style =
                 MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp, lineHeight = 14.sp),
-              minLines = 3,
+              minLines = 2,
+              maxLines = 2,
+              autoSize =
+                TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 12.sp, stepSize = 1.sp),
               modifier = Modifier.weight(1f),
             )
             CardArrow()

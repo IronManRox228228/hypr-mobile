@@ -1,4 +1,5 @@
 [versions]
+robolectric = "4.16"
 agp = "9.1.1"
 kotlin = "2.2.21"
 coreKtx = "1.15.0"
@@ -55,6 +56,7 @@ mlkitGenaiDecision = "1.0.0-alpha1"
 androidxPdf = "1.0.0-beta01"
 
 [libraries]
+robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }

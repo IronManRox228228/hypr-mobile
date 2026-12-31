@@ -71,7 +71,13 @@ android {
   }
   // The NPU dispatch library must exist as a file in nativeLibraryDir.
   packaging { jniLibs { useLegacyPackaging = true } }
-  testOptions { unitTests { isReturnDefaultValues = true } }
+  testOptions {
+    unitTests {
+      isReturnDefaultValues = true
+      // For the pictures of the home cards, which need the app's fonts and strings.
+      isIncludeAndroidResources = true
+    }
+  }
 }
 
 kotlin {
@@ -123,6 +129,7 @@ dependencies {
   ksp("org.jetbrains.kotlin:kotlin-metadata-jvm:2.4.0")
   annotationProcessor("org.jetbrains.kotlin:kotlin-metadata-jvm:2.4.0")
   testImplementation(libs.junit)
+  testImplementation(libs.robolectric)
   androidTestImplementation(libs.androidx.junit)
   androidTestImplementation(libs.androidx.espresso.core)
   androidTestImplementation(platform(libs.androidx.compose.bom))
