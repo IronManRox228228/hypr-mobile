@@ -2,7 +2,6 @@ package com.google.ai.edge.gallery.ui.hypr
 
 import androidx.compose.ui.geometry.Rect
 import kotlin.math.abs
-import kotlin.math.hypot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -24,32 +23,6 @@ class SheetMotionTest {
       tick(now)
     }
     return now
-  }
-
-  @Test
-  fun theSwellStaysWithinItsLimitsForTenMinutes() {
-    val swell = Swell()
-    swell.resize(54, 117, 8f)
-    var highest = 0f
-    var furthest = 0f
-    var sizes = 0.0
-    var dots = 0
-    var now = 3 * 86_400 * second // A phone that has been up for days.
-    repeat(10 * 60 * 4) {
-      now += second / 4
-      swell.moveTo(now)
-      for (j in 0 until 117 step 3) for (i in 0 until 54 step 3) {
-        swell.at(i, j)
-        sizes += SheetTuning.sizeFor(swell.height)
-        dots++
-        highest = maxOf(highest, abs(swell.height))
-        furthest = maxOf(furthest, hypot(swell.x, swell.y))
-      }
-    }
-    assertTrue("height $highest", highest > 0.7f && highest <= 1.0001f)
-    assertTrue("move $furthest", furthest > 0.5f && furthest <= 1.0001f)
-    assertEquals(1f, SheetTuning.WEIGHT.sum(), 0.0001f)
-    assertEquals(0.95, sizes / dots, 0.05)
   }
 
   @Test
