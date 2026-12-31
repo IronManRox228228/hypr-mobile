@@ -59,6 +59,7 @@
 #if defined(__APPLE__)
 #include "litert/cc/options/litert_gpu_options.h"  // from @litert
 #endif  // defined(__APPLE__)
+#include "runtime/components/embedding_lookup/embedding_prefetch.h"
 #include "runtime/components/constrained_decoding/constrained_decoder.h"
 #include "runtime/components/embedding_lookup/embedding_lookup_manager.h"
 #include "runtime/components/model_resources.h"
@@ -1230,7 +1231,42 @@ bool LlmLiteRtCompiledModelExecutorBase::TryNpuPrefill(
 }
 
 absl::Status LlmLiteRtCompiledModelExecutorBase::WarmUpDecode() {
-  return absl::UnimplementedError("");
+  if (executor_settings_.GetBackend() != Backend::CPU) {
+    return absl::UnimplementedError("Warm-up is for the CPU backend only.");
+  }
+  LITERT_ASSIGN_OR_RETURN(
+      auto signature, compiled_model_->FindSignature(kDecodeSignatureRunner));
+  absl::flat_hash_map<absl::string_view, TensorBuffer> input_buffers;
+  absl::flat_hash_map<absl::string_view, TensorBuffer> output_buffers;
+  for (absl::string_view name : signature.InputNames()) {
+    LITERT_ASSIGN_OR_RETURN(
+        auto buffer,
+        compiled_model_->CreateInputBuffer(kDecodeSignatureRunner, name));
+    LITERT_ASSIGN_OR_RETURN(const size_t size, buffer.PackedSize());
+    {
+      LITERT_ASSIGN_OR_RETURN(
+          auto lock_and_addr,
+          TensorBufferScopedLock::Create(buffer,
+                                         TensorBuffer::LockMode::kWrite));
+      memset(lock_and_addr.second, 0, size);
+    }
+    input_buffers.insert_or_assign(name, std::move(buffer));
+  }
+  for (absl::string_view name : signature.OutputNames()) {
+    // A cache tensor is read and written in the same buffer, as in the state.
+    if (auto input = input_buffers.find(name); input != input_buffers.end()) {
+      LITERT_ASSIGN_OR_RETURN(auto buffer, input->second.Duplicate());
+      output_buffers.insert_or_assign(name, std::move(buffer));
+    } else {
+      LITERT_ASSIGN_OR_RETURN(
+          auto buffer,
+          compiled_model_->CreateOutputBuffer(kDecodeSignatureRunner, name));
+      output_buffers.insert_or_assign(name, std::move(buffer));
+    }
+  }
+  LITERT_RETURN_IF_ERROR(compiled_model_->Run(kDecodeSignatureRunner,
+                                              input_buffers, output_buffers));
+  return absl::OkStatus();
 }
 
 absl::Status LlmLiteRtCompiledModelExecutorBase::RunSignature(
@@ -2814,6 +2850,29 @@ std::unique_ptr<NpuPrefillSession> CreateNpuPrefillSession(
   return std::make_unique<NpuPrefillSession>(std::move(*npu), "");
 }
 
+// The embedding tables of the models that look up prompt tokens, with the
+// addresses of their rows in the mapped model file as offsets.
+std::vector<EmbeddingTable> FindEmbeddingTableAddresses(
+    ModelResources& resources) {
+  std::vector<EmbeddingTable> tables;
+  for (const auto type : {proto::LlmMetadata::TF_LITE_EMBEDDER,
+                          proto::LlmMetadata::TF_LITE_PER_LAYER_EMBEDDER}) {
+    auto model = resources.GetTFLiteModelBuffer(type);
+    if (!model.ok()) continue;
+    for (EmbeddingTable table : FindEmbeddingTables(*model)) {
+      table.offset += reinterpret_cast<uintptr_t>(model->data());
+      tables.push_back(table);
+    }
+  }
+  if (tables.empty()) {
+    ABSL_LOG(WARNING) << "No embedding tables found to prefetch.";
+  } else {
+    ABSL_LOG(INFO) << "Prefetching from " << tables.size()
+                   << " embedding tables.";
+  }
+  return tables;
+}
+
 }  // namespace
 
 absl::Status LlmLiteRtCompiledModelExecutorStatic::Prefill(
@@ -2873,6 +2932,9 @@ absl::Status LlmLiteRtCompiledModelExecutorStatic::Prefill(
       }
       if (!npu_signature_map.empty()) signature_map = &npu_signature_map;
     }
+  }
+  if (!embedding_tables_.empty()) {
+    PrefetchPages(EmbeddingPageRanges(embedding_tables_, ids));
   }
   ABSL_ASSIGN_OR_RETURN(auto work_groups, GetOptimizedPrefillWorkGroups(
                                               *signature_map, ids.size(),
@@ -3189,6 +3251,9 @@ LlmLiteRtCompiledModelExecutorStatic::Create(
       SamplerDataType(output_logits_buffer_tensor_type.ElementType()),
       executor_metadata, resources));
   executor->npu_prefill_ = std::move(npu_prefill);
+  if (executor->npu_prefill_ != nullptr && resources != nullptr) {
+    executor->embedding_tables_ = FindEmbeddingTableAddresses(*resources);
+  }
   ABSL_ASSIGN_OR_RETURN(
       executor->draft_verifier_,
       LlmLiteRtDraftVerifier::Create(
@@ -3216,6 +3281,17 @@ LlmLiteRtCompiledModelExecutorStatic::Create(
     auto status = executor->StartProfiling();
     if (!status.ok()) {
       ABSL_LOG(WARNING) << "Failed to start profiling: " << status;
+    }
+  }
+  // With the NPU reading prompts, the decode graph has not run before the
+  // first reply.
+  if (executor->npu_prefill_ != nullptr &&
+      executor->npu_prefill_->MayUseNpu(0)) {
+    const absl::Time start = absl::Now();
+    if (auto status = executor->WarmUpDecode(); !status.ok()) {
+      ABSL_LOG(WARNING) << "Failed to warm up decode: " << status;
+    } else {
+      ABSL_LOG(INFO) << "Decode warmed up in " << (absl::Now() - start);
     }
   }
   return executor;

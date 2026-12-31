@@ -550,6 +550,7 @@ cc_library(
     srcs = ["llm_litert_compiled_model_executor.cc"],
     hdrs = ["llm_litert_compiled_model_executor.h"],
     deps = [
+        "//runtime/components/embedding_lookup:embedding_prefetch",
         ":common_utils",
         ":executor_settings_base",
         ":executor_stats",

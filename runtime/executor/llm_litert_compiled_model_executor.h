@@ -47,6 +47,7 @@
 #include "runtime/executor/llm_executor_io_types.h"
 #include "runtime/executor/llm_executor_processed_tokens.h"
 #include "runtime/executor/llm_executor_settings.h"
+#include "runtime/components/embedding_lookup/embedding_prefetch.h"
 #include "runtime/executor/npu_prefill.h"
 #include "runtime/executor/prefill_report.h"
 #include "runtime/executor/llm_litert_mtp_drafter.h"
@@ -610,6 +611,9 @@ class LlmLiteRtCompiledModelExecutorBase : public LlmExecutor {
 
   // Set if the settings ask for prefill on the NPU. Static executor only.
   std::unique_ptr<NpuPrefillSession> npu_prefill_;
+  // With `npu_prefill_` set, the embedding tables to prefetch, with the
+  // addresses of their rows as offsets.
+  std::vector<EmbeddingTable> embedding_tables_;
 
   // Whether the executor needs to prepare the kvcache buffers before execution.
   bool force_prepare_needed_ = false;
