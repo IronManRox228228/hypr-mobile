@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.progressSemantics
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -27,18 +27,14 @@ import kotlin.math.PI
 import kotlin.math.min
 import kotlin.math.sin
 
-/** The logo's three streaks, sliding. The app's only indeterminate loader. */
+/**
+ * The logo's three streaks, sliding, or still while a model is generating. The app's only
+ * indeterminate loader.
+ */
 @Composable
 fun HyprStreaks(modifier: Modifier = Modifier, color: Color = Color.Unspecified) {
   val ink = color.takeOrElse { MaterialTheme.colorScheme.primary }
-  val phase by
-    rememberInfiniteTransition(label = "streaks")
-      .animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Restart),
-        label = "streaksPhase",
-      )
+  val phase = if (SheetStill.isGenerating) null else slidingPhase()
   val path = androidx.compose.runtime.remember { Path() }
   Canvas(modifier) {
     // The art is 30 by 22 units: three bars 20 by 3, slanted 16 degrees.
@@ -46,7 +42,7 @@ fun HyprStreaks(modifier: Modifier = Modifier, color: Color = Color.Unspecified)
     val left = (size.width - 30f * u) / 2f
     val top = (size.height - 22f * u) / 2f
     for (i in 0 until 3) {
-      val slide = sin(2 * PI * (phase - i * 0.18)).toFloat() * 3f
+      val slide = if (phase == null) 0f else sin(2 * PI * (phase.value - i * 0.18)).toFloat() * 3f
       val y = 1f + i * 8f
       val lean = 0.2867f // tan(16 degrees)
       val x = 7f + slide
@@ -60,6 +56,16 @@ fun HyprStreaks(modifier: Modifier = Modifier, color: Color = Color.Unspecified)
     }
   }
 }
+
+@Composable
+private fun slidingPhase(): State<Float> =
+  rememberInfiniteTransition(label = "streaks")
+    .animateFloat(
+      initialValue = 0f,
+      targetValue = 1f,
+      animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Restart),
+      label = "streaksPhase",
+    )
 
 @Composable
 fun CircularProgressIndicator(

@@ -15,6 +15,7 @@
  */
 package com.google.ai.edge.gallery.customtasks.mobileactions
 
+import com.google.ai.edge.gallery.ui.hypr.StillWhile
 import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.Manifest
@@ -297,6 +298,7 @@ fun MainUi(
   val initialModelConfigValues = remember { model.configValues }
   val holdToDictateUiState by holdToDictateViewModel.uiState.collectAsState()
   val uiState by viewModel.uiState.collectAsState()
+  StillWhile(uiState.processing)
   var curAmplitude by remember { mutableIntStateOf(0) }
   var clearInputTextTrigger by remember { mutableLongStateOf(0L) }
   var selectedTabIndex by remember { mutableIntStateOf(0) }

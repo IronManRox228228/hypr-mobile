@@ -16,6 +16,9 @@
 
 package com.google.ai.edge.gallery.ui.common.chat
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import com.google.ai.edge.gallery.ui.hypr.SheetStill
 import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import com.google.ai.edge.gallery.ui.theme.HyprShape
@@ -156,8 +159,12 @@ fun MessageBodyCollapsableProgressPanel(message: ChatMessageCollapsableProgressP
           AnimatedContent(
             targetState = displayTitle,
             transitionSpec = {
-              slideInVertically { it } + fadeIn() togetherWith
-                slideOutVertically { -it } + fadeOut()
+              if (SheetStill.isGenerating) {
+                (EnterTransition.None togetherWith ExitTransition.None) using null
+              } else {
+                slideInVertically { it } + fadeIn() togetherWith
+                  slideOutVertically { -it } + fadeOut()
+              }
             },
           ) { curTitle ->
             Text(text = curTitle, style = MaterialTheme.typography.labelLarge)

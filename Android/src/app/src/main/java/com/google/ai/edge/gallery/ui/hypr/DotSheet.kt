@@ -66,7 +66,10 @@ private val LocalAppSheet = staticCompositionLocalOf<SheetHost?> { null }
 /** True inside a screen that already draws the sheet. */
 private val LocalSheetDrawn = compositionLocalOf { false }
 
-/** Whether a model is generating. Presses add no ripples then, and the sheet comes to a stop. */
+/**
+ * Whether a model is generating. Nothing on screen animates then: presses add no ripples, the sheet
+ * comes to a stop, loaders stand still and whatever appears or scrolls by itself does so at once.
+ */
 object SheetStill {
   private var generating by mutableIntStateOf(0)
 

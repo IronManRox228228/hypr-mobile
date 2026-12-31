@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.ai.edge.gallery.common.hasHiltComponentManager
 import com.google.ai.edge.gallery.ui.common.OnAppBackgroundedEffect
+import com.google.ai.edge.gallery.ui.hypr.SheetStill
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.collectLatest
@@ -114,7 +115,8 @@ fun rememberChatTtsScrollState(
         val deltaPx = (request.centerYInRoot - viewportCenterInRootY).roundToInt()
         if (abs(deltaPx) > 1) {
           val targetScrollPx = (listState.value + deltaPx).coerceIn(0, listState.maxValue)
-          listState.animateScrollTo(targetScrollPx)
+          if (SheetStill.isGenerating) listState.scrollTo(targetScrollPx)
+          else listState.animateScrollTo(targetScrollPx)
         }
       }
     }

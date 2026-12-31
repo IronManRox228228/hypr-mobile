@@ -17,6 +17,8 @@
 package com.google.ai.edge.gallery.ui.common.chat
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -36,21 +38,20 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.HomeRepairService
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import com.google.ai.edge.gallery.ui.hypr.SheetStill
 import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.google.ai.edge.gallery.ui.common.RotationalLoader
 
-/** Composable function to display a loading indicator. */
 @Composable
-fun MessageBodyLoading(message: ChatMessageLoading? = null) {
-  val infiniteTransition = rememberInfiniteTransition(label = "icon-flash")
-  val iconAlpha by
-    infiniteTransition.animateFloat(
+private fun breathingAlpha(): State<Float> =
+  rememberInfiniteTransition(label = "icon-flash")
+    .animateFloat(
       initialValue = 0.3f,
       targetValue = 1f,
       animationSpec =
@@ -63,6 +64,11 @@ fun MessageBodyLoading(message: ChatMessageLoading? = null) {
       label = "icon-alpha",
     )
 
+/** Composable function to display a loading indicator. */
+@Composable
+fun MessageBodyLoading(message: ChatMessageLoading? = null) {
+  val iconAlpha = if (SheetStill.isGenerating) null else breathingAlpha()
+
   Row(
     horizontalArrangement = Arrangement.SpaceBetween,
     verticalAlignment = Alignment.CenterVertically,
@@ -73,7 +79,10 @@ fun MessageBodyLoading(message: ChatMessageLoading? = null) {
     if (message?.extraProgressLabel?.isNotEmpty() == true) {
       AnimatedContent(
         message.extraProgressLabel,
-        transitionSpec = { fadeIn() togetherWith fadeOut() },
+        transitionSpec = {
+          if (SheetStill.isGenerating) (EnterTransition.None togetherWith ExitTransition.None) using null
+          else fadeIn() togetherWith fadeOut()
+        },
       ) { label ->
         Row(
           verticalAlignment = Alignment.CenterVertically,
@@ -82,7 +91,7 @@ fun MessageBodyLoading(message: ChatMessageLoading? = null) {
           Icon(
             Icons.Rounded.HomeRepairService,
             contentDescription = null,
-            modifier = Modifier.graphicsLayer { alpha = iconAlpha }.size(16.dp),
+            modifier = Modifier.graphicsLayer { alpha = iconAlpha?.value ?: 1f }.size(16.dp),
             tint = MaterialTheme.colorScheme.primary,
           )
           Text(

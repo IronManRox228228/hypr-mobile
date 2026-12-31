@@ -17,6 +17,7 @@
 package com.google.ai.edge.gallery.ui.common.chat
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.ArrowDropUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import com.google.ai.edge.gallery.ui.hypr.SheetStill
 import com.google.ai.edge.gallery.ui.hypr.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -78,7 +80,8 @@ fun MessageBodyThinking(
 
     AnimatedVisibility(
       visible = isExpanded,
-      enter = expandVertically(),
+      // It opens by itself while the model thinks.
+      enter = if (SheetStill.isGenerating) EnterTransition.None else expandVertically(),
       exit = shrinkVertically(),
     ) {
       val lineColor = MaterialTheme.colorScheme.outlineVariant

@@ -17,6 +17,7 @@
 package com.google.ai.edge.gallery.ui.common.chat
 
 import com.google.ai.edge.gallery.ui.common.ModelLoadingLine
+import com.google.ai.edge.gallery.ui.hypr.SheetStill
 import com.google.ai.edge.gallery.ui.hypr.sheetPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.content.ClipData
@@ -418,16 +419,17 @@ fun ChatPanel(
   }
 
   // Scroll to the bottom when the last user message index changes (i.e. when a new user prompt is
-  // sent).
+  // sent). A prompt just sent is jumped to, as its reply is starting.
   //
   // Due to the calculation of `dynamicBottomPadding`, the new user message will be positioned at
   // the top edge of the view when list scrolled all the way to the bottom.
   LaunchedEffect(lastUserMessageIndex) {
     if (lastUserMessageIndex != -1) {
+      val justSent = isJustSent(currentMessages)
       val unused = awaitFrame()
       scrollToBottom(
         listState = listState,
-        animate = true,
+        animate = !justSent && !SheetStill.isGenerating,
         animationDurationMs = SCROLL_ANIMATION_DURATION_MS * 2,
       )
     }
@@ -1065,6 +1067,10 @@ private fun DictationBottomFade(visible: Boolean, modifier: Modifier = Modifier)
     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface))
   }
 }
+
+/** Whether [messages] end with a prompt that has no reply yet, so not with an old chat's last one. */
+internal fun isJustSent(messages: List<ChatMessage>): Boolean =
+  messages.lastOrNull().let { it is ChatMessageLoading || it?.side == ChatSide.USER }
 
 private suspend fun scrollToBottom(
   listState: ScrollState,

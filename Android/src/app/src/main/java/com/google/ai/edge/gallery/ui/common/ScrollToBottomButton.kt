@@ -17,6 +17,8 @@
 package com.google.ai.edge.gallery.ui.common
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -32,6 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.google.ai.edge.gallery.R
+import com.google.ai.edge.gallery.ui.hypr.SheetStill
 
 /**
  * A button that is animated to show or hide based on the [isAtBottom] state. When visible, clicking
@@ -41,8 +44,10 @@ import com.google.ai.edge.gallery.R
 fun ScrollToBottomButton(isAtBottom: Boolean, onClick: () -> Unit) {
   AnimatedVisibility(
     visible = !isAtBottom,
+    // While a reply grows, the button comes and goes by itself.
     enter =
-      fadeIn(animationSpec = tween(durationMillis = 300)) +
+      if (SheetStill.isGenerating) EnterTransition.None
+      else fadeIn(animationSpec = tween(durationMillis = 300)) +
         scaleIn(
           animationSpec =
             spring(
@@ -50,7 +55,9 @@ fun ScrollToBottomButton(isAtBottom: Boolean, onClick: () -> Unit) {
               stiffness = Spring.StiffnessMedium,
             )
         ),
-    exit = fadeOut(animationSpec = tween(durationMillis = 200)),
+    exit =
+      if (SheetStill.isGenerating) ExitTransition.None
+      else fadeOut(animationSpec = tween(durationMillis = 200)),
   ) {
     IconButton(
       onClick = onClick,

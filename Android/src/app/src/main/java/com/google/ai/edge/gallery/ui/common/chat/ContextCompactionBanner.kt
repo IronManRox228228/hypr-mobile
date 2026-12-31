@@ -16,6 +16,12 @@
 
 package com.google.ai.edge.gallery.ui.common.chat
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
+import com.google.ai.edge.gallery.ui.hypr.SheetStill
 import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -86,8 +92,9 @@ fun ContextCompactionBanner(
 
   AnimatedVisibility(
     visible = status != ContextCompactionStatus.IDLE,
-    enter = expandVertically() + fadeIn(),
-    exit = shrinkVertically() + fadeOut(),
+    enter =
+      if (SheetStill.isGenerating) EnterTransition.None else expandVertically() + fadeIn(),
+    exit = if (SheetStill.isGenerating) ExitTransition.None else shrinkVertically() + fadeOut(),
     modifier = modifier,
   ) {
     Card(
@@ -98,8 +105,17 @@ fun ContextCompactionBanner(
         ),
       modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
     ) {
-      AnimatedContent(targetState = status, label = "ContextCompactionBannerState") { currentStatus
-        ->
+      AnimatedContent(
+        targetState = status,
+        transitionSpec = {
+          if (SheetStill.isGenerating) (EnterTransition.None togetherWith ExitTransition.None) using null
+          else
+            (fadeIn(tween(220, delayMillis = 90)) +
+              scaleIn(tween(220, delayMillis = 90), initialScale = 0.92f)) togetherWith
+              fadeOut(tween(90))
+        },
+        label = "ContextCompactionBannerState",
+      ) { currentStatus ->
         when (currentStatus) {
           ContextCompactionStatus.TOKEN_LIMIT_REACHED -> {
             Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
