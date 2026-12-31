@@ -302,7 +302,8 @@ absl::StatusOr<OwnedEnvironment> CreateEnvironment(
   PopulateAutoRegisterAccelerators(
       backend, /*sampler_backend=*/Backend::UNSPECIFIED,
       engine_settings.GetVisionExecutorSettings(),
-      engine_settings.GetAudioExecutorSettings(), env_options);
+      engine_settings.GetAudioExecutorSettings(), /*npu_prefill=*/false,
+      env_options);
 
   if (auto severity = GetMinLogSeverity()) {
     env_options.push_back(::litert::EnvironmentOptions::Option{

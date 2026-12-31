@@ -66,7 +66,7 @@ jobs:
         env:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
         run: |
-          bazelisk build --config=android_arm64 -c opt \
+          bazelisk build --config=android_arm64 -c opt --keep_going \
             --disk_cache="$HOME/.cache/hypr-bazel/disk" \
             --experimental_disk_cache_gc_max_size=4G \
             --repository_cache="$HOME/.cache/hypr-bazel/repos" \
@@ -154,7 +154,7 @@ jobs:
           TESTS: ${{ inputs.tests || env.DEFAULT_TESTS }}
         run: |
           read -r -a targets <<< "$TESTS"
-          bazelisk test --config=linux_x86_64 \
+          bazelisk test --config=linux_x86_64 --keep_going \
             --disk_cache="$HOME/.cache/hypr-bazel/disk" \
             --experimental_disk_cache_gc_max_size=3G \
             --repository_cache="$HOME/.cache/hypr-bazel/repos" \
