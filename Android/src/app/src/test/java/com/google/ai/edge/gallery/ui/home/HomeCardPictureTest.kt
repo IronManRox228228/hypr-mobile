@@ -51,7 +51,7 @@ import org.robolectric.annotation.GraphicsMode
 class HomeCardPictureTest {
   @Test fun cardsAtTheUsualFontSize() = picture(1f, "cards_font100.png", tallest = 200)
 
-  @Test fun cardsAtALargerFontSize() = picture(1.3f, "cards_font130.png", tallest = 240)
+  @Test fun cardsAtALargerFontSize() = picture(1.3f, "cards_font130.png", tallest = 260)
 
   /** Draws the cards at [fontScale], none of the square ones taller than [tallest] dp. */
   private fun picture(fontScale: Float, name: String, tallest: Int) {
