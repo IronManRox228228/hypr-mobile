@@ -228,6 +228,8 @@ constructor(@IoDispatcher private val ioDispatcher: CoroutineDispatcher) {
   ): HttpURLConnection {
     val url = URL(urlString)
     val connection = url.openConnection() as HttpURLConnection
+    connection.connectTimeout = 5_000
+    connection.readTimeout = 10_000
     connection.requestMethod = "GET"
     connection.setRequestProperty("User-Agent", USER_AGENT)
     if (!accessToken.isNullOrEmpty()) {

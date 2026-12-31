@@ -16,6 +16,8 @@
 
 package com.google.ai.edge.gallery.customtasks.agentchat
 
+import kotlinx.coroutines.withTimeoutOrNull
+import java.io.IOException
 import android.os.Bundle
 import android.util.Log
 import androidx.annotation.VisibleForTesting
@@ -50,6 +52,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+private const val RESTORE_TIMEOUT_MS = 10_000L
 private const val TAG = "AGMcpManagerVM"
 
 /** Builds the JSON schema stored for an MCP tool. It always has `properties` and `required`. */
@@ -99,8 +102,11 @@ constructor(
             // reconnect.
             val savedToolsMap = serverProto.toolsList.associate { it.name to it.enabled }
             val savedAlwaysAllowMap = serverProto.toolsList.associate { it.name to it.alwaysAllow }
+            // Opening an agent chat waits for this, so a server that goes quiet is given up on.
             val (client, mcpTools) =
-              initializeClientAndLoadTools(serverProto.url, savedToolsMap, savedAlwaysAllowMap)
+              withTimeoutOrNull(RESTORE_TIMEOUT_MS) {
+                initializeClientAndLoadTools(serverProto.url, savedToolsMap, savedAlwaysAllowMap)
+              } ?: throw IOException("Timed out connecting")
             val serverVersion = client.serverVersion
             val updatedServerProto =
               serverProto

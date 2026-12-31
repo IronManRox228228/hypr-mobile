@@ -570,6 +570,8 @@ private suspend fun fetchHttpFileSize(urlStr: String): Long {
   val url = runCatching { URL(urlStr) }.getOrNull() ?: return 0L
   val connection =
     runCatching { url.openConnection() as HttpURLConnection }.getOrNull() ?: return 0L
+  connection.connectTimeout = 5_000
+  connection.readTimeout = 10_000
   connection.requestMethod = "GET"
 
   // Request only the first 1 byte (bytes=0-0) to inspect file headers without downloading the

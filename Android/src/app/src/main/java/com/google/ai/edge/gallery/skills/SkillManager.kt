@@ -266,6 +266,8 @@ internal constructor(
       val mdContent =
         try {
           val connection = URL(skillMdUrl).openConnection()
+          connection.connectTimeout = 5_000
+          connection.readTimeout = 10_000
           InputStreamReader(connection.getInputStream()).use { reader -> reader.readText() }
         } catch (e: Exception) {
           Log.e(TAG, "Error fetching SKILL.md from $skillMdUrl", e)

@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.modelmanager
 
+import com.google.ai.edge.gallery.data.ModelListSource
 import android.content.Context
 import android.media.AudioTrack
 import android.util.Log
@@ -508,6 +509,8 @@ constructor(
   private val allowlistLoadMutex = Mutex()
   private val allowlistLoadJobLock = Any()
   private var loadModelAllowlistJob: Job? = null
+  /** The list the app is running with. A newer one that arrives takes effect at the next start. */
+  private var modelListInUse: ModelAllowlist? = null
 
   /** Local test allowlist; see [MODEL_ALLOWLIST_TEST_FILE_PATH]. Overridden in tests. */
   @VisibleForTesting internal var localTestAllowlistFile = File(MODEL_ALLOWLIST_TEST_FILE_PATH)
@@ -2516,23 +2519,8 @@ constructor(
               }
 
               if (modelAllowlist == null) {
-                // Load from github.
-                var version = BuildConfig.VERSION_NAME.replace(".", "_")
-                val url = getAllowlistUrl(version)
-                Log.d(TAG, "Loading model allowlist from internet. Url: $url")
-                val data = allowlistFetcher(url)
-                modelAllowlist = data?.jsonObj
-
-                if (modelAllowlist == null) {
-                  Log.w(
-                    TAG,
-                    "Failed to load model allowlist from internet. Trying to load it from disk",
-                  )
-                  modelAllowlist = readModelAllowlistFromDisk()
-                } else {
-                  Log.d(TAG, "Done: loading model allowlist from internet")
-                  saveModelAllowlistToDisk(modelAllowlistContent = data?.textContent ?: "{}")
-                }
+                modelAllowlist = modelListInUse ?: modelListSource().load()
+                modelListInUse = modelAllowlist
               }
 
               if (modelAllowlist == null) {
@@ -2716,6 +2704,7 @@ constructor(
               throw e
             } catch (e: Exception) {
               Log.e(TAG, "Failed to load model allowlist", e)
+              _uiState.update { it.copy(loadingModelAllowlistError = "Failed to load model list") }
             }
           }
         }
@@ -2752,15 +2741,24 @@ constructor(
     lifecycleProvider.isAppInForeground = foreground
   }
 
-  private fun saveModelAllowlistToDisk(modelAllowlistContent: String) {
-    try {
-      Log.d(TAG, "Saving model allowlist to disk...")
-      val file = File(modelsDir, MODEL_ALLOWLIST_FILENAME)
-      file.writeText(modelAllowlistContent)
-      Log.d(TAG, "Done: saving model allowlist to disk.")
-    } catch (e: Exception) {
-      Log.e(TAG, "failed to write model allowlist to disk", e)
-    }
+  private fun modelListSource(): ModelListSource {
+    val url = getAllowlistUrl(BuildConfig.VERSION_NAME.replace(".", "_"))
+    return ModelListSource(
+      saved = File(modelsDir, MODEL_ALLOWLIST_FILENAME),
+      fetch = {
+        Log.d(TAG, "Loading model allowlist from internet. Url: $url")
+        allowlistFetcher(url)?.textContent
+      },
+      bundled = {
+        try {
+          context.assets.open(MODEL_ALLOWLIST_FILENAME).bufferedReader().use { it.readText() }
+        } catch (e: IOException) {
+          Log.e(TAG, "Failed to read the bundled model allowlist", e)
+          null
+        }
+      },
+      inBackground = { work -> viewModelScope.launch(allowlistLoadingDispatcher) { work() } },
+    )
   }
 
   private fun readModelAllowlistFromDisk(

@@ -158,9 +158,16 @@ fun processLlmResponse(response: String): String {
   return response.replace("\\n", "\n")
 }
 
-inline fun <reified T> getJsonResponse(url: String): JsonObjAndTextContent<T>? {
+inline fun <reified T> getJsonResponse(
+  url: String,
+  connectTimeoutMs: Int = 5_000,
+  readTimeoutMs: Int = 10_000,
+): JsonObjAndTextContent<T>? {
   try {
     val connection = URL(url).openConnection() as HttpURLConnection
+    // Without these a connection that goes nowhere is waited on for minutes.
+    connection.connectTimeout = connectTimeoutMs
+    connection.readTimeout = readTimeoutMs
     connection.requestMethod = "GET"
     connection.connect()
 
