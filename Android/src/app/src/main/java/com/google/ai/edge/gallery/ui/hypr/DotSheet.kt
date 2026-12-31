@@ -109,6 +109,7 @@ class SheetHost(private val mayMove: () -> Boolean) {
   val sim = SheetSim()
   private val swell = Swell()
   private val clock = SwellClock()
+  private val colours = ColourField()
 
   var wake by mutableIntStateOf(0)
     private set
@@ -134,10 +135,22 @@ class SheetHost(private val mayMove: () -> Boolean) {
   private var easing = false
   private val points = Array(SIZE_STEPS) { FloatArray(0) }
   private val counts = IntArray(SIZE_STEPS)
+  // For the coloured screen, whose dots are drawn by size and colour: each dot's place and group,
+  // and then all places sorted by group.
+  private var places = FloatArray(0)
+  private var groups = IntArray(0)
+  private var sorted = FloatArray(0)
+  private val ends = IntArray(SIZE_STEPS * DotPalette.colours.size)
+  private val colourPaint by lazy {
+    Paint().apply {
+      strokeCap = Paint.Cap.SQUARE
+      isAntiAlias = true
+    }
+  }
   private val paints by lazy {
     Array(SIZE_STEPS) {
       Paint().apply {
-        color = SheetTuning.DOT_COLOR
+        color = DotPalette.dot(coloured = false, 0)
         strokeCap = Paint.Cap.SQUARE
         isAntiAlias = true
       }
@@ -161,6 +174,10 @@ class SheetHost(private val mayMove: () -> Boolean) {
     sim.resize(columns, rows)
     swell.resize(columns, rows, SPACING.value)
     swell.moveTo(clock.nanos)
+    colours.resize(columns, rows, SPACING.value)
+    places = FloatArray(columns * rows * 2)
+    groups = IntArray(columns * rows)
+    sorted = FloatArray(columns * rows * 2)
     targetX = FloatArray(columns * rows)
     targetY = FloatArray(columns * rows)
     pushX = FloatArray(columns * rows)
@@ -352,8 +369,11 @@ class SheetHost(private val mayMove: () -> Boolean) {
     easing = far > 0.1f
   }
 
-  /** Draws the part of the sheet behind a screen whose top left corner is at [origin]. */
-  fun draw(scope: DrawScope, origin: Offset) =
+  /**
+   * Draws the part of the sheet behind a screen whose top left corner is at [origin], its dots in
+   * colour if [coloured] and grey if not.
+   */
+  fun draw(scope: DrawScope, origin: Offset, coloured: Boolean) =
     with(scope) {
       frame // Subscribes this draw to new frames.
       val columns = sim.columns
@@ -365,6 +385,11 @@ class SheetHost(private val mayMove: () -> Boolean) {
         pushToTarget()
       }
       counts.fill(0)
+      var dots = 0
+      if (coloured) {
+        ends.fill(0)
+        colours.moveTo(clock.nanos)
+      }
       val bend = 5f * density
       val move = SheetTuning.MOVE_DP * density
       for (j in 1 until rows - 1) for (i in 1 until columns - 1) {
@@ -383,18 +408,30 @@ class SheetHost(private val mayMove: () -> Boolean) {
         y += (sim.heightAt(k - columns, alpha) - sim.heightAt(k + columns, alpha)) * bend
         val s =
           ((size - SheetTuning.MIN_SIZE_DP) / SIZE_STEP_DP + 0.5f).toInt().coerceIn(0, SIZE_STEPS - 1)
-        val at = counts[s]
-        points[s][at] = x - origin.x
-        points[s][at + 1] = y - origin.y
-        counts[s] = at + 2
+        if (coloured) {
+          val group = s * DotPalette.colours.size + colours.at(i, j)
+          places[dots * 2] = x - origin.x
+          places[dots * 2 + 1] = y - origin.y
+          groups[dots++] = group
+          ends[group] += 2
+        } else {
+          val at = counts[s]
+          points[s][at] = x - origin.x
+          points[s][at + 1] = y - origin.y
+          counts[s] = at + 2
+        }
       }
       drawIntoCanvas { canvas ->
         val native = canvas.nativeCanvas
         native.save()
         native.clipRect(0f, 0f, size.width, size.height)
-        for (s in 0 until SIZE_STEPS) {
-          paints[s].strokeWidth = (SheetTuning.MIN_SIZE_DP + s * SIZE_STEP_DP) * density
-          native.drawPoints(points[s], 0, counts[s], paints[s])
+        if (coloured) {
+          drawColoured(native, dots)
+        } else {
+          for (s in 0 until SIZE_STEPS) {
+            paints[s].strokeWidth = (SheetTuning.MIN_SIZE_DP + s * SIZE_STEP_DP) * density
+            native.drawPoints(points[s], 0, counts[s], paints[s])
+          }
         }
         native.restore()
       }
@@ -402,6 +439,35 @@ class SheetHost(private val mayMove: () -> Boolean) {
       // adb shell setprop log.tag.HyprSheet DEBUG
       if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "draw ${++draws}")
     }
+
+  /** Sorts the first [dots] places by group, and draws each group that has any in one call. */
+  private fun drawColoured(canvas: android.graphics.Canvas, dots: Int) {
+    // From the size of each group to where it starts, and after the copy to where it ends.
+    var start = 0
+    for (group in ends.indices) {
+      val size = ends[group]
+      ends[group] = start
+      start += size
+    }
+    for (dot in 0 until dots) {
+      val at = ends[groups[dot]]
+      sorted[at] = places[dot * 2]
+      sorted[at + 1] = places[dot * 2 + 1]
+      ends[groups[dot]] = at + 2
+    }
+    val palette = DotPalette.colours.size
+    var from = 0
+    for (group in ends.indices) {
+      val count = ends[group] - from
+      if (count > 0) {
+        colourPaint.color = DotPalette.dot(coloured = true, group % palette)
+        colourPaint.strokeWidth =
+          (SheetTuning.MIN_SIZE_DP + group / palette * SIZE_STEP_DP) * density
+        canvas.drawPoints(sorted, from, count, colourPaint)
+      }
+      from = ends[group]
+    }
+  }
 }
 
 /** False with battery saver on, or with animations turned off in the system settings. */
@@ -475,9 +541,13 @@ fun HyprSheetRoot(modifier: Modifier = Modifier, content: @Composable () -> Unit
   }
 }
 
-/** A black screen with the dot sheet behind [content]. */
+/** A black screen with the dot sheet behind [content], its dots in colour if [accents]. */
 @Composable
-fun HyprSheetHost(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun HyprSheetHost(
+  modifier: Modifier = Modifier,
+  accents: Boolean = false,
+  content: @Composable () -> Unit,
+) {
   val host = LocalAppSheet.current
   if (LocalSheetDrawn.current) {
     // A screen in a window of its own, such as a dialog, is a panel and needs its own black.
@@ -503,7 +573,7 @@ fun HyprSheetHost(modifier: Modifier = Modifier, content: @Composable () -> Unit
     if (host == null) {
       content()
     } else {
-      Spacer(Modifier.matchParentSize().graphicsLayer().drawBehind { host.draw(this, origin) })
+      Spacer(Modifier.matchParentSize().graphicsLayer().drawBehind { host.draw(this, origin, accents) })
       CompositionLocalProvider(
         LocalSheet provides host,
         LocalSheetDrawn provides true,

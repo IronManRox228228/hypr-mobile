@@ -64,6 +64,8 @@ fun Scaffold(
   snackbarHost: @Composable () -> Unit = {},
   floatingActionButton: @Composable () -> Unit = {},
   dots: Boolean = true,
+  /** Colours the dots. For the home screen. */
+  accents: Boolean = false,
   content: @Composable (PaddingValues) -> Unit,
 ) {
   val screen: @Composable (Modifier, Color) -> Unit = { screenModifier, fill ->
@@ -79,7 +81,7 @@ fun Scaffold(
     )
   }
   if (dots) {
-    HyprSheetHost(modifier) { screen(Modifier, Color.Transparent) }
+    HyprSheetHost(modifier, accents) { screen(Modifier, Color.Transparent) }
   } else {
     screen(modifier, MaterialTheme.colorScheme.background)
   }

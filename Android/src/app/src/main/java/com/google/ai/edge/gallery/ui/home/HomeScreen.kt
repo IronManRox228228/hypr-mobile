@@ -329,6 +329,7 @@ fun HomeScreen(
         val dock = remember { LogoDockState() }
         Box(Modifier.onPlaced { dock.screen = it }) {
           Scaffold(
+            accents = true,
             topBar = {
               // Top bar animation:
               //

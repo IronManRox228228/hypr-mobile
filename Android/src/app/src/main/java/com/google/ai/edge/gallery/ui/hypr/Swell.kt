@@ -220,7 +220,7 @@ class Swell {
    * Gradient noise at ([x], [y], [z]) past the cell ([cellX], [cellY], [cellZ]). [x] and [y] may
    * reach beyond the cell; [z] lies within it.
    */
-  private fun noise(x: Float, y: Float, z: Float, cellX: Int, cellY: Int, cellZ: Int): Float {
+  internal fun noise(x: Float, y: Float, z: Float, cellX: Int, cellY: Int, cellZ: Int): Float {
     var wholeX = x.toInt()
     if (x < wholeX) wholeX--
     var wholeY = y.toInt()
