@@ -61,8 +61,10 @@ int8_t Entry(int salt, int layer, bool is_key, int position, int channel) {
 }
 
 litert::Environment& Env() {
-  static auto* env =
-      new litert::Environment(std::move(*litert::Environment::Create({})));
+  static litert::Environment* env = [] {
+    auto created = litert::Environment::Create({});
+    return new litert::Environment(std::move(*created));
+  }();
   return *env;
 }
 
@@ -87,7 +89,8 @@ std::vector<T> Read(TensorBuffer& buffer) {
   auto lock =
       TensorBufferScopedLock::Create(buffer, TensorBuffer::LockMode::kRead);
   const T* data = static_cast<const T*>(lock->second);
-  return std::vector<T>(data, data + *buffer.PackedSize() / sizeof(T));
+  auto bytes = buffer.PackedSize();
+  return std::vector<T>(data, data + *bytes / sizeof(T));
 }
 
 template <typename T>
