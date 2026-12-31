@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.data
 
+import com.google.ai.edge.gallery.runtime.npufiles.NpuDownload
 import android.os.Build
 import android.util.Log
 import com.google.ai.edge.gallery.common.isPixel10
@@ -224,7 +225,12 @@ data class AllowedModel(
       }
     }
     // Applied here so that it also holds for an allowlist downloaded at run time.
-    if (modelId == NPU_PREFILL_MODEL_ID && resolvedRuntime == RuntimeType.LITERT_LM) {
+    // Only for the chips there are NPU files for; elsewhere the model keeps its own list.
+    if (
+      modelId == NPU_PREFILL_MODEL_ID &&
+        resolvedRuntime == RuntimeType.LITERT_LM &&
+        NpuDownload.supports(soc)
+    ) {
       accelerators =
         listOf(Accelerator.CPU_NPU, Accelerator.CPU) +
           listOf(Accelerator.GPU).filterNot { isPixel10() }

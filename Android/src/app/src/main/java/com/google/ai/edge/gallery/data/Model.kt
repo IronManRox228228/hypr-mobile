@@ -252,7 +252,12 @@ data class Model(
     get() {
       val accelerator =
         Accelerator.fromLabel(getStringConfigValue(ConfigKeys.ACCELERATOR, "").trim())
-      return accelerator ?: backendSpec.defaultAccelerator
+      // A "CPU + NPU" setting saved earlier means nothing where the model does not offer it.
+      val usable =
+        accelerator.takeUnless {
+          it == Accelerator.CPU_NPU && it !in backendSpec.accelerators
+        }
+      return usable ?: backendSpec.defaultAccelerator
     }
 
   /**
