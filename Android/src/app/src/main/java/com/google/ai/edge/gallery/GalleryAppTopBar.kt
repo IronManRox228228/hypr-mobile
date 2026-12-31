@@ -56,6 +56,8 @@ fun GalleryTopAppBar(
   rightAction: AppBarAction? = null,
   scrollBehavior: TopAppBarScrollBehavior? = null,
   subtitle: String = "",
+  showTitle: Boolean = true,
+  leftActionModifier: Modifier = Modifier,
 ) {
   val titleColor = MaterialTheme.colorScheme.onSurface
   CenterAlignedTopAppBar(
@@ -65,7 +67,9 @@ fun GalleryTopAppBar(
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-          if (title == stringResource(R.string.app_name)) {
+          if (!showTitle) {
+            // The home screen draws the wordmark itself, above the bar.
+          } else if (title == stringResource(R.string.app_name)) {
             HyprWordmark(height = 18.dp)
           } else {
             BasicText(
@@ -101,7 +105,7 @@ fun GalleryTopAppBar(
           }
         }
         AppBarActionType.MENU -> {
-          IconButton(onClick = leftAction.actionFn) {
+          IconButton(onClick = leftAction.actionFn, modifier = leftActionModifier) {
             Icon(
               imageVector = Icons.Rounded.Menu,
               contentDescription = stringResource(R.string.cd_menu),

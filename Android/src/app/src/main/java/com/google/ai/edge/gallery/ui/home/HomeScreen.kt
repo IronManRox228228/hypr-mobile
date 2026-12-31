@@ -19,6 +19,19 @@ package com.google.ai.edge.gallery.ui.home
 // import androidx.compose.ui.tooling.preview.Preview
 // import com.google.ai.edge.gallery.ui.theme.GalleryTheme
 // import com.google.ai.edge.gallery.ui.preview.PreviewModelManagerViewModel
+import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.AbsoluteAlignment
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.ScrollState
 import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.SolidColor
@@ -249,6 +262,7 @@ fun HomeScreen(
     // Main UI when allowlist is done loading.
     if (!loadingModelAllowlistDelayed && !uiState.loadingModelAllowlist) {
       val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+      val scrollState = rememberScrollState()
 
       val requestPermissionLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -314,116 +328,131 @@ fun HomeScreen(
         },
         gesturesEnabled = drawerState.isOpen,
       ) {
-        Scaffold(
-          topBar = {
-            // Top bar animation:
-            //
-            // Fade in and move down at the same time.
-            val progress =
-              if (!enableAnimation) 1f
-              else
-                rememberDelayedAnimationProgress(
-                  initialDelay = ANIMATION_INIT_DELAY - 50,
-                  animationDurationMs = TOP_APP_BAR_ANIMATION_DURATION,
-                  animationLabel = "top bar",
+        val dock = remember { LogoDockState() }
+        Box(Modifier.onPlaced { dock.screen = it }) {
+          Scaffold(
+            topBar = {
+              // Top bar animation:
+              //
+              // Fade in and move down at the same time.
+              val progress =
+                if (!enableAnimation) 1f
+                else
+                  rememberDelayedAnimationProgress(
+                    initialDelay = ANIMATION_INIT_DELAY - 50,
+                    animationDurationMs = TOP_APP_BAR_ANIMATION_DURATION,
+                    animationLabel = "top bar",
+                  )
+              Box(
+                modifier =
+                  Modifier.onPlaced(dock::placeBar)
+                    .graphicsLayer {
+                      alpha = progress
+                      translationY = ((-16).dp * (1 - progress)).toPx()
+                    }
+                    .onPlaced { dock.bar = it }
+              ) {
+                GalleryTopAppBar(
+                  title = stringResource(HomeScreenDestination.titleRes),
+                  showTitle = false,
+                  leftActionModifier = Modifier.onGloballyPositioned(dock::placeButton),
+                  leftAction =
+                    AppBarAction(
+                      actionType = AppBarActionType.MENU,
+                      actionFn = {
+                        scope.launch { drawerState.apply { if (isClosed) open() else close() } }
+                      },
+                    ),
                 )
-            Box(
-              modifier =
-                Modifier.graphicsLayer {
-                  alpha = progress
-                  translationY = ((-16).dp * (1 - progress)).toPx()
-                }
-            ) {
-              GalleryTopAppBar(
-                title = stringResource(HomeScreenDestination.titleRes),
-                leftAction =
-                  AppBarAction(
-                    actionType = AppBarActionType.MENU,
-                    actionFn = {
-                      scope.launch { drawerState.apply { if (isClosed) open() else close() } }
-                    },
-                  ),
-              )
-            }
-          },
-        ) { innerPadding ->
-          // Outer box for coloring the background edge to edge.
-          Box(
-            contentAlignment = Alignment.TopCenter,
-            modifier = Modifier.fillMaxSize(),
-          ) {
-            // Inner box to hold content.
+              }
+            },
+          ) { innerPadding ->
+            // Outer box for coloring the background edge to edge.
             Box(
               contentAlignment = Alignment.TopCenter,
-              modifier =
-                Modifier.fillMaxSize()
-                  .padding(top = innerPadding.calculateTopPadding())
-                  .verticalScroll(rememberScrollState()),
+              modifier = Modifier.fillMaxSize(),
             ) {
-              Column(modifier = Modifier.fillMaxWidth()) {
-                var selectedCategoryIndex by remember { mutableIntStateOf(0) }
-                val featuredDecisionLabTask = tasks.find { it.id == BuiltInTaskId.DECISION_LAB }
+              // Inner box to hold content.
+              Box(
+                contentAlignment = Alignment.TopCenter,
+                modifier =
+                  Modifier.fillMaxSize()
+                    .padding(top = innerPadding.calculateTopPadding())
+                    .verticalScroll(scrollState),
+              ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                  var selectedCategoryIndex by remember { mutableIntStateOf(0) }
+                  val featuredDecisionLabTask = tasks.find { it.id == BuiltInTaskId.DECISION_LAB }
 
-                // App title and intro text.
-                Column(
-                  modifier =
-                    Modifier.padding(horizontal = 24.dp)
-                      .padding(top = 24.dp, bottom = 16.dp)
-                      .semantics(mergeDescendants = true) {},
-                  verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                  AppTitle(enableAnimation = enableAnimation)
-                  IntroText(enableAnimation = enableAnimation)
-                  when {
-                    featuredDecisionLabTask != null -> {
-                      val titleRes = R.string.explore_latest_demo_title
-                      val descriptionRes = R.string.explore_latest_demo_description
-                      FeaturedIntroText(
-                        titleRes = titleRes,
-                        descriptionRes = descriptionRes,
-                        iconRes = null,
-                        enableAnimation = enableAnimation,
-                      )
+                  // App title and intro text.
+                  Column(
+                    modifier =
+                      Modifier.padding(horizontal = 24.dp)
+                        .padding(top = 24.dp, bottom = 16.dp)
+                        .semantics(mergeDescendants = true) {},
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                  ) {
+                    // The wordmark's place on the page. DockingWordmark draws it.
+                    WordmarkSlot(dock, scrollState)
+                    IntroText(enableAnimation = enableAnimation)
+                    when {
+                      featuredDecisionLabTask != null -> {
+                        val titleRes = R.string.explore_latest_demo_title
+                        val descriptionRes = R.string.explore_latest_demo_description
+                        FeaturedIntroText(
+                          titleRes = titleRes,
+                          descriptionRes = descriptionRes,
+                          iconRes = null,
+                          enableAnimation = enableAnimation,
+                        )
+                      }
                     }
                   }
-                }
 
-                // Tab header for categories.
-                //
-                // synchronizes the `pagerState` and the `selectedCategoryIndex` to ensure that
-                //  both the tab header and the task list always show the correct category and page.
-                val pagerState = rememberPagerState(pageCount = { sortedCategories.size })
-                LaunchedEffect(pagerState.settledPage) {
-                  selectedCategoryIndex = pagerState.settledPage
-                }
-                if (sortedCategories.size > 1) {
-                  CategoryTabHeader(
+                  // Tab header for categories.
+                  //
+                  // synchronizes the `pagerState` and the `selectedCategoryIndex` to ensure that
+                  //  both the tab header and the task list always show the correct category and page.
+                  val pagerState = rememberPagerState(pageCount = { sortedCategories.size })
+                  LaunchedEffect(pagerState.settledPage) {
+                    selectedCategoryIndex = pagerState.settledPage
+                  }
+                  if (sortedCategories.size > 1) {
+                    CategoryTabHeader(
+                      sortedCategories = sortedCategories,
+                      selectedIndex = selectedCategoryIndex,
+                      enableAnimation = enableAnimation,
+                      onCategorySelected = { index ->
+                        selectedCategoryIndex = index
+                        scope.launch { pagerState.animateScrollToPage(page = index) }
+                      },
+                    )
+                  }
+
+                  // Task list in a horizontal pager. Each page shows the list of tasks for the
+                  // category.
+                  TaskList(
+                    pagerState = pagerState,
                     sortedCategories = sortedCategories,
-                    selectedIndex = selectedCategoryIndex,
+                    tasksByCategories = uiState.tasksByCategory,
+                    featuredDecisionLabTask = featuredDecisionLabTask,
                     enableAnimation = enableAnimation,
-                    onCategorySelected = { index ->
-                      selectedCategoryIndex = index
-                      scope.launch { pagerState.animateScrollToPage(page = index) }
-                    },
+                    navigateToTaskScreen = navigateToTaskScreen,
                   )
+
+                  Spacer(modifier = Modifier.height(innerPadding.calculateBottomPadding() + 10.dp))
                 }
-
-                // Task list in a horizontal pager. Each page shows the list of tasks for the
-                // category.
-                TaskList(
-                  pagerState = pagerState,
-                  sortedCategories = sortedCategories,
-                  tasksByCategories = uiState.tasksByCategory,
-                  featuredDecisionLabTask = featuredDecisionLabTask,
-                  enableAnimation = enableAnimation,
-                  navigateToTaskScreen = navigateToTaskScreen,
-                )
-
-                Spacer(modifier = Modifier.height(innerPadding.calculateBottomPadding() + 10.dp))
               }
-            }
 
+            }
           }
+          DockingWordmark(
+            dock,
+            scrollState,
+            enableAnimation,
+            // Placed from the left in either layout direction, as the translation is from there.
+            Modifier.align(AbsoluteAlignment.TopLeft),
+          )
         }
       }
     }
@@ -475,8 +504,55 @@ fun HomeScreen(
   }
 }
 
+private val WORDMARK_HEIGHT = 40.dp
+
+/** What the wordmark's way to the top bar is worked out from, all in the screen's coordinates. */
+private class LogoDockState {
+  var screen: LayoutCoordinates? = null
+  var bar: LayoutCoordinates? = null
+
+  var rest by mutableStateOf(Rect.Zero)
+  var barBounds by mutableStateOf(Rect.Zero)
+  var button by mutableStateOf(Rect.Zero)
+
+  // Measured outside the bar's entrance animation, so that the animation does not move the dock.
+  fun placeBar(coordinates: LayoutCoordinates) {
+    val screen = screen ?: return
+    barBounds = Rect(screen.localPositionOf(coordinates, Offset.Zero), coordinates.size.toSize())
+  }
+
+  fun placeButton(coordinates: LayoutCoordinates) {
+    val bar = bar?.takeIf { it.isAttached } ?: return
+    button = bar.localBoundingBoxOf(coordinates, clipBounds = false).translate(barBounds.topLeft)
+  }
+}
+
 @Composable
-private fun AppTitle(enableAnimation: Boolean) {
+private fun WordmarkSlot(dock: LogoDockState, scrollState: ScrollState) {
+  val painter = painterResource(R.drawable.logo)
+  Spacer(
+    Modifier.height(WORDMARK_HEIGHT)
+      .aspectRatio(painter.intrinsicSize.width / painter.intrinsicSize.height)
+      .onGloballyPositioned {
+        val screen = dock.screen ?: return@onGloballyPositioned
+        val at = screen.localPositionOf(it, Offset.Zero)
+        // Where it would be with the page at the top.
+        dock.rest = Rect(at + Offset(0f, scrollState.value.toFloat()), it.size.toSize())
+      }
+  )
+}
+
+/**
+ * The one wordmark of the home screen. The scroll position is read while placing the layer only, so
+ * scrolling moves it without recomposing anything.
+ */
+@Composable
+private fun DockingWordmark(
+  dock: LogoDockState,
+  scrollState: ScrollState,
+  enableAnimation: Boolean,
+  modifier: Modifier = Modifier,
+) {
   // fade in.
   val progress =
     if (!enableAnimation) {
@@ -489,8 +565,44 @@ private fun AppTitle(enableAnimation: Boolean) {
         animationLabel = "title animation",
       )
     }
+  val backing = MaterialTheme.colorScheme.background
 
-  HyprWordmark(height = 40.dp, modifier = Modifier.graphicsLayer { alpha = progress })
+  HyprWordmark(
+    height = WORDMARK_HEIGHT,
+    modifier =
+      modifier
+        .graphicsLayer {
+          val rest = dock.rest
+          val bar = dock.barBounds
+          val button = dock.button
+          if (rest.isEmpty || bar.isEmpty || button.isEmpty) {
+            alpha = 0f
+            return@graphicsLayer
+          }
+          // The room taken at the button's end of the bar is kept free at both ends.
+          val taken =
+            if (button.center.x < bar.center.x) button.right - bar.left else bar.right - button.left
+          val place =
+            logoPlacement(
+              scroll = scrollState.value.toFloat(),
+              rest = rest,
+              dockCenter = Offset(bar.center.x, button.center.y),
+              maxWidth = bar.width - 2 * (taken + 8.dp.toPx()),
+              maxHeight = 2 * (bar.bottom - button.center.y) - 2 * 16.dp.toPx(),
+            )
+          transformOrigin = TransformOrigin(0f, 0f)
+          translationX = place.left
+          translationY = place.top
+          scaleX = place.scale
+          scaleY = place.scale
+          alpha = progress
+        }
+        .drawBehind {
+          val pad = 3.dp.toPx()
+          drawRect(backing, Offset(-pad, -pad), Size(size.width + 2 * pad, size.height + 2 * pad))
+        }
+        .semantics { heading() },
+  )
 }
 
 @Composable
