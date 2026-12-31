@@ -52,6 +52,7 @@ import kotlin.math.exp
 import kotlin.math.hypot
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 
 /**
  * The dot sheet behind this part of the screen, or null on a panel (message box, card, dialog,
@@ -65,7 +66,7 @@ private val LocalAppSheet = staticCompositionLocalOf<SheetHost?> { null }
 /** True inside a screen that already draws the sheet. */
 private val LocalSheetDrawn = compositionLocalOf { false }
 
-/** Whether a model is generating. Presses add no ripples then, and the sheet is drawn less often. */
+/** Whether a model is generating. Presses add no ripples then, and the sheet comes to a stop. */
 object SheetStill {
   private var generating by mutableIntStateOf(0)
 
@@ -107,6 +108,7 @@ private const val STEP_NANOS = 1_000_000_000L / SheetSim.STEPS_PER_SECOND
 class SheetHost(private val mayMove: () -> Boolean) {
   val sim = SheetSim()
   private val swell = Swell()
+  private val clock = SwellClock()
 
   var wake by mutableIntStateOf(0)
     private set
@@ -123,6 +125,8 @@ class SheetHost(private val mayMove: () -> Boolean) {
   private val panelKeys = arrayOfNulls<Any>(MAX_PANELS)
   private val panels = FloatArray(MAX_PANELS * 4)
   private var panelsChanged = true
+  /** Counts the changes of the panels, to wake a stopped sheet. */
+  private var panelChanges by mutableIntStateOf(0)
   private var targetX = FloatArray(0)
   private var targetY = FloatArray(0)
   private var pushX = FloatArray(0)
@@ -156,13 +160,14 @@ class SheetHost(private val mayMove: () -> Boolean) {
     if (columns == sim.columns && rows == sim.rows) return
     sim.resize(columns, rows)
     swell.resize(columns, rows, SPACING.value)
-    swell.moveTo(last)
+    swell.moveTo(clock.nanos)
     targetX = FloatArray(columns * rows)
     targetY = FloatArray(columns * rows)
     pushX = FloatArray(columns * rows)
     pushY = FloatArray(columns * rows)
     for (s in 0 until SIZE_STEPS) points[s] = FloatArray(columns * rows * 2)
     panelsChanged = true
+    panelChanges++
     frame++
   }
 
@@ -206,6 +211,13 @@ class SheetHost(private val mayMove: () -> Boolean) {
   fun tick(now: Long) {
     val passed = if (last == 0L) 0L else now - last
     last = now
+    val generating = !mayMove()
+    val before = clock.rate
+    clock.advance(passed, stopping = generating)
+    // A ripple settles as the swell stops.
+    if (generating) {
+      if (clock.stopped) sim.reset() else if (before > 0f) sim.damp(clock.rate / before)
+    }
     if (sim.moving) {
       // The first frame of a ripple runs one step. A long stall is not caught up with.
       owed += if (stepping) passed.coerceAtMost(STEP_NANOS * 3) else STEP_NANOS
@@ -220,10 +232,51 @@ class SheetHost(private val mayMove: () -> Boolean) {
       owed = 0L
       alpha = 1f
     }
-    swell.moveTo(now)
+    swell.moveTo(clock.nanos)
     updateTarget()
-    if (easing) ease(passed / 1e9f)
+    if (generating && clock.stopped) {
+      pushToTarget()
+      // The time until the next tick is not passed on to the swell.
+      last = 0L
+    } else if (easing) {
+      ease(passed / 1e9f)
+    }
     frame++
+  }
+
+  /** True while a reply is being generated and everything has come to a stop. */
+  val paused: Boolean
+    get() = !mayMove() && clock.stopped && !sim.moving
+
+  /** Counts the redraws asked for. */
+  internal val redraws: Int
+    get() = frame
+
+  /**
+   * Animates the sheet until cancelled, taking frames from [nextFrame]. While [paused] it asks for
+   * none, and only redraws when a panel has changed.
+   */
+  suspend fun animate(pacer: FramePacer, nextFrame: suspend ((Long) -> Unit) -> Unit) {
+    while (true) {
+      if (paused) {
+        snapshotFlow { panelChanges }.first { panelsChanged }
+        updateTarget()
+        pushToTarget()
+        frame++
+        delay(SheetTuning.STILL_REDRAW_MILLIS)
+      } else {
+        val fps = pacer.fps(sim.moving)
+        if (fps > 0) delay(pacer.sleepMillis(System.nanoTime()))
+        nextFrame { now -> if (pacer.due(now, fps)) tick(now) }
+      }
+    }
+  }
+
+  /** Moves the dots around the panels at once. */
+  private fun pushToTarget() {
+    targetX.copyInto(pushX)
+    targetY.copyInto(pushY)
+    easing = false
   }
 
   /** Dots make way for the panels that lie on the sheet. */
@@ -251,6 +304,7 @@ class SheetHost(private val mayMove: () -> Boolean) {
       panels[at + 3] = b
     }
     panelsChanged = true
+    panelChanges++
     // An animated sheet picks this up with its next frame.
     if (!animated) frame++
   }
@@ -308,9 +362,7 @@ class SheetHost(private val mayMove: () -> Boolean) {
       val moves = animated
       if (!moves) {
         updateTarget()
-        targetX.copyInto(pushX)
-        targetY.copyInto(pushY)
-        easing = false
+        pushToTarget()
       }
       counts.fill(0)
       val bend = 5f * density
@@ -410,11 +462,7 @@ fun HyprSheetRoot(modifier: Modifier = Modifier, content: @Composable () -> Unit
         }
         .collectLatest {
           if (!host.animated || host.screens == 0) return@collectLatest
-          while (true) {
-            val fps = pacer.fps(SheetStill.isGenerating, host.sim.moving)
-            if (fps > 0) delay(pacer.sleepMillis(System.nanoTime()))
-            withFrameNanos { now -> if (pacer.due(now, fps)) host.tick(now) }
-          }
+          host.animate(pacer) { frame -> withFrameNanos(frame) }
         }
     }
   }

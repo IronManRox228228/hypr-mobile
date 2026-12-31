@@ -49,7 +49,10 @@ object SheetTuning {
   const val DOT_COLOR = 0xFF3E3F45.toInt()
 
   const val BREATHING_FPS = 30
-  const val GENERATING_FPS = 20
+  /** How long the swell takes to stop when a reply starts, and to get back up to speed. */
+  const val RAMP_NANOS = 600_000_000L
+  /** While the swell is stopped, the least time between redraws that follow the panels. */
+  const val STILL_REDRAW_MILLIS = 100L
 
   /** How fast the dots follow a change in the screen's panels: about 300 ms to settle. */
   const val PUSH_EASE_SECONDS = 0.08f

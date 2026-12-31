@@ -39,10 +39,8 @@ class SheetMotionTest {
   @Test
   fun theFrameRateFollowsTheState() {
     val pacer = FramePacer()
-    assertEquals(30, pacer.fps(generating = false, rippling = false))
-    assertEquals(0, pacer.fps(generating = false, rippling = true))
-    assertEquals(20, pacer.fps(generating = true, rippling = false))
-    assertEquals(20, pacer.fps(generating = true, rippling = true))
+    assertEquals(30, pacer.fps(rippling = false))
+    assertEquals(0, pacer.fps(rippling = true))
   }
 
   @Test

@@ -82,6 +82,15 @@ class SheetSim {
     if (holding) free()
   }
 
+  /** Scales the whole sheet's motion by [part], to flatten it over a few frames. */
+  fun damp(part: Float) {
+    for (k in height.indices) {
+      height[k] *= part
+      speed[k] *= part
+      previous[k] *= part
+    }
+  }
+
   private fun free() {
     holding = false
     releasing = false

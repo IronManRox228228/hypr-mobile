@@ -5,12 +5,7 @@ class FramePacer {
   private var next = 0L
 
   /** Frames per second to draw at; 0 means every frame of the display. */
-  fun fps(generating: Boolean, rippling: Boolean): Int =
-    when {
-      generating -> SheetTuning.GENERATING_FPS
-      rippling -> 0
-      else -> SheetTuning.BREATHING_FPS
-    }
+  fun fps(rippling: Boolean): Int = if (rippling) 0 else SheetTuning.BREATHING_FPS
 
   /** True if the frame at [now] is one to draw. The schedule does not drift with the display. */
   fun due(now: Long, fps: Int): Boolean {
