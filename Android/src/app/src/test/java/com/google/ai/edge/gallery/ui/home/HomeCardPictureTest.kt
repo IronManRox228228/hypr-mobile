@@ -13,12 +13,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
 import com.google.ai.edge.gallery.R
+import com.google.ai.edge.gallery.data.BuiltInTaskId
 import com.google.ai.edge.gallery.data.Category
 import com.google.ai.edge.gallery.data.Task
 import com.google.ai.edge.gallery.ui.hypr.HyprSheetHost
@@ -76,6 +79,7 @@ class HomeCardPictureTest {
 
     val featured =
       task(R.string.task_name_decision_lab, R.string.task_short_desc_decision_lab, 0, true)
+        .copy(id = BuiltInTaskId.DECISION_LAB)
     val tasks =
       listOf(
         task(R.string.task_label_agent_skills, R.string.task_short_desc_agent_skills, 0),
@@ -90,8 +94,11 @@ class HomeCardPictureTest {
       GalleryTheme {
         HyprSheetRoot(Modifier.fillMaxSize()) {
           HyprSheetHost(Modifier.fillMaxSize()) {
+            // Scrolls as the home screen does, so that no card is given the screen's height.
             Column(
-              Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
+              Modifier.fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 16.dp),
               verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
               TaskCard(
@@ -128,7 +135,7 @@ class HomeCardPictureTest {
 
     assertEquals(612, view.width)
     val density = app.resources.displayMetrics.density
-    assertTrue("$heights", heights.isNotEmpty())
-    assertTrue("$heights", heights.all { it / density < tallest })
+    assertTrue("$heights", heights.size >= tasks.size)
+    assertTrue("$heights", heights.all { it / density > 150 && it / density < tallest })
   }
 }
