@@ -16,6 +16,8 @@
 
 package com.google.ai.edge.gallery.ui.llmchat
 
+import com.google.ai.edge.gallery.runtime.npufiles.NpuDownload
+import android.os.Build
 import android.content.Context
 import android.graphics.Bitmap
 import android.util.Log
@@ -452,6 +454,10 @@ object LlmChatModelHelper : LlmModelHelper {
     }
   }
 
+  /** True if [model] is loaded for "CPU + NPU" but found no NPU files then. */
+  fun lacksNpuFiles(model: Model): Boolean =
+    (model.instance as? LlmModelInstance)?.npuFiles is NpuPrefillFiles.Result.Missing
+
   /**
    * Which processor read the latest prompt of [model]'s conversation, as a line for the user, or
    * null when [model] does not use "CPU + NPU". Call it after a reply has finished.
@@ -460,7 +466,11 @@ object LlmChatModelHelper : LlmModelHelper {
     val instance = model.instance as? LlmModelInstance ?: return null
     return when (val files = instance.npuFiles) {
       null -> null
-      is NpuPrefillFiles.Result.Missing -> cpuPrefillLine(files.reason)
+      is NpuPrefillFiles.Result.Missing ->
+        cpuPrefillLine(
+          if (NpuDownload.supports(Build.SOC_MODEL)) "NPU files missing, get them in Settings"
+          else "no NPU file for this chip"
+        )
       is NpuPrefillFiles.Result.Ready ->
         synchronized(instance.conversationLock) {
             try {

@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.llmsingleturn
 
+import com.google.ai.edge.gallery.ui.common.ReloadWhenNpuFilesArrive
 import com.google.ai.edge.gallery.ui.hypr.StillWhile
 import androidx.hilt.navigation.compose.hiltViewModel
 
@@ -120,6 +121,12 @@ fun LlmSingleTurnScreen(
   }
 
   StillWhile(uiState.inProgress || uiState.preparing)
+  ReloadWhenNpuFilesArrive(
+    task = task,
+    model = selectedModel,
+    replying = uiState.inProgress || uiState.preparing,
+    modelManagerViewModel = modelManagerViewModel,
+  )
   Scaffold(
     modifier = modifier,
     topBar = {

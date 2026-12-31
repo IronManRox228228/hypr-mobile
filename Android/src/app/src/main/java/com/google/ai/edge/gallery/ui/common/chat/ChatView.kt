@@ -21,6 +21,7 @@ package com.google.ai.edge.gallery.ui.common.chat
 // import com.google.ai.edge.gallery.ui.preview.TASK_TEST1
 // import com.google.ai.edge.gallery.ui.theme.GalleryTheme
 
+import com.google.ai.edge.gallery.ui.common.ReloadWhenNpuFilesArrive
 import com.google.ai.edge.gallery.ui.hypr.StillWhile
 import android.graphics.Bitmap
 import android.os.Bundle
@@ -191,6 +192,13 @@ fun ChatView(
       }
     }
   }
+
+  ReloadWhenNpuFilesArrive(
+    task = task,
+    model = selectedModel,
+    replying = uiState.inProgress || uiState.preparing,
+    modelManagerViewModel = modelManagerViewModel,
+  )
 
   LaunchedEffect(sendMessageTrigger) {
     sendMessageTrigger?.let { trigger -> onSendMessage(trigger.model, trigger.messages) }
