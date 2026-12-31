@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.llmsingleturn
 
+import com.google.ai.edge.gallery.ui.common.chat.MessageBodyLoading
 import androidx.compose.foundation.background
 import android.content.ClipData
 import android.util.Log
@@ -65,9 +66,8 @@ import androidx.compose.ui.unit.dp
 import com.google.ai.edge.gallery.R
 import com.google.ai.edge.gallery.data.Model
 import com.google.ai.edge.gallery.data.Task
-import com.google.ai.edge.gallery.ui.common.BufferedFadingMarkdownText
+import com.google.ai.edge.gallery.ui.common.StreamingMarkdownText
 import com.google.ai.edge.gallery.ui.common.ScrollToBottomButton
-import com.google.ai.edge.gallery.ui.common.chat.MessageBodyLoading
 import com.google.ai.edge.gallery.ui.common.chat.PrefillText
 import com.google.ai.edge.gallery.ui.modelmanager.ModelManagerViewModel
 import kotlinx.coroutines.delay
@@ -175,9 +175,8 @@ fun ResponsePanel(
           if (selectedOptionIndex == 0) {
             Box(contentAlignment = Alignment.BottomEnd, modifier = Modifier.weight(1f)) {
               Column(modifier = Modifier.fillMaxSize().verticalScroll(responseScrollState)) {
-                BufferedFadingMarkdownText(
+                StreamingMarkdownText(
                   text = response,
-                  inProgress = uiState.inProgress,
                   modifier =
                     Modifier.background(MaterialTheme.colorScheme.surface)
                       .padding(

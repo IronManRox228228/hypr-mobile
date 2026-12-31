@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.ai.edge.gallery.skills.SlashSkillMatcher
-import com.google.ai.edge.gallery.ui.common.BufferedFadingMarkdownText
+import com.google.ai.edge.gallery.ui.common.StreamingMarkdownText
 import com.google.ai.edge.gallery.ui.common.MarkdownText
 import com.google.ai.edge.gallery.ui.common.markdownBodyTextStyle
 import com.google.ai.edge.gallery.ui.common.tts.MessageBodyTtsView
@@ -119,9 +119,8 @@ fun MessageBodyText(
       )
     } else {
       if (message.isMarkdown) {
-        BufferedFadingMarkdownText(
+        StreamingMarkdownText(
           text = message.content,
-          inProgress = inProgress,
           modifier =
             Modifier.padding(vertical = 12.dp)
               .padding(horizontal = horizontalPadding)
