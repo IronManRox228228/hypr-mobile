@@ -1,5 +1,8 @@
 package com.google.ai.edge.gallery.ui.hypr
 
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.CompositionLocalProvider
@@ -339,13 +342,25 @@ fun DropdownMenu(
 @Composable
 fun ModalDrawerSheet(content: @Composable ColumnScope.() -> Unit) {
   androidx.compose.material3.ModalDrawerSheet(
-    modifier = Modifier.border(outline(), HyprShapes.panel),
-    drawerShape = HyprShapes.panel,
+    modifier = Modifier.innerEdge(MaterialTheme.colorScheme.outline, atStart = false),
+    drawerShape = RectangleShape,
     drawerContainerColor = MaterialTheme.colorScheme.surface,
     drawerTonalElevation = 0.dp,
   ) {
     HyprPanel { content() }
   }
+}
+
+/**
+ * A panel that slides in from a screen edge is a plain rectangle flush with the screen, with one
+ * line on the side that faces the rest of the screen: its start side or its end side.
+ */
+fun Modifier.innerEdge(color: Color, atStart: Boolean): Modifier = drawWithContent {
+  drawContent()
+  val line = 1.dp.toPx()
+  val left = atStart == (layoutDirection == LayoutDirection.Ltr)
+  val x = if (left) 0f else size.width - line
+  drawRect(color, Offset(x, 0f), Size(line, size.height))
 }
 
 /** Bars have no fill of their own, so the background runs behind them until content scrolls. */

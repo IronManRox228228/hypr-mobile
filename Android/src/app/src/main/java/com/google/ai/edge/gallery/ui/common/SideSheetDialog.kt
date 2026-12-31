@@ -16,7 +16,8 @@
 
 package com.google.ai.edge.gallery.ui.common
 
-import com.google.ai.edge.gallery.ui.theme.HyprShape
+import com.google.ai.edge.gallery.ui.hypr.innerEdge
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
@@ -124,16 +125,17 @@ fun SideSheetDialog(
               .fillMaxHeight()
               .fillMaxWidth(0.85f)
               .widthIn(max = 420.dp)
-              .statusBarsPadding()
-              .navigationBarsPadding()
-              .imePadding()
+              .innerEdge(MaterialTheme.colorScheme.outline, atStart = true)
               .pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } },
-          shape = HyprShape(topStart = 24.dp, bottomStart = 24.dp),
+          shape = RectangleShape,
           color = MaterialTheme.colorScheme.surfaceContainer,
           tonalElevation = 6.dp,
           shadowElevation = 8.dp,
         ) {
-          content(requestDismiss)
+          // The panel reaches the screen edges; only its contents keep clear of the system bars.
+          Box(Modifier.statusBarsPadding().navigationBarsPadding().imePadding()) {
+            content(requestDismiss)
+          }
         }
       }
     }
