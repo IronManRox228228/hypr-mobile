@@ -51,6 +51,8 @@ object SheetTuning {
   const val BREATHING_FPS = 30
   /** How long the swell takes to stop when a reply starts, and to get back up to speed. */
   const val RAMP_NANOS = 600_000_000L
+  /** With no touch for this long, the sheet comes to rest. */
+  const val IDLE_NANOS = 30_000_000_000L
   /** While the swell is stopped, the least time between redraws that follow the panels. */
   const val STILL_REDRAW_MILLIS = 100L
 
@@ -220,7 +222,7 @@ class Swell {
    * Gradient noise at ([x], [y], [z]) past the cell ([cellX], [cellY], [cellZ]). [x] and [y] may
    * reach beyond the cell; [z] lies within it.
    */
-  internal fun noise(x: Float, y: Float, z: Float, cellX: Int, cellY: Int, cellZ: Int): Float {
+  private fun noise(x: Float, y: Float, z: Float, cellX: Int, cellY: Int, cellZ: Int): Float {
     var wholeX = x.toInt()
     if (x < wholeX) wholeX--
     var wholeY = y.toInt()

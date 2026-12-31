@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.database.ContentObserver
 import android.graphics.Paint
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
@@ -36,6 +37,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
@@ -50,6 +53,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
@@ -102,17 +106,42 @@ private const val SIZE_STEP_DP =
 private const val TAG = "HyprSheet"
 private const val OFF_TAG = "HyprSheetOff"
 private const val MAX_PANELS = 64
+// Set to DEBUG before the app starts to draw with points on every Android version.
+private const val POINTS_TAG = "HyprPoints"
 private const val STEP_NANOS = 1_000_000_000L / SheetSim.STEPS_PER_SECOND
 
 /**
  * The state of the sheet: ripples, swell and the room made for panels. The grid covers the window,
  * and all bounds are in root coordinates, so it stays where it is while screens change over it.
  */
-class SheetHost(private val mayMove: () -> Boolean) {
+class SheetHost(
+  private val mayMove: () -> Boolean,
+  private val seed: Long = 0L,
+  shader: Boolean = false,
+) {
   val sim = SheetSim()
   private val swell = Swell()
   private val clock = SwellClock()
-  private val colours = ColourField()
+  /** Null where the dots are drawn as points: before Android 13, or if the shader failed. */
+  private var dotShader: DotShader? = if (shader) newShader() else null
+  private var lastTouch = 0L
+  private var touched = false
+
+  /** True once nothing has touched the screen for [SheetTuning.IDLE_NANOS]. */
+  var idle = false
+    private set
+
+  private class Spots(
+    val id: String,
+    val colour: Int,
+    var bounds: Rect,
+    var at: FloatArray,
+  )
+
+  private val spots = LinkedHashMap<Any, Spots>()
+  private var spotsChanged = true
+  /** Each place's dot colour: 0 for grey, or one more than the index of a scrap colour. */
+  private var tints = ByteArray(0)
 
   var wake by mutableIntStateOf(0)
     private set
@@ -138,13 +167,16 @@ class SheetHost(private val mayMove: () -> Boolean) {
   private var easing = false
   private val points = Array(SIZE_STEPS) { FloatArray(0) }
   private val counts = IntArray(SIZE_STEPS)
-  // For the coloured screen, whose dots are drawn by size and colour: each dot's place and group,
-  // and then all places sorted by group.
-  private var places = FloatArray(0)
-  private var groups = IntArray(0)
-  private var sorted = FloatArray(0)
-  private val ends = IntArray(SIZE_STEPS * DotPalette.colours.size)
-  private val colourPaint by lazy {
+  // This frame's dots: how far each is from its place, and how wide it is.
+  private var moveX = FloatArray(0)
+  private var moveY = FloatArray(0)
+  private var sizes = FloatArray(0)
+  private var dotPixels = IntArray(0)
+  private var colourPixels = IntArray(0)
+  private var coloursChanged = true
+  // Coloured dots, drawn after the grey ones when drawing points.
+  private var tinted = FloatArray(0)
+  private val tintPaint by lazy {
     Paint().apply {
       strokeCap = Paint.Cap.SQUARE
       isAntiAlias = true
@@ -153,7 +185,7 @@ class SheetHost(private val mayMove: () -> Boolean) {
   private val paints by lazy {
     Array(SIZE_STEPS) {
       Paint().apply {
-        color = DotPalette.dot(coloured = false, 0)
+        color = SheetTuning.DOT_COLOR
         strokeCap = Paint.Cap.SQUARE
         isAntiAlias = true
       }
@@ -177,10 +209,14 @@ class SheetHost(private val mayMove: () -> Boolean) {
     sim.resize(columns, rows)
     swell.resize(columns, rows, SPACING.value)
     swell.moveTo(clock.nanos)
-    colours.resize(columns, rows, SPACING.value)
-    places = FloatArray(columns * rows * 2)
-    groups = IntArray(columns * rows)
-    sorted = FloatArray(columns * rows * 2)
+    moveX = FloatArray(columns * rows)
+    moveY = FloatArray(columns * rows)
+    sizes = FloatArray(columns * rows)
+    dotPixels = IntArray(columns * rows)
+    colourPixels = IntArray(columns * rows)
+    tints = ByteArray(columns * rows)
+    tinted = FloatArray(columns * rows * 2)
+    spotsChanged = true
     targetX = FloatArray(columns * rows)
     targetY = FloatArray(columns * rows)
     pushX = FloatArray(columns * rows)
@@ -189,6 +225,80 @@ class SheetHost(private val mayMove: () -> Boolean) {
     panelsChanged = true
     panelChanges++
     frame++
+  }
+
+  /** A finger on the screen at the frame time [now]: a resting sheet starts again. */
+  fun touch(now: Long) {
+    lastTouch = now
+    touched = true
+    if (idle) {
+      idle = false
+      wake++
+    }
+  }
+
+  /**
+   * Gathers coloured dots around the scraps of the card [key], which is at [bounds] in root
+   * coordinates. [at] holds x and y of each scrap's spot in turn, in pixels from the card's corner.
+   */
+  fun setSpots(key: Any, id: String, colour: Int, bounds: Rect, at: FloatArray) {
+    val card = spots[key]
+    if (card == null) {
+      spots[key] = Spots(id, colour, bounds, at)
+    } else {
+      if (card.bounds == bounds && card.at.contentEquals(at)) return
+      card.bounds = bounds
+      card.at = at
+    }
+    changed()
+  }
+
+  fun removeSpots(key: Any) {
+    if (spots.remove(key) != null) changed()
+  }
+
+  private fun changed() {
+    spotsChanged = true
+    panelChanges++
+    if (!animated) frame++
+  }
+
+  /** The colour index of the dot in column [i] and row [j], or -1 for a grey one. */
+  internal fun tintAt(i: Int, j: Int): Int {
+    updateTints()
+    return tints[j * sim.columns + i] - 1
+  }
+
+  private fun updateTints() {
+    if (!spotsChanged || spacing <= 0f) return
+    spotsChanged = false
+    coloursChanged = true
+    tints.fill(0)
+    val limit = Vinyl.SPREAD_LIMIT * density
+    for (card in spots.values) {
+      val bounds = card.bounds
+      val at = card.at
+      for (s in at.indices step 2) {
+        val x = bounds.left + at[s]
+        val y = bounds.top + at[s + 1]
+        val firstColumn = ((x - limit) / spacing).toInt().coerceAtLeast(0)
+        val lastColumn = ((x + limit) / spacing + 2).toInt().coerceAtMost(sim.columns - 1)
+        val firstRow = ((y - limit) / spacing).toInt().coerceAtLeast(0)
+        val lastRow = ((y + limit) / spacing + 2).toInt().coerceAtMost(sim.rows - 1)
+        for (j in firstRow..lastRow) for (i in firstColumn..lastColumn) {
+          val dotX = (i - 1) * spacing
+          val dotY = (j - 1) * spacing
+          if (dotX in bounds.left..bounds.right && dotY in bounds.top..bounds.bottom) continue
+          // Counted from the card's corner, so that the colours scroll with the card.
+          val column = ((dotX - bounds.left) / spacing).roundToInt()
+          val row = ((dotY - bounds.top) / spacing).roundToInt()
+          val distance = hypot(dotX - x, dotY - y) / density
+          if (Vinyl.takesColour(seed, card.id, column, row, distance)) {
+            tints[j * sim.columns + i] = (card.colour + 1).toByte()
+          }
+        }
+      }
+    }
   }
 
   fun press(bounds: Rect) {
@@ -232,8 +342,14 @@ class SheetHost(private val mayMove: () -> Boolean) {
     val passed = if (last == 0L) 0L else now - last
     last = now
     val generating = !mayMove()
+    if (!touched) {
+      lastTouch = now
+      touched = true
+    }
+    idle = now - lastTouch >= SheetTuning.IDLE_NANOS
+    val stopping = generating || idle
     val before = clock.rate
-    clock.advance(passed, stopping = generating)
+    clock.advance(passed, stopping)
     // A ripple settles as the swell stops.
     if (generating) {
       if (clock.stopped) sim.reset() else if (before > 0f) sim.damp(clock.rate / before)
@@ -254,7 +370,7 @@ class SheetHost(private val mayMove: () -> Boolean) {
     }
     swell.moveTo(clock.nanos)
     updateTarget()
-    if (generating && clock.stopped) {
+    if (stopping && clock.stopped) {
       pushToTarget()
       // The time until the next tick is not passed on to the swell.
       last = 0L
@@ -264,9 +380,9 @@ class SheetHost(private val mayMove: () -> Boolean) {
     frame++
   }
 
-  /** True while a reply is being generated and everything has come to a stop. */
+  /** True while a reply is being generated, or the sheet is idle, and everything has stopped. */
   val paused: Boolean
-    get() = !mayMove() && clock.stopped && !sim.moving
+    get() = (!mayMove() || idle) && clock.stopped && !sim.moving
 
   /** Counts the redraws asked for. */
   internal val redraws: Int
@@ -279,7 +395,8 @@ class SheetHost(private val mayMove: () -> Boolean) {
   suspend fun animate(pacer: FramePacer, nextFrame: suspend ((Long) -> Unit) -> Unit) {
     while (true) {
       if (paused) {
-        snapshotFlow { panelChanges }.first { panelsChanged }
+        snapshotFlow { panelChanges }.first { panelsChanged || spotsChanged }
+        updateTints()
         updateTarget()
         pushToTarget()
         frame++
@@ -372,70 +489,18 @@ class SheetHost(private val mayMove: () -> Boolean) {
     easing = far > 0.1f
   }
 
-  /**
-   * Draws the part of the sheet behind a screen whose top left corner is at [origin], its dots in
-   * colour if [coloured] and grey if not.
-   */
-  fun draw(scope: DrawScope, origin: Offset, coloured: Boolean) =
+  /** Draws the part of the sheet behind a screen whose top left corner is at [origin]. */
+  fun draw(scope: DrawScope, origin: Offset) =
     with(scope) {
       frame // Subscribes this draw to new frames.
-      val columns = sim.columns
-      val rows = sim.rows
-      if (columns == 0) return@with
-      val moves = animated
-      if (!moves) {
-        updateTarget()
-        pushToTarget()
-      }
-      counts.fill(0)
-      var dots = 0
-      if (coloured) {
-        ends.fill(0)
-        colours.moveTo(clock.nanos)
-      }
-      val bend = 5f * density
-      val move = SheetTuning.MOVE_DP * density
-      for (j in 1 until rows - 1) for (i in 1 until columns - 1) {
-        val k = j * columns + i
-        var size = SheetTuning.STILL_SIZE_DP
-        var x = (i - 1) * spacing + pushX[k]
-        var y = (j - 1) * spacing + pushY[k]
-        if (moves) {
-          swell.at(i, j)
-          size = SheetTuning.sizeFor(swell.height)
-          x += swell.x * move
-          y += swell.y * move
-        }
-        size += sim.heightAt(k, alpha) * 0.4f
-        x += (sim.heightAt(k - 1, alpha) - sim.heightAt(k + 1, alpha)) * bend
-        y += (sim.heightAt(k - columns, alpha) - sim.heightAt(k + columns, alpha)) * bend
-        val s =
-          ((size - SheetTuning.MIN_SIZE_DP) / SIZE_STEP_DP + 0.5f).toInt().coerceIn(0, SIZE_STEPS - 1)
-        if (coloured) {
-          val group = s * DotPalette.colours.size + colours.at(i, j)
-          places[dots * 2] = x - origin.x
-          places[dots * 2 + 1] = y - origin.y
-          groups[dots++] = group
-          ends[group] += 2
-        } else {
-          val at = counts[s]
-          points[s][at] = x - origin.x
-          points[s][at + 1] = y - origin.y
-          counts[s] = at + 2
-        }
-      }
+      if (sim.columns == 0) return@with
+      val reach = place()
+      updateTints()
       drawIntoCanvas { canvas ->
         val native = canvas.nativeCanvas
         native.save()
         native.clipRect(0f, 0f, size.width, size.height)
-        if (coloured) {
-          drawColoured(native, dots)
-        } else {
-          for (s in 0 until SIZE_STEPS) {
-            paints[s].strokeWidth = (SheetTuning.MIN_SIZE_DP + s * SIZE_STEP_DP) * density
-            native.drawPoints(points[s], 0, counts[s], paints[s])
-          }
-        }
+        if (!drawShader(native, origin, size.width, size.height, reach)) drawDots(native, origin)
         native.restore()
       }
       // For watching the draw rate on a phone, release builds included:
@@ -443,34 +508,147 @@ class SheetHost(private val mayMove: () -> Boolean) {
       if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "draw ${++draws}")
     }
 
-  /** Sorts the first [dots] places by group, and draws each group that has any in one call. */
-  private fun drawColoured(canvas: android.graphics.Canvas, dots: Int) {
-    // From the size of each group to where it starts, and after the copy to where it ends.
-    var start = 0
-    for (group in ends.indices) {
-      val size = ends[group]
-      ends[group] = start
-      start += size
+  /**
+   * Works out where each dot is and how large. Returns the furthest any of them reaches from its
+   * place, across or down, in pixels.
+   */
+  private fun place(): Float {
+    val columns = sim.columns
+    val rows = sim.rows
+    val moves = animated
+    if (!moves) {
+      updateTarget()
+      pushToTarget()
     }
-    for (dot in 0 until dots) {
-      val at = ends[groups[dot]]
-      sorted[at] = places[dot * 2]
-      sorted[at + 1] = places[dot * 2 + 1]
-      ends[groups[dot]] = at + 2
-    }
-    val palette = DotPalette.colours.size
-    var from = 0
-    for (group in ends.indices) {
-      val count = ends[group] - from
-      if (count > 0) {
-        colourPaint.color = DotPalette.dot(coloured = true, group % palette)
-        colourPaint.strokeWidth =
-          (SheetTuning.MIN_SIZE_DP + group / palette * SIZE_STEP_DP) * density
-        canvas.drawPoints(sorted, from, count, colourPaint)
+    val bend = 5f * density
+    val move = SheetTuning.MOVE_DP * density
+    var reach = 0f
+    for (j in 1 until rows - 1) for (i in 1 until columns - 1) {
+      val k = j * columns + i
+      var size = SheetTuning.STILL_SIZE_DP
+      var x = pushX[k]
+      var y = pushY[k]
+      if (moves) {
+        swell.at(i, j)
+        size = SheetTuning.sizeFor(swell.height)
+        x += swell.x * move
+        y += swell.y * move
       }
-      from = ends[group]
+      size += sim.heightAt(k, alpha) * 0.4f
+      x += (sim.heightAt(k - 1, alpha) - sim.heightAt(k + 1, alpha)) * bend
+      y += (sim.heightAt(k - columns, alpha) - sim.heightAt(k + columns, alpha)) * bend
+      moveX[k] = x
+      moveY[k] = y
+      // A dot pushed to less than nothing is drawn as wide as it is deep, as points are.
+      val width = abs(size) * density
+      sizes[k] = width
+      reach = maxOf(reach, abs(x) + width / 2, abs(y) + width / 2)
+    }
+    return reach
+  }
+
+  /** Draws with the shader if there is one. False if the dots are still to be drawn. */
+  private fun drawShader(
+    canvas: android.graphics.Canvas,
+    origin: Offset,
+    width: Float,
+    height: Float,
+    reach: Float,
+  ): Boolean {
+    val shader = dotShader ?: return false
+    if (Build.VERSION.SDK_INT < DotTexture.SHADER_SDK || !canvas.isHardwareAccelerated) return false
+    return try {
+      val columns = sim.columns
+      val rows = sim.rows
+      if (coloursChanged) {
+        coloursChanged = false
+        for (k in colourPixels.indices) {
+          val tint = tints[k].toInt()
+          colourPixels[k] = if (tint == 0) SheetTuning.DOT_COLOR else Vinyl.COLOURS[tint - 1]
+        }
+        shader.setColours(colourPixels, columns, rows)
+      }
+      val level = DotTexture.levelFor(reach, spacing)
+      val range = level.range * spacing
+      val maxSize = DotTexture.MAX_SIZE_DP * density
+      dotPixels.fill(DotTexture.NONE)
+      for (j in 1 until rows - 1) for (i in 1 until columns - 1) {
+        val k = j * columns + i
+        dotPixels[k] = DotTexture.encode(moveX[k], moveY[k], sizes[k], range, maxSize)
+      }
+      shader.draw(
+        canvas,
+        dotPixels,
+        columns,
+        rows,
+        level,
+        spacing,
+        maxSize,
+        origin.x,
+        origin.y,
+        width,
+        height,
+      )
+      true
+    } catch (e: RuntimeException) {
+      Log.w(TAG, "The dot shader failed, drawing points instead", e)
+      dotShader = null
+      false
     }
   }
+
+  /** Draws the dots as points, one call for each size, and one more for each coloured size. */
+  private fun drawDots(canvas: android.graphics.Canvas, origin: Offset) {
+    val columns = sim.columns
+    counts.fill(0)
+    for (j in 1 until sim.rows - 1) for (i in 1 until columns - 1) {
+      val k = j * columns + i
+      val x = (i - 1) * spacing + moveX[k] - origin.x
+      val y = (j - 1) * spacing + moveY[k] - origin.y
+      if (tints[k].toInt() != 0) {
+        tintPaint.color = Vinyl.COLOURS[tints[k] - 1]
+        tintPaint.strokeWidth = sizes[k]
+        canvas.drawPoint(x, y, tintPaint)
+        continue
+      }
+      val s =
+        ((sizes[k] / density - SheetTuning.MIN_SIZE_DP) / SIZE_STEP_DP + 0.5f)
+          .toInt()
+          .coerceIn(0, SIZE_STEPS - 1)
+      val at = counts[s]
+      points[s][at] = x
+      points[s][at + 1] = y
+      counts[s] = at + 2
+    }
+    for (s in 0 until SIZE_STEPS) {
+      paints[s].strokeWidth = (SheetTuning.MIN_SIZE_DP + s * SIZE_STEP_DP) * density
+      canvas.drawPoints(points[s], 0, counts[s], paints[s])
+    }
+  }
+}
+
+private fun newShader(): DotShader? =
+  if (Build.VERSION.SDK_INT < DotTexture.SHADER_SDK) {
+    null
+  } else {
+    try {
+      DotShader()
+    } catch (e: RuntimeException) {
+      Log.w(TAG, "The dot shader did not compile, drawing points instead", e)
+      null
+    }
+  }
+
+private const val SEED_PREFS = "hypr"
+private const val SEED_KEY = "scrapSeed"
+
+/** The number that decides this install's scraps, made at the first start. */
+fun scrapSeed(context: Context): Long {
+  val prefs = context.getSharedPreferences(SEED_PREFS, Context.MODE_PRIVATE)
+  if (prefs.contains(SEED_KEY)) return prefs.getLong(SEED_KEY, 0L)
+  val seed = java.security.SecureRandom().nextLong()
+  prefs.edit().putLong(SEED_KEY, seed).apply()
+  return seed
 }
 
 /** False with battery saver on, or with animations turned off in the system settings. */
@@ -489,7 +667,14 @@ fun HyprSheetRoot(modifier: Modifier = Modifier, content: @Composable () -> Unit
   val density = LocalDensity.current.density
   val lifecycle = LocalLifecycleOwner.current.lifecycle
   val off = remember { Log.isLoggable(OFF_TAG, Log.DEBUG) }
-  val host = remember { SheetHost(mayMove = { !SheetStill.isGenerating }) }
+  val host = remember {
+    val points = Log.isLoggable(POINTS_TAG, Log.DEBUG)
+    SheetHost(
+      mayMove = { !SheetStill.isGenerating },
+      seed = scrapSeed(context),
+      shader = DotTexture.useShader(Build.VERSION.SDK_INT, points),
+    )
+  }
 
   DisposableEffect(context) {
     fun check() {
@@ -525,6 +710,8 @@ fun HyprSheetRoot(modifier: Modifier = Modifier, content: @Composable () -> Unit
   LaunchedEffect(host, lifecycle) {
     val pacer = FramePacer()
     lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+      // Coming back to the app counts as a touch.
+      host.touch(System.nanoTime())
       // A press restarts the loop, so that it does not wait out a sleep.
       snapshotFlow {
           listOf(host.wake, host.animated, host.screens > 0, SheetStill.isGenerating)
@@ -537,20 +724,26 @@ fun HyprSheetRoot(modifier: Modifier = Modifier, content: @Composable () -> Unit
   }
 
   Box(
-    modifier.onSizeChanged { host.resize(it.width, it.height, density) },
+    modifier
+      .onSizeChanged { host.resize(it.width, it.height, density) }
+      // Sees every touch first and takes none.
+      .pointerInput(host) {
+        awaitPointerEventScope {
+          while (true) {
+            awaitPointerEvent(PointerEventPass.Initial)
+            host.touch(System.nanoTime())
+          }
+        }
+      },
     propagateMinConstraints = true,
   ) {
     CompositionLocalProvider(LocalAppSheet provides host, content = content)
   }
 }
 
-/** A black screen with the dot sheet behind [content], its dots in colour if [accents]. */
+/** A black screen with the dot sheet behind [content]. */
 @Composable
-fun HyprSheetHost(
-  modifier: Modifier = Modifier,
-  accents: Boolean = false,
-  content: @Composable () -> Unit,
-) {
+fun HyprSheetHost(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
   val host = LocalAppSheet.current
   if (LocalSheetDrawn.current) {
     // A screen in a window of its own, such as a dialog, is a panel and needs its own black.
@@ -576,7 +769,7 @@ fun HyprSheetHost(
     if (host == null) {
       content()
     } else {
-      Spacer(Modifier.matchParentSize().graphicsLayer().drawBehind { host.draw(this, origin, accents) })
+      Spacer(Modifier.matchParentSize().graphicsLayer().drawBehind { host.draw(this, origin) })
       CompositionLocalProvider(
         LocalSheet provides host,
         LocalSheetDrawn provides true,

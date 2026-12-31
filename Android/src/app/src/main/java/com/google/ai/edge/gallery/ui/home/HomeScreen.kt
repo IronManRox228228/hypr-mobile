@@ -19,6 +19,9 @@ package com.google.ai.edge.gallery.ui.home
 // import androidx.compose.ui.tooling.preview.Preview
 // import com.google.ai.edge.gallery.ui.theme.GalleryTheme
 // import com.google.ai.edge.gallery.ui.preview.PreviewModelManagerViewModel
+import com.google.ai.edge.gallery.ui.hypr.Vinyl
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.layout.onPlaced
@@ -329,7 +332,6 @@ fun HomeScreen(
         val dock = remember { LogoDockState() }
         Box(Modifier.onPlaced { dock.screen = it }) {
           Scaffold(
-            accents = true,
             topBar = {
               // Top bar animation:
               //
@@ -880,7 +882,7 @@ private fun TaskList(
     ) {
       for (i in tasks.indices step 2) {
         Row(
-          modifier = Modifier.fillMaxWidth(),
+          modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
           horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
           // First item in the row
@@ -890,7 +892,7 @@ private fun TaskList(
             animate =
               (pageIndex == 0 || pageIndex == 1) && !initialAnimationDone && enableAnimation,
             onClick = { navigateToTaskScreen(tasks[i]) },
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).fillMaxHeight(),
             square = true,
           )
 
@@ -902,7 +904,7 @@ private fun TaskList(
               animate =
                 (pageIndex == 0 || pageIndex == 1) && !initialAnimationDone && enableAnimation,
               onClick = { navigateToTaskScreen(tasks[i + 1]) },
-              modifier = Modifier.weight(1f),
+              modifier = Modifier.weight(1f).fillMaxHeight(),
               square = true,
             )
           } else {
@@ -979,7 +981,8 @@ private fun TaskCard(
         .semantics(mergeDescendants = true) {
           contentDescription = cbTask
           role = Role.Button
-        },
+        }
+        .tornWrap(task.id, Vinyl.colourIndex(task.index)),
     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
   ) {
     if (square) {
@@ -1001,17 +1004,22 @@ private fun TaskCard(
             color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.titleMedium,
             minLines = 2,
-            maxLines = 2,
           )
-          Text(
-            task.shortDescription,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp, lineHeight = 14.sp),
-            minLines = 2,
-            maxLines = 2,
-            autoSize =
-              TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 12.sp, stepSize = 1.sp),
-          )
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            Text(
+              task.shortDescription,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              style =
+                MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp, lineHeight = 14.sp),
+              minLines = 3,
+              modifier = Modifier.weight(1f),
+            )
+            CardArrow()
+          }
         }
       }
     } else {
