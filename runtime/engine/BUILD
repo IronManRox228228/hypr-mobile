@@ -135,6 +135,15 @@ cc_library(
     ],
 )
 
+cc_test(
+    name = "cpu_affinity_utils_test",
+    srcs = ["cpu_affinity_utils_test.cc"],
+    deps = [
+        ":cpu_affinity_utils",
+        "@com_google_googletest//:gtest_main",
+    ],
+)
+
 cc_library(
     name = "io_types",
     srcs = ["io_types.cc"],
