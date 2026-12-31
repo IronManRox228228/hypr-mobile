@@ -83,16 +83,13 @@ import com.google.ai.edge.gallery.ui.hypr.AlertDialog
 import com.google.ai.edge.gallery.ui.hypr.Card
 import androidx.compose.material3.CardDefaults
 import com.google.ai.edge.gallery.ui.hypr.CircularProgressIndicator
-import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import com.google.ai.edge.gallery.ui.hypr.ModalDrawerSheet
-import androidx.compose.material3.ModalNavigationDrawer
 import com.google.ai.edge.gallery.ui.hypr.Scaffold
 import com.google.ai.edge.gallery.ui.hypr.Text
 import com.google.ai.edge.gallery.ui.hypr.TextButton
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -261,7 +258,7 @@ fun HomeScreen(
     }
     // Main UI when allowlist is done loading.
     if (!loadingModelAllowlistDelayed && !uiState.loadingModelAllowlist) {
-      val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+      val drawerState = remember { SwipeDrawerState() }
       val scrollState = rememberScrollState()
 
       val requestPermissionLauncher =
@@ -287,9 +284,11 @@ fun HomeScreen(
       // Close the menu when back button is pressed.
       BackHandler(drawerState.isOpen) { scope.launch { drawerState.close() } }
 
-      ModalNavigationDrawer(
-        drawerState = drawerState,
-        drawerContent = {
+      SwipeDrawer(
+        state = drawerState,
+        drawerTitle = stringResource(R.string.cd_menu),
+        onClose = { scope.launch { drawerState.close() } },
+        drawer = {
           ModalDrawerSheet {
             Column(modifier = Modifier.padding(16.dp)) {
               Row(modifier = Modifier.fillMaxWidth()) {
@@ -326,7 +325,6 @@ fun HomeScreen(
             }
           }
         },
-        gesturesEnabled = drawerState.isOpen,
       ) {
         val dock = remember { LogoDockState() }
         Box(Modifier.onPlaced { dock.screen = it }) {
@@ -360,7 +358,7 @@ fun HomeScreen(
                     AppBarAction(
                       actionType = AppBarActionType.MENU,
                       actionFn = {
-                        scope.launch { drawerState.apply { if (isClosed) open() else close() } }
+                        scope.launch { drawerState.apply { if (isOpen) close() else open() } }
                       },
                     ),
                 )
