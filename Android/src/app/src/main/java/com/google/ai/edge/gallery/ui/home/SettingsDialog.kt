@@ -393,6 +393,8 @@ fun SettingsDialog(
             }
           }
 
+          NpuFilesSection()
+
           // Third party licenses.
           Column(modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
             Text(
