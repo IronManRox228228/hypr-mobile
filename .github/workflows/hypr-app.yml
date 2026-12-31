@@ -1,0 +1,140 @@
+name: hypr-app
+
+# Builds the HYPR release APK against the LiteRT-LM branch npu-prefill of this repository: the
+# native libraries from its newest successful hypr-android run, and the Kotlin sources at the
+# commit of that run.
+#
+# The APK is signed with the runner's throwaway debug key. Re-sign it before installing it over
+# an existing app.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+    - app
+    - app-skin
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: hypr-app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Find the native libraries
+        id: native
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow hypr-android.yml \
+            --branch npu-prefill --status success --limit 1 \
+            --json databaseId,headSha --jq '.[] | "\(.databaseId) \(.headSha)"')"
+          test -n "$run"
+          read -r id sha <<< "$run"
+          echo "Native run ID: $id"
+          echo "LiteRT-LM commit: $sha"
+          echo "run_id=$id" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      # The :litertlm module reads ../../../../LiteRT-LM/kotlin/java, so the two checkouts must be
+      # side by side.
+      - name: Checkout the app
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: app
+          persist-credentials: false
+
+      - name: Checkout LiteRT-LM
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ steps.native.outputs.sha }}
+          path: LiteRT-LM
+          persist-credentials: false
+
+      - name: Download the native libraries
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ steps.native.outputs.run_id }}
+        run: |
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name hypr-android-arm64 --dir native
+          (cd native && sha256sum --check --strict SHA256SUMS)
+          dest=app/Android/src/litertlm/jniLibs/arm64-v8a
+          mkdir -p "$dest"
+          cp native/liblitertlm_jni.so native/libLiteRtDispatch_MediaTek.so "$dest/"
+
+      - name: Set up JDK
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            app/Android/src/**/*.gradle.kts
+            app/Android/src/gradle/libs.versions.toml
+            app/Android/src/gradle/wrapper/gradle-wrapper.properties
+
+      - name: Install the Android SDK packages
+        run: |
+          echo y | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-37.1" "build-tools;36.0.0"
+
+      - name: Test and build
+        working-directory: app/Android/src
+        run: ./gradlew testReleaseUnitTest assembleRelease
+
+      - name: Check the APK
+        run: |
+          apk=app/Android/src/app/build/outputs/apk/release/app-release.apk
+          fail() { echo "::error::$*"; exit 1; }
+          badging="$("$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$apk")"
+          grep -E "^package:|^application-label:|^native-code:" <<< "$badging"
+          grep -q "^package: name='io.github.ironmanrox228228.hyprmobile' " <<< "$badging" \
+            || fail "Wrong application ID"
+          grep -qx "application-label:'HYPR'" <<< "$badging" || fail "Wrong label"
+
+          files="$(unzip -Z1 "$apk")"
+          echo "Native libraries:"
+          grep '^lib/' <<< "$files"
+          count="$(grep -c '/liblitertlm_jni\.so$' <<< "$files" || true)"
+          echo "liblitertlm_jni.so count: $count"
+          [[ $count == 1 ]] || fail "Expected exactly one liblitertlm_jni.so"
+          if grep '^lib/' <<< "$files" | grep -v '^lib/arm64-v8a/'; then
+            fail "Libraries for an ABI other than arm64-v8a"
+          fi
+          # DebugProbesKt.bin is a Java resource of kotlinx-coroutines, not a model.
+          if grep -iE '\.(tflite|litertlm|bin)$' <<< "$files" | grep -vx 'DebugProbesKt\.bin'; then
+            fail "Model files in the APK"
+          fi
+          echo "Model files: none"
+
+      - name: Collect the output
+        env:
+          RUN_ID: ${{ steps.native.outputs.run_id }}
+          LITERT_LM_SHA: ${{ steps.native.outputs.sha }}
+        run: |
+          mkdir -p out/test-results
+          cp app/Android/src/app/build/outputs/apk/release/app-release.apk out/
+          for module in app litertlm; do
+            results="app/Android/src/$module/build/test-results"
+            if [[ -d $results ]]; then cp -r "$results" "out/test-results/$module"; fi
+          done
+          {
+            echo "app commit: $GITHUB_SHA"
+            echo "LiteRT-LM commit: $LITERT_LM_SHA"
+            echo "native run ID: $RUN_ID"
+          } | tee out/build-info.txt
+
+      - name: Upload the APK and test results
+        uses: actions/upload-artifact@50769540e7f4bd5e21e526ee35c689e35e0d6874 # v4.4.0
+        with:
+          name: hypr-app
+          path: out/
+          if-no-files-found: error
+          retention-days: 30
