@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common.chat
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -52,7 +53,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ThumbDown
@@ -551,13 +551,11 @@ fun ChatPanel(
             val imageHistoryCurIndex = remember { mutableIntStateOf(0) }
             var hAlign: Alignment.Horizontal = Alignment.End
             var backgroundColor: Color = MaterialTheme.customColors.userBubbleBgColor
-            var hardCornerAtLeftOrRight = false
             var extraPaddingStart = 48.dp
             var extraPaddingEnd = 0.dp
             if (message.side == ChatSide.AGENT) {
               hAlign = Alignment.Start
               backgroundColor = MaterialTheme.customColors.agentBubbleBgColor
-              hardCornerAtLeftOrRight = true
               extraPaddingStart = 0.dp
               if (
                 message.type !== ChatMessageType.LOADING &&
@@ -688,16 +686,13 @@ fun ChatPanel(
                   if (!message.disableBubbleShape && !isAgentResponseText) {
                     // Use a rounded rectangle clip for multi-image image message.
                     if (message is ChatMessageImage && message.bitmaps.size > 1) {
-                      messageBubbleModifier = messageBubbleModifier.clip(RoundedCornerShape(6.dp))
+                      messageBubbleModifier = messageBubbleModifier.clip(HyprShape(6.dp))
                     }
                     // For other messages, use a bubble shape to clip.
                     else {
                       messageBubbleModifier =
                         messageBubbleModifier.clip(
-                          MessageBubbleShape(
-                            radius = bubbleBorderRadius,
-                            hardCornerAtLeftOrRight = hardCornerAtLeftOrRight,
-                          )
+                          MessageBubbleShape
                         )
                     }
                     messageBubbleModifier = messageBubbleModifier.background(backgroundColor)

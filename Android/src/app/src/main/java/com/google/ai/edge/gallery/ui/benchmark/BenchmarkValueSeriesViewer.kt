@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.benchmark
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +25,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -103,7 +103,7 @@ fun BenchmarkValueSeriesViewer(title: String, valueSeries: ValueSeries, onDismis
           val scaledYRange = effectiveMax - effectiveMin
           Canvas(
             modifier =
-              Modifier.clip(RoundedCornerShape(8.dp))
+              Modifier.clip(HyprShape(8.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainer)
                 .fillMaxWidth()
                 .height(80.dp)

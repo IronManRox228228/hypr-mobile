@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common.modelitem
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -33,7 +34,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowRight
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -246,7 +246,7 @@ fun OptionalComponentsPanel(
       verticalAlignment = Alignment.CenterVertically,
       modifier =
         Modifier.fillMaxWidth()
-          .clip(RoundedCornerShape(8.dp))
+          .clip(HyprShape(8.dp))
           .clickable { isExpanded = !isExpanded }
           .padding(vertical = 4.dp),
     ) {
@@ -275,7 +275,7 @@ fun OptionalComponentsPanel(
         modifier =
           Modifier.fillMaxWidth()
             .padding(top = 8.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(HyprShape(16.dp))
             .background(cardColor)
             .padding(horizontal = 12.dp, vertical = 8.dp)
       ) {

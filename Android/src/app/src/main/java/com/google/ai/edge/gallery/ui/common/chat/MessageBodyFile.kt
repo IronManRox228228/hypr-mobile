@@ -51,10 +51,10 @@ fun MessageBodyFile(
   onFileClicked: (ChatMessageFile) -> Unit = {},
 ) {
   val isUser = message.side == ChatSide.USER
-  val textColor = if (isUser) Color.White else MaterialTheme.colorScheme.onSurface
+  val textColor = if (isUser) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
   val subtitleColor =
-    if (isUser) Color.White.copy(alpha = 0.7f) else MaterialTheme.colorScheme.outline
-  val iconColor = if (isUser) Color.White else MaterialTheme.colorScheme.primary
+    if (isUser) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.7f) else MaterialTheme.colorScheme.outline
+  val iconColor = if (isUser) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary
 
   LongPressCopyContainer(
     copyText = message.content,

@@ -16,6 +16,8 @@
 
 package com.google.ai.edge.gallery.customtasks.videomomentfinder
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.graphics.BlurMaskFilter
 import android.graphics.Paint as AndroidPaint
 import android.net.Uri
@@ -72,8 +74,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -166,7 +166,7 @@ private const val PROGRESS_POLL_INTERVAL_MS = 50L
 // ~10% smaller than the original 150dp / 90dp so more results fit on screen.
 private val PORTRAIT_PREVIEW_DEFAULT_HEIGHT = 135.dp
 private val LANDSCAPE_PREVIEW_DEFAULT_HEIGHT = 81.dp
-private val RESULT_THUMBNAIL_SHAPE = RoundedCornerShape(12.dp)
+private val RESULT_THUMBNAIL_SHAPE = HyprShape(12.dp)
 
 /** Black overlay strength while a video is analyzed, leaving the video at ~70% brightness. */
 private const val ANALYZING_VIDEO_DIM_ALPHA = 0.3f
@@ -725,7 +725,7 @@ private fun AnalysisFailedPanel(onRetryClick: () -> Unit) {
 @Composable
 private fun PanelCard(borderColor: Color, content: @Composable ColumnScope.() -> Unit) {
   Surface(
-    shape = RoundedCornerShape(16.dp),
+    shape = HyprShape(16.dp),
     color = MaterialTheme.colorScheme.surface,
     border = BorderStroke(2.dp, borderColor),
     modifier = Modifier.padding(top = 16.dp).padding(horizontal = 16.dp).fillMaxWidth(),
@@ -883,7 +883,7 @@ private fun MomentSearchPanel(
                 }
               }
               .clearFocusOnKeyboardDismiss(),
-          shape = CircleShape,
+          shape = HyprShapes.control,
           placeholder = { Text(stringResource(R.string.videomomentfinder_search_placeholder)) },
           leadingIcon = {
             if (uiState.isSearching) {
@@ -1150,7 +1150,7 @@ private fun MomentSearchPanel(
               .padding(top = 16.dp)
               .shadow(
                 elevation = 6.dp,
-                shape = CircleShape,
+                shape = HyprShapes.control,
                 ambientColor = Color.Black,
                 spotColor = Color.Black,
               ),
@@ -1413,7 +1413,7 @@ private fun SavedMomentsDrawer(
   onDeleteClip: (VideoClip) -> Unit,
   onClose: () -> Unit,
 ) {
-  val shape = RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp)
+  val shape = HyprShape(topStart = 16.dp, bottomStart = 16.dp)
   Surface(
     modifier = Modifier.fillMaxHeight().widthIn(max = 400.dp).fillMaxWidth(0.85f),
     shape = shape,

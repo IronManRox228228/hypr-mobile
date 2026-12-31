@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common.modelitem
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -37,7 +38,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -149,7 +149,7 @@ fun ModelRadioItem(
     modifier =
       modifier
         .fillMaxWidth()
-        .clip(RoundedCornerShape(size = 12.dp))
+        .clip(HyprShape(size = 12.dp))
         .background(color = MaterialTheme.customColors.taskCardBgColor)
         .then(interactionModifier)
   ) {
@@ -367,7 +367,7 @@ private fun SupportedLanguagesSection(
     modifier =
       modifier
         .fillMaxWidth()
-        .clip(RoundedCornerShape(12.dp))
+        .clip(HyprShape(12.dp))
         .background(MaterialTheme.colorScheme.surfaceContainer)
   ) {
     Row(

@@ -16,6 +16,8 @@
 
 package com.google.ai.edge.gallery.customtasks.xrlanguageteacher.views.studyview
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -33,8 +35,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -163,7 +163,7 @@ fun FlashcardReviewScreen(
                 cameraDistance = 12f * density
               }
               .clickable { isFlipped = !isFlipped },
-          shape = RoundedCornerShape(24.dp),
+          shape = HyprShape(24.dp),
           colors =
             CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         ) {
@@ -223,7 +223,7 @@ fun FlashcardReviewScreen(
                       modifier =
                         Modifier.padding(bottom = 12.dp)
                           .sizeIn(maxWidth = FLASHCARD_IMAGE_SIZE, maxHeight = FLASHCARD_IMAGE_SIZE)
-                          .clip(RoundedCornerShape(16.dp)),
+                          .clip(HyprShape(16.dp)),
                     )
                   }
                 }
@@ -242,7 +242,7 @@ fun FlashcardReviewScreen(
                   if (onPlayPhrase != null) {
                     Spacer(modifier = Modifier.width(8.dp))
                     Surface(
-                      shape = CircleShape,
+                      shape = HyprShapes.control,
                       color = MaterialTheme.colorScheme.secondaryContainer,
                     ) {
                       IconButton(
@@ -290,7 +290,7 @@ fun FlashcardReviewScreen(
                     if (onPlayPhrase != null) {
                       Spacer(modifier = Modifier.width(8.dp))
                       Surface(
-                        shape = CircleShape,
+                        shape = HyprShapes.control,
                         color = MaterialTheme.colorScheme.primaryContainer,
                       ) {
                         IconButton(

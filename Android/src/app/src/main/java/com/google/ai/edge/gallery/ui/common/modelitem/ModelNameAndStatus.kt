@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common.modelitem
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,7 +27,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.Info
@@ -182,7 +182,7 @@ fun ModelNameAndStatus(
               Modifier.alignByBaseline()
                 .background(
                   color = MaterialTheme.colorScheme.secondaryContainer,
-                  shape = RoundedCornerShape(6.dp),
+                  shape = HyprShape(6.dp),
                 )
                 .padding(horizontal = 6.dp, vertical = 2.dp)
           ) {
@@ -199,7 +199,7 @@ fun ModelNameAndStatus(
               Modifier.alignByBaseline()
                 .background(
                   color = MaterialTheme.colorScheme.tertiaryContainer,
-                  shape = RoundedCornerShape(6.dp),
+                  shape = HyprShape(6.dp),
                 )
                 .padding(horizontal = 6.dp, vertical = 2.dp)
           ) {

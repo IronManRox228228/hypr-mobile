@@ -16,6 +16,8 @@
 
 package com.google.ai.edge.gallery.customtasks.xrlanguageteacher.views
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,8 +28,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material3.CircularProgressIndicator
@@ -100,7 +100,7 @@ internal fun VocabCard(
   var tappedSpeaker by remember(vocabCardData) { mutableStateOf<VocabSpeaker?>(null) }
   Surface(
     modifier = modifier.fillMaxWidth(),
-    shape = RoundedCornerShape(24.dp),
+    shape = HyprShape(24.dp),
     color = MaterialTheme.colorScheme.surfaceContainerLow,
   ) {
     Column(
@@ -171,7 +171,7 @@ internal fun VocabCard(
             onPlayTargetPhrase(vocabCardData.word)
           },
           enabled = isPlayEnabled,
-          shape = CircleShape,
+          shape = HyprShapes.control,
           color = if (isPlayEnabled) MaterialTheme.colorScheme.primary else disabledContainer,
           modifier = Modifier.size(40.dp),
         ) {
@@ -226,7 +226,7 @@ private fun ExampleSentenceBox(
     }
   Surface(
     modifier = Modifier.fillMaxWidth(),
-    shape = RoundedCornerShape(12.dp),
+    shape = HyprShape(12.dp),
     color = MaterialTheme.colorScheme.surfaceContainerHigh,
   ) {
     Row(
@@ -258,7 +258,7 @@ private fun ExampleSentenceBox(
       Surface(
         onClick = onPlaySentence,
         enabled = isPlayEnabled,
-        shape = CircleShape,
+        shape = HyprShapes.control,
         color =
           if (isPlayEnabled) MaterialTheme.colorScheme.secondaryContainer
           else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),

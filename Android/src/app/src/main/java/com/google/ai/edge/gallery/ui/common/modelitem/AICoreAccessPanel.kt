@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common.modelitem
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.util.Log
@@ -25,7 +26,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -85,7 +85,7 @@ fun ModelUnavailabilityPanel(unavailability: ModelUnavailability, fallbackGuideU
   Row(
     modifier =
       Modifier.fillMaxWidth()
-        .clip(RoundedCornerShape(12.dp))
+        .clip(HyprShape(12.dp))
         .background(MaterialTheme.colorScheme.surfaceContainerHighest)
         .padding(16.dp),
     horizontalArrangement = Arrangement.SpaceBetween,

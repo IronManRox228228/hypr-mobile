@@ -16,6 +16,8 @@
 
 package com.google.ai.edge.gallery.ui.common
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -32,8 +34,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
@@ -169,7 +169,7 @@ fun AudioConfigOnboardingTooltip(
       ) {
         Box(
           modifier =
-            Modifier.fillMaxSize().background(color = surfaceContainerDark, shape = CircleShape),
+            Modifier.fillMaxSize().background(color = surfaceContainerDark, shape = HyprShapes.control),
           contentAlignment = Alignment.Center,
         ) {
           Icon(
@@ -184,7 +184,7 @@ fun AudioConfigOnboardingTooltip(
             Modifier.align(Alignment.TopEnd)
               .offset(x = (-2).dp, y = 2.dp)
               .size(SPOTLIGHT_BADGE_SIZE)
-              .background(color = errorDark, shape = CircleShape)
+              .background(color = errorDark, shape = HyprShapes.control)
         )
       }
 
@@ -217,7 +217,7 @@ fun AudioConfigOnboardingTooltip(
 private fun AudioConfigOnboardingTooltipCard(onGotIt: () -> Unit, modifier: Modifier = Modifier) {
   Surface(
     modifier = modifier.widthIn(max = TOOLTIP_MAX_WIDTH),
-    shape = RoundedCornerShape(TOOLTIP_CORNER_RADIUS),
+    shape = HyprShape(TOOLTIP_CORNER_RADIUS),
     color = MaterialTheme.colorScheme.surfaceContainerHigh,
     tonalElevation = 6.dp,
     shadowElevation = 6.dp,

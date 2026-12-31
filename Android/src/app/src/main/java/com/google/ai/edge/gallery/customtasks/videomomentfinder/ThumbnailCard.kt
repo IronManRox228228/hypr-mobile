@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.customtasks.videomomentfinder
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.graphics.BlurMaskFilter
 import android.graphics.Paint as AndroidPaint
 import android.graphics.PorterDuff
@@ -32,7 +33,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.VideoFile
 import androidx.compose.material3.Icon
@@ -70,7 +70,7 @@ fun ThumbnailCard(
   onLongClick: (() -> Unit)? = null,
   content: @Composable BoxScope.() -> Unit = {},
 ) {
-  val shape = RoundedCornerShape(16.dp)
+  val shape = HyprShape(16.dp)
 
   Box(
     modifier =

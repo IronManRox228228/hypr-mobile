@@ -16,35 +16,22 @@
 
 package com.google.ai.edge.gallery.ui.common
 
-import androidx.compose.foundation.Image
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush.Companion.linearGradient
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.google.ai.edge.gallery.R
 import com.google.ai.edge.gallery.data.Task
-
-private val SHAPES: List<Int> =
-  listOf(R.drawable.pantegon, R.drawable.four_circle, R.drawable.circle, R.drawable.double_circle)
 
 /**
  * Composable that displays an icon representing a task. It consists of a background image and a
@@ -57,35 +44,7 @@ fun TaskIcon(
   width: Dp = 56.dp,
   animationProgress: Float = 1f,
 ) {
-  val revealingBrush =
-    linearGradient(
-      colorStops =
-        arrayOf(
-          (1f + 0.2f) * (1 - animationProgress) - 0.2f to Color.Red,
-          (1f + 0.2f) * (1 - animationProgress) to Color.Transparent,
-        )
-    )
   Box(modifier = modifier.width(width).aspectRatio(1f), contentAlignment = Alignment.Center) {
-    val brush = linearGradient(colors = getTaskBgGradientColors(task = task))
-    Image(
-      painter = getTaskIconBgShape(task = task),
-      contentDescription = null,
-      modifier =
-        Modifier.fillMaxSize()
-          .graphicsLayer(
-            // This is important to make blending mode work.
-            alpha = 0.99f,
-            compositingStrategy = CompositingStrategy.Offscreen,
-            translationX = 80 * (1 - animationProgress),
-            rotationZ = -180 * (1 - animationProgress),
-          )
-          .drawWithContent {
-            drawContent()
-            drawRect(brush = brush, blendMode = BlendMode.SrcIn)
-            drawRect(brush = revealingBrush, blendMode = BlendMode.DstOut)
-          },
-      contentScale = ContentScale.FillHeight,
-    )
     var iconAnimationProgress = 0f
     if (animationProgress >= 0.8) {
       iconAnimationProgress = (animationProgress - 0.8f) / 0.2f
@@ -94,7 +53,7 @@ fun TaskIcon(
     if (iconVector != null) {
       Icon(
         iconVector,
-        tint = Color.White,
+        tint = MaterialTheme.colorScheme.primary,
         modifier =
           Modifier.size(width * 0.55f)
             .graphicsLayer { alpha = iconAnimationProgress }
@@ -104,23 +63,3 @@ fun TaskIcon(
     }
   }
 }
-
-@Composable
-private fun getTaskIconBgShape(task: Task): Painter {
-  val colorIndex: Int = task.index.coerceAtLeast(0) % SHAPES.size
-  return painterResource(SHAPES[colorIndex])
-}
-
-// @Preview(showBackground = true)
-// @Composable
-// fun TaskIconPreview() {
-//   for ((index, task) in TASKS.withIndex()) {
-//     task.index = index
-//   }
-//
-//   GalleryTheme {
-//     Column(modifier = Modifier.background(Color.Gray)) {
-//       TaskIcon(task = TASK_LLM_CHAT, width = 80.dp)
-//     }
-//   }
-// }

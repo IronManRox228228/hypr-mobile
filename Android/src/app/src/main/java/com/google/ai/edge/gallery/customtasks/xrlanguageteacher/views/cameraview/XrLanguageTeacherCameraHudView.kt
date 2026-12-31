@@ -16,6 +16,8 @@
 
 package com.google.ai.edge.gallery.customtasks.xrlanguageteacher.views.cameraview
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
@@ -45,8 +47,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -315,7 +315,7 @@ fun InitialThinkingBottomQuestionOverlay(
       }
       Surface(
         onClick = onStopThinking,
-        shape = CircleShape,
+        shape = HyprShapes.control,
         color = MaterialTheme.colorScheme.secondaryContainer,
         modifier = Modifier.size(48.dp),
       ) {
@@ -364,7 +364,7 @@ fun TopTeacherHudBubble(
     // border
     Surface(
       modifier = Modifier.fillMaxWidth().padding(top = 13.dp),
-      shape = RoundedCornerShape(22.dp),
+      shape = HyprShape(22.dp),
       color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.85f),
       border = BorderStroke(1.dp, MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.14f)),
       tonalElevation = 6.dp,
@@ -419,7 +419,7 @@ fun TopTeacherHudBubble(
 
         Surface(
           onClick = onToggleTts,
-          shape = CircleShape,
+          shape = HyprShapes.control,
           color = MaterialTheme.colorScheme.secondaryContainer,
           modifier = Modifier.size(40.dp),
         ) {
@@ -456,7 +456,7 @@ fun TopTeacherHudBubble(
       verticalAlignment = Alignment.CenterVertically,
     ) {
       Surface(
-        shape = CircleShape,
+        shape = HyprShapes.control,
         color = MaterialTheme.colorScheme.primaryContainer,
         shadowElevation = 4.dp,
       ) {
@@ -468,7 +468,7 @@ fun TopTeacherHudBubble(
         )
       }
       Surface(
-        shape = CircleShape,
+        shape = HyprShapes.control,
         color = MaterialTheme.colorScheme.secondaryContainer,
         shadowElevation = 4.dp,
         modifier =
@@ -742,7 +742,7 @@ internal fun CameraHudActionButton(
       Surface(
         onClick = onClick,
         enabled = enabled,
-        shape = CircleShape,
+        shape = HyprShapes.control,
         color = containerColor,
         border = BorderStroke(3.dp, borderColor),
         modifier = Modifier.fillMaxSize(),
@@ -819,7 +819,7 @@ fun SwitchToXrPill(
   Surface(
     onClick = onClick,
     enabled = enabled,
-    shape = CircleShape,
+    shape = HyprShapes.control,
     color = containerColor,
     border = BorderStroke(1.dp, borderColor),
     tonalElevation = 2.dp,

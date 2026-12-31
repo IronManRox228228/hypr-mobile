@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.customtasks.decisionlab
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,7 +32,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
@@ -147,7 +147,7 @@ internal fun DecisionDetailsSheet(
             else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (details.answer != null && details.certainty != null) {
-          Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+          Surface(shape = HyprShapes.control, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
             Text(
               text = certaintyLabel(details.certainty),
               style = MaterialTheme.typography.labelMedium,
@@ -194,7 +194,7 @@ internal fun DecisionDetailsSheet(
                 modifier =
                   Modifier.weight(1f)
                     .height(8.dp)
-                    .clip(CircleShape)
+                    .clip(HyprShapes.control)
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest)
               ) {
                 if (details.answer != null) {
@@ -202,7 +202,7 @@ internal fun DecisionDetailsSheet(
                     modifier =
                       Modifier.fillMaxHeight()
                         .fillMaxWidth(bar.probability.coerceIn(0.02f, 1f))
-                        .clip(CircleShape)
+                        .clip(HyprShapes.control)
                         .background(
                           if (bar.isSelected) MaterialTheme.colorScheme.primary
                           else MaterialTheme.colorScheme.primary.copy(alpha = 0.38f)

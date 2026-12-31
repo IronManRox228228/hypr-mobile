@@ -21,6 +21,7 @@ package com.google.ai.edge.gallery.ui.modelmanager
 // import com.google.ai.edge.gallery.ui.preview.TASK_TEST1
 // import com.google.ai.edge.gallery.ui.theme.GalleryTheme
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import androidx.compose.ui.platform.LocalContext
 
 import androidx.compose.foundation.background
@@ -36,7 +37,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Description
@@ -363,7 +363,7 @@ fun TaskHeader(
       if (task.experimental) {
         Box(modifier = Modifier.fillMaxWidth()) {
           Surface(
-            shape = CircleShape, // This creates the "pill" effect
+            shape = HyprShapes.control, // This creates the "pill" effect
             color = MaterialTheme.colorScheme.secondaryContainer,
             modifier =
               Modifier.align(Alignment.Center).graphicsLayer {

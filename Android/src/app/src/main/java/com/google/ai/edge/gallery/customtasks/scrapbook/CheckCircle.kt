@@ -15,11 +15,11 @@
  */
 package com.google.ai.edge.gallery.customtasks.scrapbook
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
@@ -39,7 +39,7 @@ fun CheckCircle(modifier: Modifier = Modifier, checked: Boolean, size: Dp = 20.d
     modifier =
       modifier
         .size(size)
-        .clip(CircleShape)
+        .clip(HyprShapes.control)
         .background(
           if (checked) MaterialTheme.colorScheme.primary
           else MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.85f)
@@ -49,7 +49,7 @@ fun CheckCircle(modifier: Modifier = Modifier, checked: Boolean, size: Dp = 20.d
           color =
             if (checked) MaterialTheme.colorScheme.primary
             else MaterialTheme.colorScheme.outlineVariant,
-          shape = CircleShape,
+          shape = HyprShapes.control,
         ),
   ) {
     if (checked) {

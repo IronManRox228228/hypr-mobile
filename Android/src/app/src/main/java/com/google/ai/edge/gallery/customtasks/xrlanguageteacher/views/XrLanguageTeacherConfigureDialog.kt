@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.customtasks.xrlanguageteacher.views
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,7 +28,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -107,7 +107,7 @@ fun ConfigureTeacherPreferencesDialog(
     properties = DialogProperties(usePlatformDefaultWidth = false),
   ) {
     Card(
-      shape = RoundedCornerShape(28.dp),
+      shape = HyprShape(28.dp),
       modifier =
         Modifier.padding(horizontal = DIALOG_HORIZONTAL_MARGIN)
           .widthIn(max = DIALOG_MAX_WIDTH)
@@ -178,7 +178,7 @@ fun ConfigureTeacherPreferencesDialog(
                 isNativeLanguagePicked &&
                 isLearnLanguagePicked &&
                 areSelectedLanguagesInstalled,
-            shape = RoundedCornerShape(24.dp),
+            shape = HyprShape(24.dp),
           ) {
             Icon(
               imageVector = Icons.Default.Check,

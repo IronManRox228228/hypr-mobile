@@ -15,6 +15,8 @@
  */
 package com.google.ai.edge.gallery.ui.common.textandvoiceinput
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,8 +28,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.KeyboardAlt
@@ -81,7 +81,7 @@ fun TextAndVoiceInput(
     // An icon button to switch between text and voice input.
     Box(
       modifier =
-        Modifier.clip(CircleShape)
+        Modifier.clip(HyprShapes.control)
           .then(
             if (!processing) {
               Modifier.clickable {
@@ -97,7 +97,7 @@ fun TextAndVoiceInput(
           .border(
             width = 1.dp,
             color = MaterialTheme.colorScheme.outlineVariant,
-            shape = CircleShape,
+            shape = HyprShapes.control,
           )
           .size(48.dp),
       contentAlignment = Alignment.Center,
@@ -119,12 +119,12 @@ fun TextAndVoiceInput(
         Row(
           modifier =
             Modifier.fillMaxWidth()
-              .clip(RoundedCornerShape(28.dp))
+              .clip(HyprShape(28.dp))
               .background(MaterialTheme.colorScheme.surface)
               .border(
                 width = 1.dp,
                 color = MaterialTheme.colorScheme.outlineVariant,
-                shape = RoundedCornerShape(28.dp),
+                shape = HyprShape(28.dp),
               )
               .heightIn(min = 48.dp),
           verticalAlignment = Alignment.CenterVertically,

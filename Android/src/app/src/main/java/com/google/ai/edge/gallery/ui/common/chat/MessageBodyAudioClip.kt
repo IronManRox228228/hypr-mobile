@@ -28,6 +28,6 @@ fun MessageBodyAudioClip(message: ChatMessageAudioClip, modifier: Modifier = Mod
     sampleRate = message.sampleRate,
     isRecording = false,
     modifier = Modifier.padding(end = 16.dp),
-    onDarkBg = true,
+    onDarkBg = message.side == ChatSide.USER,
   )
 }

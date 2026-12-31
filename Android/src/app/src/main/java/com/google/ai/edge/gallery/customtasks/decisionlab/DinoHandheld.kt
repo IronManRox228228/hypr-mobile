@@ -16,6 +16,8 @@
 
 package com.google.ai.edge.gallery.customtasks.decisionlab
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -39,8 +41,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.PlayArrow
@@ -164,7 +164,7 @@ internal fun DinoHandheldBody(
 ) {
   Surface(
     shape =
-      RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomEnd = 48.dp, bottomStart = 16.dp),
+      HyprShape(topStart = 16.dp, topEnd = 16.dp, bottomEnd = 48.dp, bottomStart = 16.dp),
     color = MaterialTheme.colorScheme.surfaceContainer,
     border = BorderStroke(6.dp, MaterialTheme.colorScheme.surfaceContainerHigh),
     modifier = modifier.fillMaxWidth().testTag("dino_handheld_body"),
@@ -209,7 +209,7 @@ internal fun DinoHandheldBody(
 
       // Game area: Play / Reset, the screen, the hint and the action buttons in one container.
       Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = HyprShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth().testTag("dino_handheld_control_deck"),
       ) {
@@ -282,7 +282,7 @@ internal fun DinoHandheldBody(
               Modifier.rotate(-30f)
                 .width(2.5.dp)
                 .height(14.dp)
-                .clip(CircleShape)
+                .clip(HyprShapes.control)
                 .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.18f))
           )
         }
@@ -461,7 +461,7 @@ private fun DinoScreenBezel(isLedActive: Boolean, screen: @Composable () -> Unit
       if (isLedActive) R.string.dino_game_led_active_cd else R.string.dino_game_led_idle_cd
     )
   Surface(
-    shape = RoundedCornerShape(16.dp),
+    shape = HyprShape(16.dp),
     color = bezelColor,
     modifier = Modifier.fillMaxWidth().testTag("dino_handheld_bezel"),
   ) {
@@ -479,7 +479,7 @@ private fun DinoScreenBezel(isLedActive: Boolean, screen: @Composable () -> Unit
         }
       }
       // Backlit color screen clipped to the inner corner.
-      Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))) { screen() }
+      Box(modifier = Modifier.fillMaxWidth().clip(HyprShape(8.dp))) { screen() }
       Box(modifier = Modifier.fillMaxWidth().height(28.dp)) {
         Row(
           modifier = Modifier.align(Alignment.CenterStart),
@@ -489,7 +489,7 @@ private fun DinoScreenBezel(isLedActive: Boolean, screen: @Composable () -> Unit
           Box(
             modifier =
               Modifier.size(8.dp)
-                .clip(CircleShape)
+                .clip(HyprShapes.control)
                 .background(if (isLedActive) ledActiveColor else colors.outline)
                 .semantics { contentDescription = ledCd }
           )
@@ -587,7 +587,7 @@ private fun DinoRoundButton(action: DinoRoundAction) {
             scaleX = pressScale
             scaleY = pressScale
           }
-          .clip(CircleShape)
+          .clip(HyprShapes.control)
           .background(container)
           .then(pressFeedback)
           .then(gesture)
@@ -635,7 +635,7 @@ internal fun DinoHandheldTelemetryCard(
   visionPreview: (@Composable () -> Unit)? = null,
 ) {
   Surface(
-    shape = RoundedCornerShape(16.dp),
+    shape = HyprShape(16.dp),
     color = MaterialTheme.colorScheme.surfaceContainer,
     modifier = modifier.fillMaxWidth().testTag("dino_decision_panel"),
   ) {
@@ -700,14 +700,14 @@ internal fun DinoHandheldTelemetryCard(
               modifier =
                 Modifier.weight(1f)
                   .height(8.dp)
-                  .clip(CircleShape)
+                  .clip(HyprShapes.control)
                   .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             ) {
               Box(
                 modifier =
                   Modifier.fillMaxHeight()
                     .fillMaxWidth(row.probability.coerceIn(0.02f, 1f))
-                    .clip(CircleShape)
+                    .clip(HyprShapes.control)
                     .background(
                       if (row.isWinner) MaterialTheme.colorScheme.primary
                       else MaterialTheme.colorScheme.primary.copy(alpha = 0.38f)

@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.llmsingleturn
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import android.content.ClipData
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -35,7 +36,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContentCopy
@@ -226,7 +226,7 @@ fun PromptTemplatesPanel(
                 Modifier.fillMaxWidth()
                   .padding(16.dp)
                   .padding(bottom = 40.dp)
-                  .clip(MessageBubbleShape(radius = bubbleBorderRadius))
+                  .clip(MessageBubbleShape)
                   .background(MaterialTheme.customColors.agentBubbleBgColor)
                   .padding(16.dp)
                   .focusRequester(focusRequester),
@@ -272,7 +272,7 @@ fun PromptTemplatesPanel(
               verticalAlignment = Alignment.CenterVertically,
               horizontalArrangement = Arrangement.spacedBy(4.dp),
               modifier =
-                Modifier.clip(CircleShape)
+                Modifier.clip(HyprShapes.control)
                   .background(
                     if (isFullPromptOn) MaterialTheme.colorScheme.secondaryContainer
                     else MaterialTheme.customColors.agentBubbleBgColor
@@ -286,7 +286,7 @@ fun PromptTemplatesPanel(
                   .border(
                     width = 1.dp,
                     color = MaterialTheme.colorScheme.surface,
-                    shape = CircleShape,
+                    shape = HyprShapes.control,
                   )
                   .padding(horizontal = 12.dp),
             ) {
@@ -453,7 +453,7 @@ fun PromptTemplatesPanel(
                 Box(
                   modifier =
                     Modifier.padding(end = 16.dp)
-                      .clip(CircleShape)
+                      .clip(HyprShapes.control)
                       .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                       .clickable { expandedStates[prompt] = !isExpanded }
                       .padding(vertical = 1.dp, horizontal = 6.dp)

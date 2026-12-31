@@ -16,6 +16,8 @@
 
 package com.google.ai.edge.gallery.customtasks.xrlanguageteacher.views
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -33,8 +35,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -97,7 +97,7 @@ import com.google.ai.edge.gallery.ui.modelmanager.languagePackStatusText
 private val PERSONA_ACTION_BUTTON_SIZE = 32.dp
 
 /** Shape of the language dropdown menus, matching the Saved tab's language menu. */
-private val LANGUAGE_MENU_SHAPE = RoundedCornerShape(16.dp)
+private val LANGUAGE_MENU_SHAPE = HyprShape(16.dp)
 
 /** Height of a language dropdown's title row: the title's line height. */
 private val LABEL_ROW_HEIGHT = 24.dp
@@ -470,7 +470,7 @@ private fun LanguageDropdownField(
     Box(modifier = Modifier.fillMaxWidth()) {
       Surface(
         onClick = { expanded = !expanded },
-        shape = CircleShape,
+        shape = HyprShapes.control,
         color = MaterialTheme.colorScheme.surfaceBright,
         modifier =
           Modifier.fillMaxWidth().height(52.dp).onGloballyPositioned { coordinates ->
@@ -523,7 +523,7 @@ private fun LanguageDropdownField(
           DropdownMenuItem(
             modifier =
               Modifier.padding(horizontal = 4.dp)
-                .clip(CircleShape)
+                .clip(HyprShapes.control)
                 .background(
                   if (isCurrent) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
                 )
@@ -641,7 +641,7 @@ private fun PersonaOptionCard(
 ) {
   Surface(
     onClick = onSelect,
-    shape = RoundedCornerShape(16.dp),
+    shape = HyprShape(16.dp),
     color =
       if (isSelected) MaterialTheme.colorScheme.primaryContainer
       else MaterialTheme.colorScheme.surfaceBright,
@@ -705,7 +705,7 @@ private fun TeacherResponseExample(persona: CharacterPersona, learnLanguage: Lan
 
   Surface(
     modifier = Modifier.fillMaxWidth(),
-    shape = RoundedCornerShape(20.dp),
+    shape = HyprShape(20.dp),
     color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
   ) {
     Column(

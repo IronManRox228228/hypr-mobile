@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.customtasks.photocheck
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,7 +27,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Error
@@ -73,7 +73,7 @@ data class DecisionTileData(
 fun DecisionTiles(tiles: List<DecisionTileData>, modifier: Modifier = Modifier) {
   if (tiles.isEmpty()) return
   Surface(
-    shape = RoundedCornerShape(12.dp),
+    shape = HyprShape(12.dp),
     color = MaterialTheme.colorScheme.surfaceContainer,
     modifier = modifier.fillMaxWidth(),
   ) {
@@ -119,7 +119,7 @@ private fun DecisionText(tile: DecisionTileData, modifier: Modifier) {
 @Composable
 private fun DecisionResult(tile: DecisionTileData, text: String) {
   if (tile.resultIsChip) {
-    Surface(shape = RoundedCornerShape(8.dp), color = tile.accentColor.copy(alpha = 0.12f)) {
+    Surface(shape = HyprShape(8.dp), color = tile.accentColor.copy(alpha = 0.12f)) {
       Text(
         text = text,
         style = MaterialTheme.typography.labelMedium,

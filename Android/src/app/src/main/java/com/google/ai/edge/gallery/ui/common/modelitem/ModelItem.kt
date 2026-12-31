@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common.modelitem
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
@@ -30,7 +31,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
@@ -136,7 +136,7 @@ fun ModelItem(
   var isExpanded by remember(model.name, expanded) { mutableStateOf(expanded ?: isBestOverall) }
 
   val isDownloadFailed = downloadStatus?.status == ModelDownloadStatusType.FAILED
-  val cardShape = RoundedCornerShape(size = 12.dp)
+  val cardShape = HyprShape(size = 12.dp)
   val isCardHighlighted = highlightedModelName == model.name && modelVariants.isEmpty()
 
   var boxModifier =
@@ -386,7 +386,7 @@ fun ModelItem(
                     )
                   }
 
-                  val variantShape = RoundedCornerShape(12.dp)
+                  val variantShape = HyprShape(12.dp)
                   val isVariantHighlighted = highlightedModelName == variantModel.name
                   val containerModifier =
                     Modifier.fillMaxWidth()

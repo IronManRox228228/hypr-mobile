@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.benchmark
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -28,7 +29,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -70,7 +70,7 @@ fun BenchmarkModelPicker(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(4.dp),
     modifier =
-      Modifier.clip(RoundedCornerShape(8.dp))
+      Modifier.clip(HyprShape(8.dp))
         .clickable { showBottomSheet = true }
         .background(MaterialTheme.colorScheme.secondaryContainer)
         .padding(4.dp)

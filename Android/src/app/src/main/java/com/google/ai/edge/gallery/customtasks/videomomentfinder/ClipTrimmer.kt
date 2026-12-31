@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.customtasks.videomomentfinder
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.util.Log
@@ -38,7 +39,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -253,7 +253,7 @@ fun ClipTrimmer(
       Box(modifier = Modifier.fillMaxWidth().height(20.dp)) {
         if (playheadViewportPx in 0f..totalWidthPx) {
           Surface(
-            shape = RoundedCornerShape(10.dp),
+            shape = HyprShape(10.dp),
             color = surfaceContainerHighestDark,
             modifier =
               Modifier.offset { IntOffset(clampedBadgeX.roundToInt(), 0) }
@@ -282,7 +282,7 @@ fun ClipTrimmer(
         modifier =
           Modifier.fillMaxWidth()
             .height(trackHeightDp)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(HyprShape(8.dp))
             .background(surfaceContainerDark)
       ) {
         // Main interactive canvas box
@@ -420,7 +420,7 @@ fun ClipTrimmer(
                 .width(handleWidthDp)
                 .offset { IntOffset(leftHandleOffsetPx.roundToInt(), 0) }
                 .clip(
-                  RoundedCornerShape(
+                  HyprShape(
                     topStart = 8.dp,
                     bottomStart = 8.dp,
                     topEnd = 0.dp,
@@ -473,7 +473,7 @@ fun ClipTrimmer(
                 .width(handleWidthDp)
                 .offset { IntOffset(rightHandleOffsetPx.roundToInt(), 0) }
                 .clip(
-                  RoundedCornerShape(
+                  HyprShape(
                     topStart = 0.dp,
                     bottomStart = 0.dp,
                     topEnd = 8.dp,
@@ -526,11 +526,11 @@ fun ClipTrimmer(
                   .offset { IntOffset((playheadViewportPx - playheadHalfWidthPx).roundToInt(), 0) }
                   .shadow(
                     elevation = 3.dp,
-                    shape = RoundedCornerShape(2.dp),
+                    shape = HyprShape(2.dp),
                     ambientColor = Color.Black.copy(alpha = 0.8f),
                     spotColor = Color.Black.copy(alpha = 1f),
                   )
-                  .clip(RoundedCornerShape(2.dp))
+                  .clip(HyprShape(2.dp))
                   .background(Color.White)
             )
           }

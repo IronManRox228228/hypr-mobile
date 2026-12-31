@@ -15,6 +15,7 @@
  */
 package com.google.ai.edge.gallery.customtasks.mobileactions
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.Manifest
 import android.content.pm.PackageManager
 import android.content.res.Resources
@@ -50,7 +51,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
@@ -654,13 +654,13 @@ fun MainUi(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelLarge,
                 modifier =
-                  Modifier.clip(RoundedCornerShape(12.dp))
+                  Modifier.clip(HyprShape(12.dp))
                     .clickable(enabled = !uiState.processing) { send(item.prompt) }
                     .background(color = MaterialTheme.colorScheme.surfaceContainerLow)
                     .border(
                       width = 1.dp,
                       color = MaterialTheme.colorScheme.outlineVariant,
-                      shape = RoundedCornerShape(12.dp),
+                      shape = HyprShape(12.dp),
                     )
                     .padding(all = 12.dp),
               )

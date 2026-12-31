@@ -16,6 +16,8 @@
 
 package com.google.ai.edge.gallery.customtasks.xrlanguageteacher.views.cameraview
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.LinearEasing
@@ -44,8 +46,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Check
@@ -110,7 +110,7 @@ private val SAVE_BUTTON_HEIGHT = ACTION_BUTTON_HEIGHT
 
 /**
  * Active lesson bottom sheet for Mockups (c), (d), (e), and (f), combining:
- * - `surfaceContainerHigh` rounded sheet container (`RoundedCornerShape(topStart = 28.dp, topEnd =
+ * - `surfaceContainerHigh` rounded sheet container (`HyprShape(topStart = 28.dp, topEnd =
  *   28.dp)`) with a top-right close button that calls [onScanNewObject], plus a centered title:
  *   `"Vocab found"` when there is a vocabulary card, or a smaller `"Want to learn more about
  *   this?"` otherwise,
@@ -172,7 +172,7 @@ fun ActiveLessonBottomSheet(
 
   Surface(
     modifier = modifier.fillMaxWidth(),
-    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    shape = HyprShape(topStart = 28.dp, topEnd = 28.dp),
     color = MaterialTheme.colorScheme.surfaceContainerHigh,
   ) {
     Box(modifier = Modifier.fillMaxWidth()) {
@@ -327,7 +327,7 @@ fun ActiveLessonBottomSheet(
                             } else {
                               MaterialTheme.colorScheme.outlineVariant
                             },
-                          shape = CircleShape,
+                          shape = HyprShapes.control,
                         )
                   )
                 }
@@ -423,7 +423,7 @@ private fun VocabLessonCardShimmerPlaceholder(capturedBitmap: Bitmap?) {
   // Mirrors the VocabLessonCard layout so nothing jumps when the card arrives.
   Surface(
     modifier = Modifier.fillMaxWidth(),
-    shape = RoundedCornerShape(24.dp),
+    shape = HyprShape(24.dp),
     color = MaterialTheme.colorScheme.surfaceContainerLow,
   ) {
     Column(
@@ -436,13 +436,13 @@ private fun VocabLessonCardShimmerPlaceholder(capturedBitmap: Bitmap?) {
             bitmap = thumbnailImageBitmap,
             contentDescription = stringResource(R.string.xrteacher_identified_object),
             contentScale = ContentScale.Crop,
-            modifier = Modifier.size(VOCAB_THUMBNAIL_SIZE).clip(RoundedCornerShape(16.dp)),
+            modifier = Modifier.size(VOCAB_THUMBNAIL_SIZE).clip(HyprShape(16.dp)),
           )
         } else {
           Box(
             modifier =
               Modifier.size(VOCAB_THUMBNAIL_SIZE)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(HyprShape(16.dp))
                 .background(shimmerBrush)
           )
         }
@@ -452,26 +452,26 @@ private fun VocabLessonCardShimmerPlaceholder(capturedBitmap: Bitmap?) {
             modifier =
               Modifier.height(24.dp)
                 .width(136.dp)
-                .clip(RoundedCornerShape(8.dp))
+                .clip(HyprShape(8.dp))
                 .background(shimmerBrush)
           )
           Box(
             modifier =
               Modifier.height(16.dp)
                 .width(96.dp)
-                .clip(RoundedCornerShape(6.dp))
+                .clip(HyprShape(6.dp))
                 .background(shimmerBrush)
           )
         }
         Spacer(modifier = Modifier.width(8.dp))
-        Box(modifier = Modifier.size(40.dp).clip(CircleShape).background(shimmerBrush))
+        Box(modifier = Modifier.size(40.dp).clip(HyprShapes.control).background(shimmerBrush))
       }
 
       Box(
         modifier =
           Modifier.fillMaxWidth()
             .height(64.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(HyprShape(12.dp))
             .background(shimmerBrush)
       )
 
@@ -479,7 +479,7 @@ private fun VocabLessonCardShimmerPlaceholder(capturedBitmap: Bitmap?) {
         modifier =
           Modifier.fillMaxWidth()
             .height(SAVE_BUTTON_HEIGHT)
-            .clip(CircleShape)
+            .clip(HyprShapes.control)
             .background(shimmerBrush)
       )
     }
@@ -567,7 +567,7 @@ private fun SaveToVocabButton(
         showUnsaveConfirmation = true
       }
     },
-    shape = CircleShape,
+    shape = HyprShapes.control,
     color = containerColor,
     contentColor = contentColor,
     modifier = modifier.fillMaxWidth().height(SAVE_BUTTON_HEIGHT).semantics { role = Role.Switch },
@@ -705,7 +705,7 @@ private fun FollowUpLessonControls(
               Surface(
                 onClick = onStartRecording,
                 enabled = enabled,
-                shape = CircleShape,
+                shape = HyprShapes.control,
                 color = followUpContainerColor,
                 modifier = Modifier.weight(1f).height(FOLLOW_UP_BUTTON_HEIGHT),
               ) {
@@ -768,7 +768,7 @@ private fun FollowUpLessonControls(
           Surface(
             onClick = onScanNewObject,
             enabled = enabled,
-            shape = CircleShape,
+            shape = HyprShapes.control,
             color =
               if (enabled) {
                 MaterialTheme.colorScheme.surfaceContainerHighest
@@ -855,7 +855,7 @@ private fun FollowUpLessonControls(
           }
           Surface(
             onClick = onStopThinking,
-            shape = CircleShape,
+            shape = HyprShapes.control,
             color = MaterialTheme.colorScheme.secondaryContainer,
             modifier = Modifier.size(48.dp),
           ) {

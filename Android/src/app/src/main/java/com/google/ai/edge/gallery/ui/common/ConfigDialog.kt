@@ -19,6 +19,8 @@ package com.google.ai.edge.gallery.ui.common
 // import androidx.compose.ui.tooling.preview.Preview
 // import com.google.ai.edge.gallery.ui.preview.MODEL_TEST1
 // import com.google.ai.edge.gallery.ui.theme.GalleryTheme
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -50,7 +52,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -590,7 +591,7 @@ fun TextInputRow(config: TextInputConfig, values: SnapshotStateMap<String, Any>)
                 color =
                   if (isFocused) MaterialTheme.colorScheme.primary
                   else MaterialTheme.colorScheme.outline,
-                shape = RoundedCornerShape(4.dp),
+                shape = HyprShape(4.dp),
               )
               .padding(horizontal = 10.dp, vertical = 8.dp)
         ) {
@@ -715,7 +716,7 @@ fun NumberSliderRow(config: NumberSliderConfig, values: SnapshotStateMap<String,
               color =
                 if (isFocused) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.outline,
-              shape = RoundedCornerShape(4.dp),
+              shape = HyprShape(4.dp),
             )
         ) {
           Box(modifier = Modifier.padding(8.dp)) { innerTextField() }
@@ -872,9 +873,9 @@ fun BottomSheetSelectorRow(
       verticalAlignment = Alignment.CenterVertically,
       modifier =
         Modifier.height(40.dp)
-          .clip(CircleShape)
+          .clip(HyprShapes.control)
           .clickable { showBottomSheet = true }
-          .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+          .border(1.dp, MaterialTheme.colorScheme.outline, HyprShapes.control)
           .padding(start = 12.dp, end = 8.dp),
     ) {
       Text(
@@ -1023,7 +1024,7 @@ private fun AsrAudioSection(uiState: ConfigAsrSectionUiState, actions: ConfigAud
     Box(
       modifier =
         Modifier.fillMaxWidth()
-          .clip(RoundedCornerShape(12.dp))
+          .clip(HyprShape(12.dp))
           .background(MaterialTheme.colorScheme.surfaceContainerHighest)
           .clickable { showAsrModelMenu = !showAsrModelMenu }
           .padding(horizontal = 14.dp, vertical = 12.dp)
@@ -1115,7 +1116,7 @@ private fun TtsAudioSection(uiState: ConfigTtsSectionUiState, actions: ConfigAud
     Box(
       modifier =
         Modifier.fillMaxWidth()
-          .clip(RoundedCornerShape(12.dp))
+          .clip(HyprShape(12.dp))
           .background(MaterialTheme.colorScheme.surfaceContainerHighest)
           .clickable { showTtsModelMenu = !showTtsModelMenu }
           .padding(horizontal = 14.dp, vertical = 12.dp)
@@ -1324,7 +1325,7 @@ private fun MissingOfflineVoiceBanner(languageCode: String?) {
   Column(
     modifier =
       Modifier.fillMaxWidth()
-        .clip(RoundedCornerShape(12.dp))
+        .clip(HyprShape(12.dp))
         .background(MaterialTheme.colorScheme.errorContainer)
         .padding(12.dp),
     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -1413,7 +1414,7 @@ private fun AudioLanguageDropdownSection(
     Box(
       modifier =
         Modifier.fillMaxWidth()
-          .clip(RoundedCornerShape(12.dp))
+          .clip(HyprShape(12.dp))
           .background(MaterialTheme.colorScheme.surfaceContainerHighest)
           .clickable {
             val willExpand = !expanded
@@ -1578,7 +1579,7 @@ private fun TtsVoiceDropdownSection(
       modifier =
         Modifier.fillMaxWidth()
           .alpha(if (isVoiceListLoading) 0.38f else 1f)
-          .clip(RoundedCornerShape(12.dp))
+          .clip(HyprShape(12.dp))
           .background(MaterialTheme.colorScheme.surfaceContainerHighest)
           .clickable(enabled = !isVoiceListLoading) {
             if (showVoiceMenu) {
@@ -1799,9 +1800,9 @@ fun DropdownRow(config: DropdownConfig, values: SnapshotStateMap<String, Any>) {
         modifier =
           Modifier.fillMaxWidth()
             .height(40.dp)
-            .clip(CircleShape)
+            .clip(HyprShapes.control)
             .clickable(role = Role.DropdownList) { expanded = true }
-            .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+            .border(1.dp, MaterialTheme.colorScheme.outline, HyprShapes.control)
             .padding(start = 12.dp, end = 8.dp),
       ) {
         Text(

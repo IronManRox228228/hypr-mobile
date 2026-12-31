@@ -16,6 +16,8 @@
 
 package com.google.ai.edge.gallery.ui.common.onboarding
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -38,8 +40,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -161,7 +161,7 @@ fun OnboardingDialogContent(
     properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
   ) {
     Card(
-      shape = RoundedCornerShape(28.dp),
+      shape = HyprShape(28.dp),
       modifier = modifier.fillMaxWidth().fillMaxHeight(0.8f),
       colors =
         CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
@@ -211,7 +211,7 @@ fun OnboardingDialogContent(
                 coroutineScope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
               }
             },
-            shape = RoundedCornerShape(24.dp),
+            shape = HyprShape(24.dp),
           ) {
             Icon(
               imageVector =
@@ -269,7 +269,7 @@ fun OnboardingPageIndicator(pageCount: Int, currentPage: Int, modifier: Modifier
             ),
           label = "indicator_color_$i",
         )
-      Box(modifier = Modifier.height(8.dp).width(width).clip(CircleShape).background(color))
+      Box(modifier = Modifier.height(8.dp).width(width).clip(HyprShapes.control).background(color))
     }
   }
 }
@@ -301,7 +301,7 @@ fun OnboardingPage(page: OnboardingPageInfo, modifier: Modifier = Modifier) {
         painter = page.imagePainter,
         contentDescription = null,
         contentScale = ContentScale.Crop,
-        modifier = Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(20.dp)),
+        modifier = Modifier.fillMaxWidth().height(180.dp).clip(HyprShape(20.dp)),
       )
       Spacer(modifier = Modifier.height(16.dp))
     } else if (page.imageRes != 0) {
@@ -309,7 +309,7 @@ fun OnboardingPage(page: OnboardingPageInfo, modifier: Modifier = Modifier) {
         painter = painterResource(page.imageRes),
         contentDescription = null,
         contentScale = ContentScale.FillWidth,
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)),
+        modifier = Modifier.fillMaxWidth().clip(HyprShape(20.dp)),
       )
       Spacer(modifier = Modifier.height(16.dp))
     }

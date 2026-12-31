@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common.chat
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +25,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.InsertChart
 import androidx.compose.material3.Icon
@@ -85,7 +85,7 @@ fun LiveMetricsToggleButton(
     checked = checked,
     onCheckedChange = { onToggle() },
     enabled = enabled,
-    shape = CircleShape,
+    shape = HyprShapes.control,
     color = containerColor,
     contentColor = contentColor,
     modifier = modifier.height(40.dp).widthIn(min = 40.dp),

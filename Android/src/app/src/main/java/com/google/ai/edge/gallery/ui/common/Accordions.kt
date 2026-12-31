@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -29,7 +30,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowRight
 import androidx.compose.material.icons.rounded.ArrowDropDown
@@ -64,7 +64,7 @@ fun Accordions(
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(6.dp),
       modifier =
-        Modifier.clip(RoundedCornerShape(8.dp))
+        Modifier.clip(HyprShape(8.dp))
           .clickable { onExpandedChange(!expanded) }
           .fillMaxWidth(),
     ) {

@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.customtasks.videomomentfinder
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -32,7 +33,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
@@ -342,7 +342,7 @@ fun ClipEditorScreen(
           modifier =
             Modifier.fillMaxWidth()
               .weight(1f)
-              .clip(RoundedCornerShape(8.dp))
+              .clip(HyprShape(8.dp))
               .background(Color.Black),
           contentAlignment = Alignment.Center,
         ) {

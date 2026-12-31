@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.customtasks.smartalbum
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -38,7 +39,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Notifications
@@ -182,7 +182,7 @@ fun SmartAlbumAnalysisProgressCard(
     }
 
   Surface(
-    shape = RoundedCornerShape(16.dp),
+    shape = HyprShape(16.dp),
     color = MaterialTheme.colorScheme.surfaceContainer,
     shadowElevation = 6.dp,
     modifier =
@@ -240,7 +240,7 @@ fun SmartAlbumAnalysisProgressCard(
       Row(verticalAlignment = Alignment.CenterVertically) {
         // Pause / Resume button
         Surface(
-          shape = RoundedCornerShape(20.dp),
+          shape = HyprShape(20.dp),
           color = MaterialTheme.colorScheme.primaryContainer,
           modifier =
             Modifier.clickable {
@@ -669,7 +669,7 @@ fun SmartAlbumExpandableAnalysisProgressCard(
     else stringResource(R.string.smartalbum_analyzing_photos)
 
   Surface(
-    shape = RoundedCornerShape(16.dp),
+    shape = HyprShape(16.dp),
     color = MaterialTheme.colorScheme.surfaceContainer,
     shadowElevation = 6.dp,
     modifier =
@@ -727,7 +727,7 @@ fun SmartAlbumExpandableAnalysisProgressCard(
 
           // Pause / Resume All Button
           Surface(
-            shape = RoundedCornerShape(20.dp),
+            shape = HyprShape(20.dp),
             color = MaterialTheme.colorScheme.primaryContainer,
             modifier =
               Modifier.clickable {
@@ -776,7 +776,7 @@ fun SmartAlbumExpandableAnalysisProgressCard(
 @Composable
 private fun CollectionStatusCard(item: CollectionIndexingStatus, modifier: Modifier = Modifier) {
   Surface(
-    shape = RoundedCornerShape(12.dp),
+    shape = HyprShape(12.dp),
     color = MaterialTheme.colorScheme.surfaceContainerHigh,
     modifier = modifier.fillMaxWidth(),
   ) {
@@ -807,7 +807,7 @@ private fun CollectionStatusCard(item: CollectionIndexingStatus, modifier: Modif
         Spacer(modifier = Modifier.width(8.dp))
         if (item.buttonText != null) {
           Surface(
-            shape = RoundedCornerShape(20.dp),
+            shape = HyprShape(20.dp),
             color = MaterialTheme.colorScheme.primaryContainer,
             modifier = Modifier.clickable { item.onButtonClick?.invoke() },
           ) {
@@ -837,7 +837,7 @@ private fun CollectionStatusCard(item: CollectionIndexingStatus, modifier: Modif
       Spacer(modifier = Modifier.height(10.dp))
       LinearProgressIndicator(
         progress = { (item.percent / 100f).coerceIn(0f, 1f) },
-        modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
+        modifier = Modifier.fillMaxWidth().height(4.dp).clip(HyprShape(2.dp)),
         color = MaterialTheme.colorScheme.primary,
         trackColor = MaterialTheme.colorScheme.surfaceVariant,
       )

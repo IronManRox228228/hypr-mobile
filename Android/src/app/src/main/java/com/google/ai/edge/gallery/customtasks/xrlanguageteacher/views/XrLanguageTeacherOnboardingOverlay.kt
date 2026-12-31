@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.customtasks.xrlanguageteacher.views
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.graphics.drawable.AnimatedImageDrawable
@@ -41,7 +42,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -150,7 +150,7 @@ fun XrLanguageTeacherOnboardingOverlay(
       }
     }
     Card(
-      shape = RoundedCornerShape(28.dp),
+      shape = HyprShape(28.dp),
       modifier =
         Modifier.padding(horizontal = DIALOG_HORIZONTAL_MARGIN)
           .widthIn(max = DIALOG_MAX_WIDTH)
@@ -243,7 +243,7 @@ fun XrLanguageTeacherOnboardingOverlay(
                 (availableNativeLanguages.isNotEmpty() &&
                   isLearnLanguagePicked &&
                   areSelectedLanguagesInstalled),
-            shape = RoundedCornerShape(24.dp),
+            shape = HyprShape(24.dp),
           ) {
             Icon(
               imageVector =
@@ -304,7 +304,7 @@ private fun OnboardingIntroPage(card: OnboardingPageInfo, isCurrentPage: Boolean
       modifier =
         Modifier.fillMaxWidth()
           .height(ONBOARDING_MEDIA_HEIGHT)
-          .clip(RoundedCornerShape(24.dp))
+          .clip(HyprShape(24.dp))
           .then(panelBackground)
           // An animation fills the panel's height: its own transparent margins frame the phone,
           // which grows past them, up to the panel's edge, when it zooms in. Asset images bring

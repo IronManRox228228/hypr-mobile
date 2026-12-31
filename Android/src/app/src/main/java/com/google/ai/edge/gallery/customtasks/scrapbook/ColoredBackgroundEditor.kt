@@ -15,6 +15,7 @@
  */
 package com.google.ai.edge.gallery.customtasks.scrapbook
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.LinearGradient
@@ -39,7 +40,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material3.Button
@@ -126,7 +126,7 @@ fun ColoredBackgroundEditor(bitmapSize: Size, onDismiss: () -> Unit, onDone: (Bi
   var showColorPickerSheet by remember { mutableStateOf(false) }
 
   Dialog(onDismissRequest = onDismiss) {
-    Card(modifier = Modifier.fillMaxWidth().padding(0.dp), shape = RoundedCornerShape(16.dp)) {
+    Card(modifier = Modifier.fillMaxWidth().padding(0.dp), shape = HyprShape(16.dp)) {
       Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // Fill mode selector.
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -182,11 +182,11 @@ fun ColoredBackgroundEditor(bitmapSize: Size, onDismiss: () -> Unit, onDone: (Bi
           modifier =
             Modifier.fillMaxWidth()
               .aspectRatio(1f)
-              .clip(RoundedCornerShape(COLOR_STOP_HANDLE_SIZE_DP / 2))
+              .clip(HyprShape(COLOR_STOP_HANDLE_SIZE_DP / 2))
               .border(
                 width = 1.dp,
                 color = MaterialTheme.colorScheme.outlineVariant,
-                shape = RoundedCornerShape(COLOR_STOP_HANDLE_SIZE_DP / 2),
+                shape = HyprShape(COLOR_STOP_HANDLE_SIZE_DP / 2),
               ),
           contentAlignment = Alignment.Center,
         ) {

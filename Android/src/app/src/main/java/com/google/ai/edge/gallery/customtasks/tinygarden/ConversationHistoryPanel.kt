@@ -108,13 +108,11 @@ fun ConversationHistoryPanel(
       for (message in uiState.messages) {
         var hAlign: Alignment.Horizontal = Alignment.End
         var backgroundColor: Color = MaterialTheme.customColors.userBubbleBgColor
-        var hardCornerAtLeftOrRight = false
         var extraPaddingStart = 48.dp
         var extraPaddingEnd = 0.dp
         if (message.side == ChatSide.AGENT) {
           hAlign = Alignment.Start
           backgroundColor = MaterialTheme.customColors.agentBubbleBgColor
-          hardCornerAtLeftOrRight = true
           extraPaddingStart = 0.dp
           extraPaddingEnd = 48.dp
         } else if (message.side == ChatSide.SYSTEM) {
@@ -155,10 +153,7 @@ fun ConversationHistoryPanel(
                     Box(
                       modifier =
                         Modifier.clip(
-                            MessageBubbleShape(
-                              radius = bubbleBorderRadius,
-                              hardCornerAtLeftOrRight = hardCornerAtLeftOrRight,
-                            )
+                            MessageBubbleShape
                           )
                           .background(backgroundColor)
                     ) {

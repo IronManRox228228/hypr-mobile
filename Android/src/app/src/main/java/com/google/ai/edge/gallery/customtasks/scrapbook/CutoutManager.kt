@@ -15,6 +15,7 @@
  */
 package com.google.ai.edge.gallery.customtasks.scrapbook
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -44,7 +45,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -188,7 +188,7 @@ fun CutoutManager(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         modifier =
-                          Modifier.clip(CircleShape)
+                          Modifier.clip(HyprShapes.control)
                             .clickable {
                               if (allCutoutsSelected) {
                                 viewModel.deselectAllCutouts()
@@ -208,7 +208,7 @@ fun CutoutManager(
                       // Show how many are selected with a cancel button.
                       Row(
                         modifier =
-                          Modifier.clip(CircleShape)
+                          Modifier.clip(HyprShapes.control)
                             .clickable { exitMultiSelectMode() }
                             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                             .padding(horizontal = 8.dp, vertical = 4.dp),
@@ -334,14 +334,14 @@ fun CutoutManager(
                     Row(
                       modifier =
                         Modifier.padding(bottom = 8.dp)
-                          .clip(CircleShape)
+                          .clip(HyprShapes.control)
                           .background(
                             MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.95f)
                           )
                           .border(
                             width = 1.dp,
                             color = MaterialTheme.colorScheme.outlineVariant,
-                            shape = CircleShape,
+                            shape = HyprShapes.control,
                           )
                     ) {
                       // Delete.

@@ -15,6 +15,7 @@
  */
 package com.google.ai.edge.gallery.customtasks.scrapbook
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
 import android.graphics.ComposeShader
@@ -44,7 +45,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -242,7 +242,7 @@ private fun SatValPanel(
       Modifier.fillMaxWidth()
         .aspectRatio(1f)
         .emitDragGesture(interactionSource)
-        .clip(RoundedCornerShape(12.dp))
+        .clip(HyprShape(12.dp))
   ) {
     val cornerRadius = 12.dp.toPx()
     val satValSize = size

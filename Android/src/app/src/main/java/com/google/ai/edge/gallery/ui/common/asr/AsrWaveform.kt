@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common.asr
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
@@ -35,7 +36,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Close
@@ -112,7 +112,7 @@ fun AsrWaveformBars(
       val effectiveLevel = baseLevel * envelope * wave
       val barHeight = 4.dp + (22.dp * effectiveLevel.coerceIn(0f, 1f))
 
-      Box(modifier = Modifier.width(3.dp).height(barHeight).background(barColor, CircleShape))
+      Box(modifier = Modifier.width(3.dp).height(barHeight).background(barColor, HyprShapes.control))
     }
   }
 }
@@ -192,13 +192,13 @@ fun AsrRecordingPill(
           Modifier.matchParentSize()
             .padding(horizontal = 4.dp, vertical = 2.dp)
             .blur(radius = 28.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
-            .background(color = colors.waveformBarColor.copy(alpha = 0.5f), shape = CircleShape)
+            .background(color = colors.waveformBarColor.copy(alpha = 0.5f), shape = HyprShapes.control)
       )
     }
 
     Surface(
       modifier = Modifier.fillMaxWidth().height(pillHeight),
-      shape = CircleShape,
+      shape = HyprShapes.control,
       color = colors.containerColor,
       tonalElevation = 4.dp,
       shadowElevation = if (showGlow) 0.dp else 6.dp,
@@ -258,7 +258,7 @@ private fun PillIconButton(
 ) {
   Surface(
     onClick = onClick,
-    shape = CircleShape,
+    shape = HyprShapes.control,
     color = containerColor,
     modifier = Modifier.size(size),
   ) {

@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -30,7 +31,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material3.CircularProgressIndicator
@@ -95,7 +95,7 @@ fun ModelPickerChip(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         modifier =
-          Modifier.clip(CircleShape)
+          Modifier.clip(HyprShapes.control)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(enabled = enabled) {
               modelPickerModel = initialModel

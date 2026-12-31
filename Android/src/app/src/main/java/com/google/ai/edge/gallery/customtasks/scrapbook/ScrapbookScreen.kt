@@ -15,6 +15,8 @@
  */
 package com.google.ai.edge.gallery.customtasks.scrapbook
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
@@ -40,7 +42,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -200,7 +201,7 @@ fun ScrapbookScreen(
                   verticalArrangement = Arrangement.spacedBy(2.dp),
                   modifier =
                     Modifier.graphicsLayer { alpha = if (disabled) 0.3f else 1f }
-                      .clip(RoundedCornerShape(8.dp))
+                      .clip(HyprShape(8.dp))
                       .clickable {
                         if (!disabled) {
                           selectedTabIndex = tabIndex
@@ -233,7 +234,7 @@ fun ScrapbookScreen(
                     contentAlignment = Alignment.Center,
                     modifier =
                       Modifier.size(width = 56.dp, height = 32.dp)
-                        .clip(CircleShape)
+                        .clip(HyprShapes.control)
                         .background(
                           if (selectedTabIndex == tabIndex)
                             MaterialTheme.colorScheme.secondaryContainer
@@ -279,7 +280,7 @@ fun ScrapbookScreen(
                           style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                           color = color,
                           modifier =
-                            Modifier.clip(CircleShape)
+                            Modifier.clip(HyprShapes.control)
                               .background(MaterialTheme.colorScheme.surface)
                               .border(width = 2.dp, color = color, shape = CircleShape)
                               .padding(horizontal = 7.dp),

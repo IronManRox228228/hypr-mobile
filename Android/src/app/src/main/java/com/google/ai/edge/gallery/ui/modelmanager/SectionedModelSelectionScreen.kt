@@ -16,6 +16,8 @@
 
 package com.google.ai.edge.gallery.ui.modelmanager
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.icu.text.ListFormatter
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
@@ -38,8 +40,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.outlined.Close
@@ -525,7 +525,7 @@ private fun ModelSelectionSummarySheet(
   val summaryStateDesc =
     stringResource(if (uiState.isSummaryExpanded) R.string.cd_expanded else R.string.cd_collapsed)
   Surface(
-    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+    shape = HyprShape(topStart = 24.dp, topEnd = 24.dp),
     color = MaterialTheme.colorScheme.surfaceContainerLowest,
     shadowElevation = 8.dp,
     modifier = Modifier.fillMaxWidth(),
@@ -572,7 +572,7 @@ private fun ModelSelectionSummarySheet(
               .fillMaxWidth()
               .background(
                 color = MaterialTheme.colorScheme.surfaceContainer,
-                shape = RoundedCornerShape(12.dp),
+                shape = HyprShape(12.dp),
               )
               .padding(horizontal = 12.dp, vertical = 12.dp),
         ) {
@@ -742,7 +742,7 @@ private fun SpeechLanguageOverlapBanner(
       }
     }
   Surface(
-    shape = RoundedCornerShape(12.dp),
+    shape = HyprShape(12.dp),
     color =
       if (isBlocking) MaterialTheme.colorScheme.errorContainer
       else MaterialTheme.colorScheme.primaryContainer,
@@ -795,11 +795,11 @@ private fun TryItButton(task: Task, enabled: Boolean, onClick: () -> Unit) {
   Button(
     onClick = onClick,
     enabled = enabled,
-    shape = CircleShape,
+    shape = HyprShapes.control,
     colors =
       ButtonDefaults.buttonColors(
         containerColor = getTaskBgGradientColors(task = task)[1],
-        contentColor = Color.White,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
       ),
     modifier = Modifier.fillMaxWidth().height(56.dp),
   ) {
@@ -826,7 +826,7 @@ private fun LaunchProgressRow(
     modifier =
       Modifier.fillMaxWidth()
         .height(56.dp)
-        .background(color = MaterialTheme.colorScheme.surfaceContainer, shape = CircleShape)
+        .background(color = MaterialTheme.colorScheme.surfaceContainer, shape = HyprShapes.control)
         .padding(start = 20.dp, end = 4.dp),
   ) {
     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {

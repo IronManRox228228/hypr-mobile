@@ -16,6 +16,8 @@
 
 package com.google.ai.edge.gallery.ui.modelmanager
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -42,8 +44,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowRight
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -388,7 +388,7 @@ private fun SupplementaryNoticePanel(
   Row(
     modifier =
       Modifier.fillMaxWidth()
-        .clip(RoundedCornerShape(12.dp))
+        .clip(HyprShape(12.dp))
         .background(MaterialTheme.colorScheme.surfaceContainerHighest)
         .padding(16.dp),
     horizontalArrangement = Arrangement.SpaceBetween,
@@ -452,7 +452,7 @@ private fun DefaultEngineCheckboxRow(
     verticalAlignment = Alignment.CenterVertically,
     modifier =
       Modifier.fillMaxWidth()
-        .clip(CircleShape)
+        .clip(HyprShapes.control)
         .background(MaterialTheme.colorScheme.surfaceContainer),
   ) {
     Row(
@@ -542,7 +542,7 @@ private fun VoiceProfilesPanel(
       verticalAlignment = Alignment.CenterVertically,
       modifier =
         Modifier.fillMaxWidth()
-          .clip(RoundedCornerShape(8.dp))
+          .clip(HyprShape(8.dp))
           .clickable { isExpanded = !isExpanded }
           .padding(vertical = 4.dp),
     ) {
@@ -571,7 +571,7 @@ private fun VoiceProfilesPanel(
         modifier =
           Modifier.fillMaxWidth()
             .padding(top = 8.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(HyprShape(16.dp))
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .padding(LANGUAGE_LIST_PADDING)
       ) {
@@ -589,7 +589,7 @@ private fun VoiceProfilesPanel(
             modifier =
               Modifier.fillMaxWidth()
                 .heightIn(min = MIN_TOUCH_TARGET_SIZE)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(HyprShape(12.dp))
                 .background(
                   if (isCurrent) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
                 )

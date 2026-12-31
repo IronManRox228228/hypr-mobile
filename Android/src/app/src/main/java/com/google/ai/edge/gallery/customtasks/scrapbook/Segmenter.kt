@@ -15,6 +15,7 @@
  */
 package com.google.ai.edge.gallery.customtasks.scrapbook
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import android.graphics.Bitmap
 import android.util.Log
 import androidx.compose.animation.AnimatedContent
@@ -39,7 +40,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Redo
 import androidx.compose.material.icons.automirrored.rounded.Undo
@@ -541,7 +541,7 @@ private fun SegmenterBackendChip(backend: SegmenterBackend, modifier: Modifier =
     textAlign = TextAlign.Center,
     modifier =
       modifier
-        .clip(CircleShape)
+        .clip(HyprShapes.control)
         .background(MaterialTheme.colorScheme.secondaryContainer)
         .padding(horizontal = 12.dp, vertical = 6.dp),
   )

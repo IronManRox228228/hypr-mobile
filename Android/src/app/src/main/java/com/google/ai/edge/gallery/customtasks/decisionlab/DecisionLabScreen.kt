@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.customtasks.decisionlab
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -40,7 +41,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
@@ -1077,7 +1077,7 @@ internal fun DinoGameScreen(
         }
         if (showTapHint) {
           Surface(
-            shape = RoundedCornerShape(4.dp),
+            shape = HyprShape(4.dp),
             color = MaterialTheme.colorScheme.inverseSurface,
             modifier =
               Modifier.align(Alignment.BottomCenter)
@@ -1126,7 +1126,7 @@ internal fun DinoGameScreen(
               sceneState = currentSceneState,
               obstacles = obstacles,
               trackState = aiTrack,
-              modifier = Modifier.fillMaxWidth().height(82.dp).clip(RoundedCornerShape(12.dp)),
+              modifier = Modifier.fillMaxWidth().height(82.dp).clip(HyprShape(12.dp)),
             )
           }
         } else {
@@ -1240,7 +1240,7 @@ private fun DinoJsonPayloadSection(title: String, json: String) {
       color = MaterialTheme.colorScheme.primary,
     )
     Surface(
-      shape = RoundedCornerShape(10.dp),
+      shape = HyprShape(10.dp),
       color = MaterialTheme.colorScheme.surfaceContainerHighest,
       modifier = Modifier.fillMaxWidth(),
     ) {
@@ -1363,7 +1363,7 @@ private fun DecisionLabTabSpotlightTooltip(
 private fun DecisionLabTabTooltipCard(title: String, body: String, onGotIt: () -> Unit) {
   Surface(
     modifier = Modifier.widthIn(max = 312.dp).testTag("decision_lab_tab_tooltip_card"),
-    shape = RoundedCornerShape(12.dp),
+    shape = HyprShape(12.dp),
     color = MaterialTheme.colorScheme.surfaceContainer,
     shadowElevation = 3.dp,
   ) {

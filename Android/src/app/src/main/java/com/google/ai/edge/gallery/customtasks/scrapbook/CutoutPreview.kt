@@ -15,6 +15,7 @@
  */
 package com.google.ai.edge.gallery.customtasks.scrapbook
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,7 +24,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.QuestionMark
 import androidx.compose.material3.Icon
@@ -55,7 +55,7 @@ fun CutoutPreview(
     modifier =
       modifier
         .aspectRatio(1f)
-        .clip(RoundedCornerShape(CORNER_RADIUS))
+        .clip(HyprShape(CORNER_RADIUS))
         .background(MaterialTheme.colorScheme.surfaceContainerHighest)
         .combinedClickable(
           hapticFeedbackEnabled = true,
@@ -67,7 +67,7 @@ fun CutoutPreview(
           color =
             if (selected) MaterialTheme.colorScheme.primary
             else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-          shape = RoundedCornerShape(CORNER_RADIUS),
+          shape = HyprShape(CORNER_RADIUS),
         ),
     contentAlignment = Alignment.Center,
   ) {

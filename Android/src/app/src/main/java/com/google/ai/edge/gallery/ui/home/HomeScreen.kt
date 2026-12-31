@@ -19,6 +19,10 @@ package com.google.ai.edge.gallery.ui.home
 // import androidx.compose.ui.tooling.preview.Preview
 // import com.google.ai.edge.gallery.ui.theme.GalleryTheme
 // import com.google.ai.edge.gallery.ui.preview.PreviewModelManagerViewModel
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.SolidColor
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import com.google.ai.edge.gallery.ui.common.HyprWordmark
 import android.Manifest
 import android.content.Context
@@ -43,7 +47,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
@@ -54,8 +57,6 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -90,17 +91,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.BlurredEdgeTreatment
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Brush.Companion.linearGradient
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -292,14 +287,7 @@ fun HomeScreen(
                     scope.launch { drawerState.close() }
                   },
                   modifier = Modifier.weight(1f),
-                  iconBrush =
-                    linearGradient(
-                      colors =
-                        listOf(
-                          MaterialTheme.customColors.taskBgGradientColors[0][0],
-                          MaterialTheme.customColors.taskBgGradientColors[0][1],
-                        )
-                    ),
+                  iconBrush = SolidColor(MaterialTheme.colorScheme.primary),
                 )
                 Spacer(modifier = Modifier.width(16.dp))
                 SquareDrawerItem(
@@ -314,14 +302,7 @@ fun HomeScreen(
                     }
                   },
                   modifier = Modifier.weight(1f),
-                  iconBrush =
-                    linearGradient(
-                      colors =
-                        listOf(
-                          MaterialTheme.customColors.taskBgGradientColors[1][0],
-                          MaterialTheme.customColors.taskBgGradientColors[1][1],
-                        )
-                    ),
+                  iconBrush = SolidColor(MaterialTheme.colorScheme.primary),
                 )
               }
               Spacer(modifier = Modifier.height(16.dp))
@@ -379,37 +360,6 @@ fun HomeScreen(
                   .padding(top = innerPadding.calculateTopPadding())
                   .verticalScroll(rememberScrollState()),
             ) {
-              // Background star at top.
-              val progress =
-                if (!enableAnimation) {
-                  1f
-                } else {
-                  rememberDelayedAnimationProgress(
-                    initialDelay = ANIMATION_INIT_DELAY,
-                    animationDurationMs = 2000,
-                    animationLabel = "bg star",
-                  )
-                }
-              val configuration = LocalConfiguration.current
-              val screenWidth = configuration.screenWidthDp.dp
-              val targetWidth = screenWidth * 1.5f
-              Image(
-                painter = painterResource(id = R.drawable.bg_star),
-                contentDescription = null,
-                modifier =
-                  Modifier.requiredWidth(targetWidth)
-                    .blur(radius = 35.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
-                    .offset(x = screenWidth * 0.25f, y = -screenWidth * 0.1f)
-                    .graphicsLayer {
-                      rotationZ = (1f - progress) * 40f
-                      scaleX = 0.4f + 0.6f * progress
-                      scaleY = 0.4f + 0.6f * progress
-                      alpha = progress * 2f
-                    },
-                contentScale = ContentScale.Crop,
-                colorFilter = ColorFilter.tint(MaterialTheme.customColors.bgStarColor),
-              )
-
               Column(modifier = Modifier.fillMaxWidth()) {
                 var selectedCategoryIndex by remember { mutableIntStateOf(0) }
                 val featuredDecisionLabTask = tasks.find { it.id == BuiltInTaskId.DECISION_LAB }
@@ -473,18 +423,6 @@ fun HomeScreen(
               }
             }
 
-            // Gradient overlay at the bottom.
-            Box(
-              modifier =
-                Modifier.fillMaxWidth()
-                  .height(innerPadding.calculateBottomPadding())
-                  .background(
-                    Brush.verticalGradient(
-                      colors = listOf(Color.Transparent, MaterialTheme.colorScheme.surfaceContainer)
-                    )
-                  )
-                  .align(Alignment.BottomCenter)
-            )
           }
         }
       }
@@ -696,12 +634,13 @@ private fun CategoryTabHeader(
       Row(
         modifier =
           Modifier.height(40.dp)
-            .clip(CircleShape)
+            .clip(HyprShapes.control)
             .background(
               color =
                 if (selectedIndex == index) MaterialTheme.customColors.tabHeaderBgColor
                 else Color.Transparent
             )
+            .border(1.dp, MaterialTheme.colorScheme.outline, HyprShapes.control)
             .selectable(
               selected = (selectedIndex == index),
               role = Role.Tab,
@@ -733,7 +672,8 @@ private fun CategoryTabHeader(
           modifier = Modifier.padding(horizontal = 16.dp),
           style = MaterialTheme.typography.labelLarge,
           color =
-            if (selectedIndex == index) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+            if (selectedIndex == index) MaterialTheme.colorScheme.onPrimary
+            else MaterialTheme.colorScheme.onSurface,
         )
       }
     }
@@ -921,7 +861,7 @@ private fun TaskCard(
   Card(
     modifier =
       modifier
-        .clip(RoundedCornerShape(24.dp))
+        .clip(HyprShape(24.dp))
         .clickable(onClick = onClick)
         .graphicsLayer { alpha = progress }
         .semantics(mergeDescendants = true) {
@@ -987,7 +927,7 @@ private fun TaskCard(
               Box(
                 modifier =
                   Modifier.offset(y = (-6).dp, x = 6.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(HyprShape(8.dp))
                     .background(MaterialTheme.customColors.newFeatureContainerColor)
                     .padding(horizontal = 12.dp)
                     .height(26.dp),

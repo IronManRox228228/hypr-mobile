@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.home
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import android.util.Log
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -24,7 +25,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material3.MaterialTheme
@@ -108,7 +108,7 @@ fun NewReleaseNotification() {
       modifier =
         Modifier.padding(horizontal = 16.dp)
           .padding(bottom = 12.dp)
-          .clip(CircleShape)
+          .clip(HyprShapes.control)
           .background(MaterialTheme.colorScheme.tertiaryContainer)
           .padding(4.dp),
     ) {

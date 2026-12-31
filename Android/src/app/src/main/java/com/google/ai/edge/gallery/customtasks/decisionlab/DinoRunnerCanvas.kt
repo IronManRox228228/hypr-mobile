@@ -18,6 +18,7 @@
 
 package com.google.ai.edge.gallery.customtasks.decisionlab
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.graphics.Paint
 import android.graphics.Typeface
 import androidx.compose.foundation.Canvas
@@ -31,7 +32,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
@@ -101,7 +101,7 @@ internal fun DinoTrackLaneCanvas(
     modifier =
       Modifier.fillMaxWidth()
         .height(height)
-        .clip(RoundedCornerShape(8.dp))
+        .clip(HyprShape(8.dp))
         .background(
           if (trackState.crashFlashTicks > 0) {
             Color(0xFFFFE4E6)

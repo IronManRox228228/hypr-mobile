@@ -16,23 +16,34 @@
 
 package com.google.ai.edge.gallery.ui.theme
 
-import androidx.compose.ui.text.font.Font
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.google.ai.edge.gallery.R
 
+// One variable file (weight axis 400-700). Lighter and heavier requests are clamped to that range.
+@OptIn(ExperimentalTextApi::class)
+private fun googleSans(weight: FontWeight) =
+  Font(
+    R.font.google_sans,
+    weight,
+    variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight.coerceIn(400, 700))),
+  )
+
 val appFontFamily =
   FontFamily(
-    Font(R.font.nunito_regular, FontWeight.Normal),
-    Font(R.font.nunito_extralight, FontWeight.ExtraLight),
-    Font(R.font.nunito_light, FontWeight.Light),
-    Font(R.font.nunito_medium, FontWeight.Medium),
-    Font(R.font.nunito_semibold, FontWeight.SemiBold),
-    Font(R.font.nunito_bold, FontWeight.Bold),
-    Font(R.font.nunito_extrabold, FontWeight.ExtraBold),
-    Font(R.font.nunito_black, FontWeight.Black),
+    googleSans(FontWeight.ExtraLight),
+    googleSans(FontWeight.Light),
+    googleSans(FontWeight.Normal),
+    googleSans(FontWeight.Medium),
+    googleSans(FontWeight.SemiBold),
+    googleSans(FontWeight.Bold),
+    googleSans(FontWeight.ExtraBold),
+    googleSans(FontWeight.Black),
   )
 
 val baseline = Typography()

@@ -19,7 +19,7 @@
   <style name="Theme.Gallery" parent="android:Theme.Material.Light.NoActionBar" />
   <style name="Theme.Gallery.SplashScreen" parent="Theme.SplashScreen">
       <!-- The HYPR background, in light and dark themes. -->
-      <item name="windowSplashScreenBackground">#FF0B0B0D</item>
+      <item name="windowSplashScreenBackground">#FF000000</item>
       <item name="windowSplashScreenAnimatedIcon">@drawable/icon</item>
       <item name="postSplashScreenTheme">@style/Theme.Gallery</item>
   </style>

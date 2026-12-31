@@ -18,6 +18,7 @@ package com.google.ai.edge.gallery.ui.common.chat
 
 // import androidx.compose.ui.tooling.preview.Preview
 // import com.google.ai.edge.gallery.ui.theme.GalleryTheme
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,7 +28,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -77,14 +77,14 @@ fun MessageBodyClassification(
           modifier =
             Modifier.fillMaxWidth()
               .height(CLASSIFICATION_BAR_HEIGHT)
-              .clip(CircleShape)
+              .clip(HyprShapes.control)
               .background(MaterialTheme.colorScheme.surfaceDim)
         )
         Box(
           modifier =
             Modifier.fillMaxWidth(classification.score)
               .height(CLASSIFICATION_BAR_HEIGHT)
-              .clip(CircleShape)
+              .clip(HyprShapes.control)
               .background(classification.color)
         )
       }

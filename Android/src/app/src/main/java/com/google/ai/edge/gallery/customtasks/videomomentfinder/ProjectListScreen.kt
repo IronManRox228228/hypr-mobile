@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.customtasks.videomomentfinder
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,7 +32,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Delete
@@ -99,17 +99,17 @@ fun ProjectListScreen(
           modifier =
             Modifier.fillMaxWidth()
               .aspectRatio(1f)
-              .shadow(elevation = 4.dp, shape = RoundedCornerShape(16.dp))
+              .shadow(elevation = 4.dp, shape = HyprShape(16.dp))
               .background(
                 color = MaterialTheme.colorScheme.primaryContainer,
-                shape = RoundedCornerShape(16.dp),
+                shape = HyprShape(16.dp),
               )
               .border(
                 width = 2.dp,
                 color = MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(16.dp),
+                shape = HyprShape(16.dp),
               )
-              .clip(RoundedCornerShape(16.dp))
+              .clip(HyprShape(16.dp))
               .clickable {
                 logButtonClick("videomomentfinder_add_video")
                 onClickAdd()

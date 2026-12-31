@@ -15,6 +15,7 @@
  */
 package com.google.ai.edge.gallery.ui.common.asr
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,7 +27,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -106,13 +106,13 @@ fun VoiceRecognizerOverlay(
         modifier =
           modifier
             .pointerInput(Unit) {}
-            .clip(CircleShape)
+            .clip(HyprShapes.control)
             .background(getTaskBgGradientColors(task = task)[1])
             .fillMaxWidth()
             .height(48.dp),
         contentAlignment = Alignment.Center,
       ) {
-        Text(stringResource(R.string.listening), color = Color.White)
+        Text(stringResource(R.string.listening), color = MaterialTheme.colorScheme.onPrimary)
       }
     }
   }

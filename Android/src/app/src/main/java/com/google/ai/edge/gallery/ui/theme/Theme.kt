@@ -17,7 +17,6 @@
 package com.google.ai.edge.gallery.ui.theme
 
 import android.app.Activity
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -29,9 +28,9 @@ import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.google.ai.edge.gallery.proto.Theme
@@ -141,8 +140,8 @@ data class CustomColors(
   val newFeatureContainerColor: Color = Color.Transparent,
   val newFeatureTextColor: Color = Color.Transparent,
   val bgStarColor: Color = Color.Transparent,
-  val promoBannerBgBrush: Brush = Brush.verticalGradient(listOf(Color.Transparent)),
-  val promoBannerIconBgBrush: Brush = Brush.verticalGradient(listOf(Color.Transparent)),
+  val promoBannerBgBrush: Brush = SolidColor(Color.Transparent),
+  val promoBannerIconBgBrush: Brush = SolidColor(Color.Transparent),
   /**
    * Glow drawn over the live camera feed (for example the AR Language Teacher's thinking state). It
    * sits on camera pixels rather than a themed surface, so it uses the same colors in light and
@@ -161,83 +160,33 @@ val LocalCustomColors: ProvidableCompositionLocal<CustomColors> = staticComposit
 
 val lightCustomColors =
   CustomColors(
-    appTitleGradientColors = listOf(Color(0xFF85B1F8), Color(0xFF3174F1)),
-    tabHeaderBgColor = Color(0xFF3174F1),
-    taskCardBgColor = surfaceContainerLowestLight,
-    taskBgColors =
-      listOf(
-        // blue
-        Color(0xFFF1F6FE),
-        // green
-        Color(0xFFF4FBF6),
-        // yellow
-        Color(0xFFFFFBF0),
-        // red
-        Color(0xFFFFF5F5),
-      ),
-    taskBgGradientColors =
-      listOf(
-        // blue
-        listOf(Color(0xFF669DF6), Color(0xFF3174F1)),
-        // green
-        listOf(Color(0xFF41A15F), Color(0xFF128937)),
-        // yellow
-        listOf(Color(0xFFFDD45D), Color(0xFFCAA12A)),
-        // red
-        listOf(Color(0xFFE25F57), Color(0xFFDB372D)),
-      ),
-    taskIconColors =
-      listOf(
-        // blue
-        Color(0xFF3174F1),
-        // green
-        Color(0xFF128937),
-        // yellow
-        Color(0xFFCAA12A),
-        // red
-        Color(0xFFDB372D),
-      ),
-    taskIconShapeBgColor = Color.White,
-    homeBottomGradient = listOf(Color(0x00F8F9FF), Color(0xffFFEFC9)),
-    agentBubbleBgColor = Color(0xFFe9eef6),
-    userBubbleBgColor = Color(0xFF32628D),
-    linkColor = Color(0xFF32628D),
-    successColor = Color(0xff3d860b),
-    positiveStrokeColor = Color(0xff3d860b),
-    negativeStrokeColor = Color(0xffd93025),
+    appTitleGradientColors = listOf(HyprInkLight, HyprInkLight),
+    tabHeaderBgColor = HyprInkLight,
+    taskCardBgColor = HyprWhite,
+    taskBgColors = List(4) { HyprWhite },
+    taskBgGradientColors = List(4) { listOf(HyprInkLight, HyprInkLight) },
+    taskIconColors = List(4) { HyprInkLight },
+    taskIconShapeBgColor = HyprWhite,
+    homeBottomGradient = listOf(Color.Transparent, Color.Transparent),
+    agentBubbleBgColor = HyprWhite,
+    userBubbleBgColor = HyprInkLight,
+    linkColor = HyprInkLight,
+    successColor = Color(0xFF2E6B08),
+    positiveStrokeColor = staticGreen60,
+    negativeStrokeColor = errorLight,
     lassoStrokeColor = Color(0xFF00639B),
     recordButtonBgColor = Color(0xFFEE675C),
-    waveFormBgColor = Color(0xFFaaaaaa),
-    modelInfoIconColor = Color(0xFFCCCCCC),
-    warningContainerColor = Color(0xfffef7e0),
-    warningTextColor = Color(0xffe37400),
-    errorContainerColor = Color(0xfffce8e6),
-    errorTextColor = Color(0xffd93025),
-    newFeatureContainerColor = Color(0xFFEEDCFE),
-    newFeatureTextColor = Color(0xFF400B84),
-    bgStarColor = Color(0x3A669AF5),
-    promoBannerBgBrush =
-      Brush.linearGradient(
-        colorStops =
-          arrayOf(
-            0.0f to Color(0x42ACB7FF),
-            0.6154f to Color(0x422D96FF),
-            1.0f to Color(0x423C6BFF),
-          ),
-        start = Offset(0f, 0f),
-        end = Offset(0f, Float.POSITIVE_INFINITY),
-      ),
-    promoBannerIconBgBrush =
-      Brush.linearGradient(
-        colorStops =
-          arrayOf(
-            0.2442f to Color(0x3B446EFF),
-            0.4296f to Color(0x3B2E96FF),
-            0.6651f to Color(0x3BB1C5FF),
-          ),
-        start = Offset(0f, 1f),
-        end = Offset(1f, 0f),
-      ),
+    waveFormBgColor = HyprInkLight,
+    modelInfoIconColor = HyprInkLight,
+    warningContainerColor = HyprWhite,
+    warningTextColor = Color(0xFF9A5B00),
+    errorContainerColor = HyprWhite,
+    errorTextColor = errorLight,
+    newFeatureContainerColor = HyprInkLight,
+    newFeatureTextColor = HyprWhite,
+    bgStarColor = Color.Transparent,
+    promoBannerBgBrush = SolidColor(HyprWhite),
+    promoBannerIconBgBrush = SolidColor(HyprWhite),
     cameraHudGlowColor = primaryLight,
     onCameraHudGlowColor = onPrimaryLight,
     vocabGamePalette = lightVocabGamePalette,
@@ -245,78 +194,33 @@ val lightCustomColors =
 
 val darkCustomColors =
   CustomColors(
-    appTitleGradientColors = listOf(Color(0xFF85B1F8), Color(0xFF3174F1)),
-    tabHeaderBgColor = Color(0xFF3174F1),
-    taskCardBgColor = surfaceContainerHighDark,
-    taskBgColors =
-      listOf(
-        // blue
-        Color(0xFF191924),
-        // green
-        Color(0xFF131711),
-        // yellow
-        Color(0xFF1A1813),
-        // red
-        Color(0xFF181210),
-      ),
-    taskBgGradientColors =
-      listOf(
-        // blue
-        listOf(Color(0xFF669DF6), Color(0xFF3174F1)),
-        // green
-        listOf(Color(0xFF41A15F), Color(0xFF128937)),
-        // yellow
-        listOf(Color(0xFFFDD45D), Color(0xFFCAA12A)),
-        // red
-        listOf(Color(0xFFE25F57), Color(0xFFDB372D)),
-      ),
-    taskIconColors =
-      listOf(
-        // blue
-        Color(0xFF669DF6),
-        // green
-        Color(0xFF41A15F),
-        // yellow
-        Color(0xFFCAA12A),
-        // red
-        Color(0xFFE25F57),
-      ),
-    taskIconShapeBgColor = Color(0xFF202124),
-    homeBottomGradient = listOf(Color(0x00F8F9FF), Color(0x1AF6AD01)),
-    agentBubbleBgColor = Color(0xFF1b1c1d),
-    userBubbleBgColor = Color(0xFF1f3760),
-    linkColor = Color(0xFF9DCAFC),
+    appTitleGradientColors = listOf(HyprInk, HyprInk),
+    tabHeaderBgColor = HyprInk,
+    taskCardBgColor = HyprBlack,
+    taskBgColors = List(4) { HyprBlack },
+    taskBgGradientColors = List(4) { listOf(HyprInk, HyprInk) },
+    taskIconColors = List(4) { HyprInk },
+    taskIconShapeBgColor = HyprBlack,
+    homeBottomGradient = listOf(Color.Transparent, Color.Transparent),
+    agentBubbleBgColor = HyprBlack,
+    userBubbleBgColor = HyprInk,
+    linkColor = HyprInk,
     successColor = Color(0xFFA1CE83),
-    positiveStrokeColor = Color(0xff3d860b),
-    negativeStrokeColor = Color(0xffd93025),
+    positiveStrokeColor = staticGreen60,
+    negativeStrokeColor = errorLight,
     lassoStrokeColor = Color(0xFF00639B),
     recordButtonBgColor = Color(0xFFEE675C),
-    waveFormBgColor = Color(0xFFaaaaaa),
-    modelInfoIconColor = Color(0xFFCCCCCC),
-    warningContainerColor = Color(0xff554c33),
-    warningTextColor = Color(0xfffcc934),
-    errorContainerColor = Color(0xff523a3b),
-    errorTextColor = Color(0xffee675c),
-    newFeatureContainerColor = Color(0xFFEEDCFE),
-    newFeatureTextColor = Color(0xFF400B84),
-    bgStarColor = Color(0x19346BF0),
-    promoBannerBgBrush =
-      Brush.linearGradient(
-        colorStops = arrayOf(0.0f to Color(0x82183570), 0.8077f to Color(0x820A122D)),
-        start = Offset(0f, 0f),
-        end = Offset(0f, Float.POSITIVE_INFINITY),
-      ),
-    promoBannerIconBgBrush =
-      Brush.linearGradient(
-        colorStops =
-          arrayOf(
-            0.2442f to Color(0x6F0F41F8),
-            0.4296f to Color(0x6F1685F8),
-            0.6651f to Color(0x6F809EF3),
-          ),
-        start = Offset(0f, 1f),
-        end = Offset(1f, 0f),
-      ),
+    waveFormBgColor = HyprInk,
+    modelInfoIconColor = HyprInk,
+    warningContainerColor = HyprBlack,
+    warningTextColor = Color(0xFFFCC934),
+    errorContainerColor = HyprBlack,
+    errorTextColor = errorDark,
+    newFeatureContainerColor = HyprInk,
+    newFeatureTextColor = HyprBlack,
+    bgStarColor = Color.Transparent,
+    promoBannerBgBrush = SolidColor(HyprBlack),
+    promoBannerIconBgBrush = SolidColor(HyprBlack),
     cameraHudGlowColor = primaryLight,
     onCameraHudGlowColor = onPrimaryLight,
     vocabGamePalette = darkVocabGamePalette,
@@ -345,9 +249,7 @@ fun StatusBarColorController(useDarkTheme: Boolean) {
 @Composable
 fun GalleryTheme(content: @Composable () -> Unit) {
   val themeOverride = ThemeSettings.themeOverride
-  val darkTheme: Boolean =
-    (isSystemInDarkTheme() || themeOverride.value == Theme.THEME_DARK) &&
-      themeOverride.value != Theme.THEME_LIGHT
+  val darkTheme: Boolean = themeOverride.value != Theme.THEME_LIGHT
   val view = LocalView.current
 
   StatusBarColorController(useDarkTheme = darkTheme)
@@ -361,7 +263,12 @@ fun GalleryTheme(content: @Composable () -> Unit) {
   val customColorsPalette = if (darkTheme) darkCustomColors else lightCustomColors
 
   CompositionLocalProvider(LocalCustomColors provides customColorsPalette) {
-    MaterialTheme(colorScheme = colorScheme, typography = AppTypography, content = content)
+    MaterialTheme(
+      colorScheme = colorScheme,
+      shapes = hyprMaterialShapes,
+      typography = AppTypography,
+      content = content,
+    )
   }
 
   // Make sure the navigation bar stays transparent on manual theme changes.

@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.customtasks.xrlanguageteacher.views
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -43,7 +44,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
@@ -326,7 +326,7 @@ private fun LessonHistorySessionCard(
   val primaryVocabCard = session.primaryVocabCard?.takeIf { it.word.isNotBlank() }
 
   Surface(
-    shape = RoundedCornerShape(16.dp),
+    shape = HyprShape(16.dp),
     color = MaterialTheme.colorScheme.surfaceContainerLow,
     border =
       BorderStroke(
@@ -538,7 +538,7 @@ private fun SessionThumbnail(
       value = if (path.isNullOrBlank()) null else loadSessionImageBitmap(path)
     }
 
-  val thumbnailModifier = Modifier.size(56.dp).clip(RoundedCornerShape(12.dp))
+  val thumbnailModifier = Modifier.size(56.dp).clip(HyprShape(12.dp))
   val resolvedBitmap = imageBitmap
   if (resolvedBitmap != null) {
     Image(
@@ -574,7 +574,7 @@ private fun SessionTurnBubble(senderLabel: String, text: String, isUser: Boolean
       modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 4.dp),
     )
     Surface(
-      shape = RoundedCornerShape(16.dp),
+      shape = HyprShape(16.dp),
       color =
         if (isUser) {
           MaterialTheme.colorScheme.primaryContainer
@@ -616,7 +616,7 @@ private fun SessionVocabCardRow(
   var showUnsaveConfirmation by rememberSaveable(card.word) { mutableStateOf(false) }
   Row(verticalAlignment = Alignment.CenterVertically) {
     Surface(
-      shape = RoundedCornerShape(10.dp),
+      shape = HyprShape(10.dp),
       color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
       modifier = Modifier.weight(1f, fill = false),
     ) {

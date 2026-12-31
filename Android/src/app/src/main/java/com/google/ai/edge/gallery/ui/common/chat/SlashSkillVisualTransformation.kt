@@ -16,11 +16,11 @@
 
 package com.google.ai.edge.gallery.ui.common.chat
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.insert
@@ -194,7 +194,7 @@ internal fun buildSlashSkillMarkdownContent(
       fontWeight = FontWeight.Medium,
       lineHeight = bodyTextStyle.fontSize,
     )
-  val pillShape = RoundedCornerShape(PILL_CORNER_RADIUS_DP)
+  val pillShape = HyprShape(PILL_CORNER_RADIUS_DP)
   val horizontalExtraPx =
     with(density) { ((PILL_OUTER_GAP_DP + PILL_HORIZONTAL_OUTSET_DP) * 2).roundToPx() }
   val verticalExtraPx = with(density) { (PILL_VERTICAL_PADDING_DP * 2).roundToPx() }

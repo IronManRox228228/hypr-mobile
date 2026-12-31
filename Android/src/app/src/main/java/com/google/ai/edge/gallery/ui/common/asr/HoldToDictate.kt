@@ -15,6 +15,8 @@
  */
 package com.google.ai.edge.gallery.ui.common.asr
 
+import androidx.compose.material3.MaterialTheme
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -23,7 +25,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -126,7 +127,7 @@ fun HoldToDictate(
               Modifier
             }
           )
-          .clip(CircleShape)
+          .clip(HyprShapes.control)
           .graphicsLayer { alpha = if (enabled) 1f else 0.5f }
           .background(getTaskBgGradientColors(task = task)[1])
           .height(48.dp),
@@ -135,7 +136,7 @@ fun HoldToDictate(
       Text(
         if (uiState.recognizing) stringResource(R.string.listening)
         else stringResource(R.string.hold_down_to_talk),
-        color = Color.White,
+        color = MaterialTheme.colorScheme.onPrimary,
       )
     }
   }

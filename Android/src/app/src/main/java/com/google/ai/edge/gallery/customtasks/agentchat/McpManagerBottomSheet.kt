@@ -16,6 +16,8 @@
 
 package com.google.ai.edge.gallery.customtasks.agentchat
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.os.Bundle
 import android.util.Log
 import androidx.compose.animation.AnimatedVisibility
@@ -42,8 +44,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.outlined.Delete
@@ -244,7 +244,7 @@ fun McpManagerBottomSheet(
               value = searchQuery,
               onValueChange = { searchQuery = it },
               modifier = Modifier.weight(1f).clearFocusOnKeyboardDismiss(),
-              shape = CircleShape,
+              shape = HyprShapes.control,
               placeholder = { Text(stringResource(R.string.search_mcp_server)) },
               leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
               trailingIcon = {
@@ -268,7 +268,7 @@ fun McpManagerBottomSheet(
               modifier =
                 Modifier.fillMaxHeight()
                   .aspectRatio(1f)
-                  .clip(CircleShape)
+                  .clip(HyprShapes.control)
                   .clickable {
                     searchQuery = ""
                     Log.d(TAG, "Analytics: mcp_management, action=open_add_server")
@@ -450,7 +450,7 @@ private fun McpServerItemRow(
   Row(
     modifier =
       Modifier.fillMaxWidth()
-        .clip(shape = RoundedCornerShape(20.dp))
+        .clip(shape = HyprShape(20.dp))
         .background(MaterialTheme.colorScheme.surfaceContainerLowest)
         .padding(horizontal = 16.dp, vertical = 12.dp),
     verticalAlignment = Alignment.CenterVertically,

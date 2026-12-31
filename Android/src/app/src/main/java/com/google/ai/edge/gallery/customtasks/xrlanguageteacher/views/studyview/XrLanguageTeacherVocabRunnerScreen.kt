@@ -16,6 +16,8 @@
 
 package com.google.ai.edge.gallery.customtasks.xrlanguageteacher.views.studyview
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,8 +36,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
@@ -313,7 +313,7 @@ private fun VocabRunnerTapStatusBannerSlot(
           .height(34.dp)
           .vocabGameChromePill(
             palette = palette,
-            shape = CircleShape,
+            shape = HyprShapes.control,
             fill = palette.chromePill.copy(alpha = 0.95f),
           )
           .padding(horizontal = 18.dp)
@@ -381,7 +381,7 @@ private fun VocabRunnerChoiceTile(
   FilledTonalButton(
     onClick = { onSelectChoice(choice.entryKey) },
     modifier = modifier,
-    shape = RoundedCornerShape(20.dp),
+    shape = HyprShape(20.dp),
     colors =
       ButtonDefaults.filledTonalButtonColors(
         containerColor = palette.interactivePillFill,

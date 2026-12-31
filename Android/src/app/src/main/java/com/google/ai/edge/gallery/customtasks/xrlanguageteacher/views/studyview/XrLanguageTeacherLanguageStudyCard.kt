@@ -16,6 +16,8 @@
 
 package com.google.ai.edge.gallery.customtasks.xrlanguageteacher.views.studyview
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,8 +29,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsRun
 import androidx.compose.material.icons.filled.School
@@ -240,7 +240,7 @@ fun StudyActivityCard(
   artwork: @Composable () -> Unit = {},
 ) {
   Box(
-    modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(palette.container)
+    modifier = modifier.fillMaxWidth().clip(HyprShape(24.dp)).background(palette.container)
   ) {
     Box(
       contentAlignment = Alignment.Center,
@@ -323,7 +323,7 @@ private fun StudyActivityCardContent(
     Button(
       onClick = onOpen,
       enabled = isOpenEnabled && lockedMessage == null,
-      shape = CircleShape,
+      shape = HyprShapes.control,
       colors =
         ButtonDefaults.buttonColors(
           containerColor = palette.button,
@@ -366,7 +366,7 @@ private fun StudyCardShape(
 @Composable
 private fun FlashcardsCardShapes(fill: Color) {
   StudyCardShape(
-    shape = RoundedCornerShape(26.dp),
+    shape = HyprShape(26.dp),
     color = fill.copy(alpha = 0.65f),
     width = 112.dp,
     height = 112.dp,
@@ -375,7 +375,7 @@ private fun FlashcardsCardShapes(fill: Color) {
     rotationDegrees = 16f,
   )
   StudyCardShape(
-    shape = CircleShape,
+    shape = HyprShapes.control,
     color = fill.copy(alpha = 0.45f),
     width = 56.dp,
     height = 56.dp,
@@ -388,7 +388,7 @@ private fun FlashcardsCardShapes(fill: Color) {
 @Composable
 private fun VocabPopperCardShapes(fill: Color) {
   StudyCardShape(
-    shape = CircleShape,
+    shape = HyprShapes.control,
     color = fill.copy(alpha = 0.65f),
     width = 116.dp,
     height = 116.dp,
@@ -396,7 +396,7 @@ private fun VocabPopperCardShapes(fill: Color) {
     offsetY = (-26).dp,
   )
   StudyCardShape(
-    shape = CircleShape,
+    shape = HyprShapes.control,
     color = fill.copy(alpha = 0.48f),
     width = 68.dp,
     height = 34.dp,
@@ -410,7 +410,7 @@ private fun VocabPopperCardShapes(fill: Color) {
 @Composable
 private fun VocabRunnerCardShapes(fill: Color) {
   StudyCardShape(
-    shape = CircleShape,
+    shape = HyprShapes.control,
     color = fill.copy(alpha = 0.65f),
     width = 124.dp,
     height = 84.dp,
@@ -419,7 +419,7 @@ private fun VocabRunnerCardShapes(fill: Color) {
     rotationDegrees = -18f,
   )
   StudyCardShape(
-    shape = RoundedCornerShape(18.dp),
+    shape = HyprShape(18.dp),
     color = fill.copy(alpha = 0.48f),
     width = 58.dp,
     height = 58.dp,

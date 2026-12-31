@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.modelmanager
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.content.ClipData
 import android.widget.Toast
 import androidx.compose.foundation.clickable
@@ -33,7 +34,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudDownload
@@ -341,7 +341,7 @@ private fun ModelFileItemRow(
 ) {
   val modelUrl = "https://huggingface.co/$modelId/resolve/main/${fileInfo.fileName}?download=true"
   Surface(
-    shape = RoundedCornerShape(CARD_CORNER_RADIUS),
+    shape = HyprShape(CARD_CORNER_RADIUS),
     color =
       if (fileInfo.isDisabled) {
         MaterialTheme.colorScheme.surfaceContainer.copy(alpha = DISABLED_CONTENT_ALPHA)

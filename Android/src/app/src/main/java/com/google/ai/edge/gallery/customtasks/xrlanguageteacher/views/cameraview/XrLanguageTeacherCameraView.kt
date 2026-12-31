@@ -16,6 +16,8 @@
 
 package com.google.ai.edge.gallery.customtasks.xrlanguageteacher.views.cameraview
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.graphics.Bitmap
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
@@ -35,7 +37,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Close
@@ -173,7 +174,7 @@ fun XrGlassesModeScreen(
     ) {
       Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Surface(
-          shape = CircleShape,
+          shape = HyprShapes.control,
           color = cardContainerColor.copy(alpha = 0.85f),
           border = BorderStroke(1.dp, accentColor.copy(alpha = 0.4f)),
         ) {
@@ -328,9 +329,9 @@ fun XrGlassesModeScreen(
           Box(
             modifier =
               Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
+                .clip(HyprShape(16.dp))
                 .background(cardContainerColor)
-                .border(1.dp, accentColor.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
+                .border(1.dp, accentColor.copy(alpha = 0.3f), HyprShape(16.dp))
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             contentAlignment = Alignment.Center,
           ) {
@@ -347,9 +348,9 @@ fun XrGlassesModeScreen(
           Box(
             modifier =
               Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
+                .clip(HyprShape(16.dp))
                 .background(cardContainerColor)
-                .border(1.dp, accentColor.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
+                .border(1.dp, accentColor.copy(alpha = 0.3f), HyprShape(16.dp))
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             contentAlignment = Alignment.Center,
           ) {
@@ -368,9 +369,9 @@ fun XrGlassesModeScreen(
           Box(
             modifier =
               Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
+                .clip(HyprShape(16.dp))
                 .background(cardContainerColor)
-                .border(1.dp, accentColor.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
+                .border(1.dp, accentColor.copy(alpha = 0.3f), HyprShape(16.dp))
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             contentAlignment = Alignment.Center,
           ) {
@@ -390,7 +391,7 @@ fun XrGlassesModeScreen(
 
       Surface(
         onClick = onSwitchToPhone,
-        shape = CircleShape,
+        shape = HyprShapes.control,
         color = cardContainerColor,
         border = BorderStroke(1.dp, accentColor.copy(alpha = 0.5f)),
         tonalElevation = 2.dp,
@@ -423,7 +424,7 @@ fun XrGlassesModeScreen(
     if (glassesCameraBitmap != null) {
       // Same pill as the streaming badge at the top, so it stays legible over any camera frame.
       Surface(
-        shape = CircleShape,
+        shape = HyprShapes.control,
         color = cardContainerColor.copy(alpha = 0.85f),
         border = BorderStroke(1.dp, accentColor.copy(alpha = 0.4f)),
         modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 40.dp),

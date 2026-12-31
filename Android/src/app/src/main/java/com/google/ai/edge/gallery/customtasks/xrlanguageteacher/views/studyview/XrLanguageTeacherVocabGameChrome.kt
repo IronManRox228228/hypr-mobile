@@ -16,6 +16,8 @@
 
 package com.google.ai.edge.gallery.customtasks.xrlanguageteacher.views.studyview
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
@@ -40,8 +42,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -301,7 +301,7 @@ fun VocabGameScoreboard(
       modifier
         .vocabGameChromePill(
           palette = palette,
-          shape = RoundedCornerShape(20.dp),
+          shape = HyprShape(20.dp),
           fill = palette.chromePill.copy(alpha = 0.92f),
         )
         .padding(horizontal = horizontalPadding, vertical = verticalPadding),
@@ -435,7 +435,7 @@ fun VocabGameStreakBadge(streak: Int, multiplier: Int, modifier: Modifier = Modi
   val countColor = if (safeStreak > 0) palette.chromePrimaryValueText else palette.chromeTextMuted
   val accessibilityDescription =
     stringResource(R.string.xrteacher_game_streak_accessibility, safeStreak, clampedMultiplier)
-  val badgeShape = RoundedCornerShape(20.dp)
+  val badgeShape = HyprShape(20.dp)
   Column(
     modifier =
       modifier
@@ -479,7 +479,7 @@ fun VocabGameStreakBadge(streak: Int, multiplier: Int, modifier: Modifier = Modi
         color = multiplierForegroundColor,
         maxLines = 1,
         modifier =
-          Modifier.background(multiplierBackgroundColor, CircleShape)
+          Modifier.background(multiplierBackgroundColor, HyprShapes.control)
             .padding(horizontal = 6.dp, vertical = 2.dp),
       )
     }
@@ -506,7 +506,7 @@ fun VocabGameTimer(remainingSeconds: Int, modifier: Modifier = Modifier) {
     color = if (isUrgent) palette.urgentRed else palette.chromeText,
     modifier =
       modifier
-        .vocabGameChromePill(palette = palette, shape = CircleShape)
+        .vocabGameChromePill(palette = palette, shape = HyprShapes.control)
         .padding(horizontal = 20.dp, vertical = 10.dp)
         .clearAndSetSemantics { contentDescription = description },
   )
@@ -534,7 +534,7 @@ fun VocabGameLivesIndicator(
   Row(
     modifier =
       modifier
-        .vocabGameChromePill(palette = palette, shape = CircleShape)
+        .vocabGameChromePill(palette = palette, shape = HyprShapes.control)
         .padding(horizontal = 14.dp, vertical = 12.dp)
         .clearAndSetSemantics { contentDescription = description },
     horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -571,7 +571,7 @@ fun VocabPopperPromptBanner(word: String, onReplay: () -> Unit, modifier: Modifi
     modifier =
       modifier
         .padding(horizontal = 16.dp)
-        .clip(CircleShape)
+        .clip(HyprShapes.control)
         .background(palette.interactivePillFill)
         .clickable(onClick = onReplay, role = Role.Button)
         .padding(horizontal = 20.dp, vertical = 10.dp)
@@ -642,7 +642,7 @@ fun VocabGameStatusBar(
       isError -> palette.urgentRed
       else -> palette.chromeText
     }
-  val pillShape = if (isUnavailable) RoundedCornerShape(24.dp) else CircleShape
+  val pillShape = if (isUnavailable) HyprShape(24.dp) else HyprShapes.control
   Column(
     modifier = modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
     horizontalAlignment = Alignment.CenterHorizontally,
@@ -660,8 +660,8 @@ fun VocabGameStatusBar(
             overflow = TextOverflow.Ellipsis,
             modifier =
               Modifier.widthIn(max = 140.dp)
-                .border(BorderStroke(1.dp, palette.chromeDivider), CircleShape)
-                .background(palette.chromePill.copy(alpha = 0.92f), CircleShape)
+                .border(BorderStroke(1.dp, palette.chromeDivider), HyprShapes.control)
+                .background(palette.chromePill.copy(alpha = 0.92f), HyprShapes.control)
                 .padding(horizontal = 14.dp, vertical = 6.dp),
           )
         }
@@ -685,7 +685,7 @@ fun VocabGameStatusBar(
       ) {
         Box(
           contentAlignment = Alignment.Center,
-          modifier = Modifier.size(34.dp).background(accentColor.copy(alpha = 0.18f), CircleShape),
+          modifier = Modifier.size(34.dp).background(accentColor.copy(alpha = 0.18f), HyprShapes.control),
         ) {
           Icon(
             imageVector = if (isError) Icons.Filled.MicOff else Icons.Filled.Mic,
@@ -924,7 +924,7 @@ fun VocabGameResults(
           color = palette.chromeText,
           modifier =
             Modifier.padding(top = 12.dp)
-              .vocabGameChromePill(palette = palette, shape = CircleShape)
+              .vocabGameChromePill(palette = palette, shape = HyprShapes.control)
               .padding(horizontal = 16.dp, vertical = 7.dp),
         )
       }
@@ -932,7 +932,7 @@ fun VocabGameResults(
         Row(
           modifier =
             Modifier.padding(top = 16.dp)
-              .background(palette.newHighScoreBadgeFill, CircleShape)
+              .background(palette.newHighScoreBadgeFill, HyprShapes.control)
               .padding(horizontal = 16.dp, vertical = 8.dp),
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.spacedBy(6.dp),

@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.benchmark
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.content.ClipData
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -44,7 +45,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.rounded.ArrowDropDown
@@ -349,7 +349,7 @@ fun BenchmarkResultsViewer(
                     index,
                     result ->
                     // Result card.
-                    var cardModifier = Modifier.clip(RoundedCornerShape(20.dp)).fillMaxWidth()
+                    var cardModifier = Modifier.clip(HyprShape(20.dp)).fillMaxWidth()
                     if (showLazyListPlacementAnimation) {
                       cardModifier = cardModifier.animateItem()
                     }
@@ -406,7 +406,7 @@ fun BenchmarkResultsViewer(
                             onExpandedChange = {
                               viewModel.setBasicInfoExpanded(id = result.id, expanded = it)
                             },
-                            modifier = Modifier.clip(RoundedCornerShape(12.dp)),
+                            modifier = Modifier.clip(HyprShape(12.dp)),
                           ) {
                             Column(
                               verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -447,7 +447,7 @@ fun BenchmarkResultsViewer(
                             onExpandedChange = {
                               viewModel.setStatsExpanded(id = result.id, expanded = it)
                             },
-                            modifier = Modifier.clip(RoundedCornerShape(12.dp)),
+                            modifier = Modifier.clip(HyprShape(12.dp)),
                             titleRowAction = {
                               if (llmResult.baiscInfo.numberOfRuns > 1) {
                                 var showAggregationDropdown by remember { mutableStateOf(false) }
@@ -464,14 +464,14 @@ fun BenchmarkResultsViewer(
                                       Modifier.height(24.dp)
                                         .background(
                                           MaterialTheme.colorScheme.surfaceContainerLowest,
-                                          shape = RoundedCornerShape(8.dp),
+                                          shape = HyprShape(8.dp),
                                         )
                                         .border(
                                           width = 1.dp,
                                           color = MaterialTheme.colorScheme.outlineVariant,
-                                          shape = RoundedCornerShape(8.dp),
+                                          shape = HyprShape(8.dp),
                                         )
-                                        .clip(RoundedCornerShape(8.dp))
+                                        .clip(HyprShape(8.dp))
                                         .minimumInteractiveComponentSize()
                                         .semantics(mergeDescendants = true) {
                                           contentDescription = aggCd

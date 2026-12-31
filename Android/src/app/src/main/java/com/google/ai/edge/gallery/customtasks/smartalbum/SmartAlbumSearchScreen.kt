@@ -16,6 +16,8 @@
 
 package com.google.ai.edge.gallery.customtasks.smartalbum
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.text.format.DateUtils
 import android.Manifest
 import android.content.Context
@@ -83,8 +85,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -511,7 +511,7 @@ fun SmartAlbumSearchScreen(
                   if (allAssets.isNotEmpty()) {
                     Box {
                       Surface(
-                        shape = RoundedCornerShape(20.dp),
+                        shape = HyprShape(20.dp),
                         color = MaterialTheme.colorScheme.secondaryContainer,
                         modifier =
                           Modifier.clickable {
@@ -788,7 +788,7 @@ fun SmartAlbumSearchScreen(
 
                 if (isIndexingIncomplete && !isWarningBannerDismissed) {
                   Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = HyprShape(12.dp),
                     color = MaterialTheme.colorScheme.surfaceContainer,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                   ) {
@@ -1002,7 +1002,7 @@ fun SmartAlbumSearchScreen(
                       searchViewModel.onSearchTextChanged(term, immediate = true)
                       clearFocusAndHideKeyboard()
                     },
-                  shape = RoundedCornerShape(24.dp),
+                  shape = HyprShape(24.dp),
                   color = MaterialTheme.colorScheme.secondaryContainer,
                   shadowElevation = 2.dp,
                 ) {
@@ -1029,7 +1029,7 @@ fun SmartAlbumSearchScreen(
 
           // Search bar
           Surface(
-            shape = CircleShape,
+            shape = HyprShapes.control,
             color = MaterialTheme.colorScheme.surfaceContainer,
             shadowElevation = 6.dp,
             modifier =
@@ -1054,7 +1054,7 @@ fun SmartAlbumSearchScreen(
                   }
 
                 Surface(
-                  shape = RoundedCornerShape(16.dp),
+                  shape = HyprShape(16.dp),
                   color = MaterialTheme.colorScheme.primaryContainer,
                   modifier = Modifier.padding(end = 8.dp),
                 ) {
@@ -1067,7 +1067,7 @@ fun SmartAlbumSearchScreen(
                         bitmap = chipBitmap!!.asImageBitmap(),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.size(24.dp).clip(RoundedCornerShape(4.dp)),
+                        modifier = Modifier.size(24.dp).clip(HyprShape(4.dp)),
                       )
                       Spacer(modifier = Modifier.width(6.dp))
                     }
@@ -1235,12 +1235,12 @@ private fun BackgroundAssetGridTile(
     modifier =
       modifier
         .aspectRatio(1f)
-        .clip(RoundedCornerShape(8.dp))
+        .clip(HyprShape(8.dp))
         .then(
           if (isSelected) {
             Modifier.border(
               BorderStroke(2.5.dp, MaterialTheme.colorScheme.primary),
-              shape = RoundedCornerShape(8.dp),
+              shape = HyprShape(8.dp),
             )
           } else {
             Modifier
@@ -1279,7 +1279,7 @@ private fun BackgroundAssetGridTile(
           Modifier.align(Alignment.TopStart)
             .padding(6.dp)
             .size(20.dp)
-            .background(MaterialTheme.colorScheme.primary, shape = CircleShape),
+            .background(MaterialTheme.colorScheme.primary, shape = HyprShapes.control),
         contentAlignment = Alignment.Center,
       ) {
         Icon(
@@ -1351,7 +1351,7 @@ private fun SelectionBottomBar(
   modifier: Modifier = Modifier,
 ) {
   Surface(
-    shape = CircleShape,
+    shape = HyprShapes.control,
     color = MaterialTheme.colorScheme.surfaceContainer,
     shadowElevation = 8.dp,
     modifier = modifier.padding(horizontal = 16.dp).height(56.dp),
@@ -1374,7 +1374,7 @@ private fun SelectionBottomBar(
       )
 
       Surface(
-        shape = CircleShape,
+        shape = HyprShapes.control,
         color = MaterialTheme.colorScheme.secondaryContainer,
         modifier = Modifier.clickable { if (isAllSelected) onDeselectAll() else onSelectAll() },
       ) {
@@ -1390,7 +1390,7 @@ private fun SelectionBottomBar(
       }
 
       Surface(
-        shape = CircleShape,
+        shape = HyprShapes.control,
         color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = Modifier.clickable(enabled = selectedCount > 0) { onRemove() },
@@ -1439,7 +1439,7 @@ private fun RemovePhotosConfirmationDialog(
     properties = DialogProperties(usePlatformDefaultWidth = false),
   ) {
     Surface(
-      shape = RoundedCornerShape(28.dp),
+      shape = HyprShape(28.dp),
       color = MaterialTheme.colorScheme.surfaceContainer,
       modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp),
     ) {
@@ -1489,7 +1489,7 @@ private fun RemovePhotosConfirmationDialog(
           Spacer(modifier = Modifier.width(8.dp))
 
           Surface(
-            shape = CircleShape,
+            shape = HyprShapes.control,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.clickable { onConfirm() },
           ) {
@@ -1700,7 +1700,7 @@ private fun PhotoDetailDialog(
                 val similarity = matchForPage.similarity
                 if (similarity != null) {
                   Surface(
-                    shape = CircleShape,
+                    shape = HyprShapes.control,
                     color = MaterialTheme.colorScheme.secondaryContainer,
                     shadowElevation = 4.dp,
                     modifier = Modifier.align(Alignment.TopStart).padding(16.dp),
@@ -1722,7 +1722,7 @@ private fun PhotoDetailDialog(
                     logButtonClick("smartalbum_find_similar_images")
                     onSearchSimilar(matchForPage.asset)
                   },
-                  shape = CircleShape,
+                  shape = HyprShapes.control,
                   color = MaterialTheme.colorScheme.primaryContainer,
                   shadowElevation = 4.dp,
                   modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
@@ -1775,7 +1775,7 @@ private fun PhotoDetailDialog(
 
             // Bottom Expandable Embedding Info Bar
             Surface(
-              shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+              shape = HyprShape(topStart = 20.dp, topEnd = 20.dp),
               color = MaterialTheme.colorScheme.surfaceContainerHigh,
               modifier =
                 Modifier.fillMaxWidth().clickable {
@@ -2133,7 +2133,7 @@ internal fun FullscreenVideoPlayer(
 
     if (isPrepared && !isPlaying) {
       Surface(
-        shape = CircleShape,
+        shape = HyprShapes.control,
         color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f),
         modifier = Modifier.size(64.dp),
       ) {
@@ -2156,7 +2156,7 @@ internal fun FullscreenVideoPlayer(
       modifier = Modifier.align(Alignment.CenterStart).padding(start = 36.dp),
     ) {
       Surface(
-        shape = CircleShape,
+        shape = HyprShapes.control,
         color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.7f),
         modifier = Modifier.size(72.dp),
       ) {
@@ -2189,7 +2189,7 @@ internal fun FullscreenVideoPlayer(
       modifier = Modifier.align(Alignment.CenterEnd).padding(end = 36.dp),
     ) {
       Surface(
-        shape = CircleShape,
+        shape = HyprShapes.control,
         color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.7f),
         modifier = Modifier.size(72.dp),
       ) {
@@ -2310,7 +2310,7 @@ private fun EmbeddingInfoScreen(
 
     // 3. Embedding Info Scrollable Content Sheet
     Surface(
-      shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+      shape = HyprShape(topStart = 20.dp, topEnd = 20.dp),
       color = MaterialTheme.colorScheme.surfaceContainerLow,
       modifier = Modifier.fillMaxWidth().weight(1f),
     ) {
@@ -2350,7 +2350,7 @@ private fun EmbeddingInfoScreen(
 
         // Section 1: INPUT DATA Card
         Surface(
-          shape = RoundedCornerShape(16.dp),
+          shape = HyprShape(16.dp),
           color = MaterialTheme.colorScheme.surfaceContainerLowest,
           shadowElevation = 1.dp,
           modifier = Modifier.fillMaxWidth(),
@@ -2424,7 +2424,7 @@ private fun EmbeddingInfoScreen(
 
         // Section 2: OUTPUT DATA Card
         Surface(
-          shape = RoundedCornerShape(16.dp),
+          shape = HyprShape(16.dp),
           color = MaterialTheme.colorScheme.surfaceContainerLowest,
           shadowElevation = 1.dp,
           modifier = Modifier.fillMaxWidth(),
@@ -2460,7 +2460,7 @@ private fun EmbeddingInfoScreen(
               )
               if (!hasEmbedding) {
                 Surface(
-                  shape = RoundedCornerShape(20.dp),
+                  shape = HyprShape(20.dp),
                   color = MaterialTheme.colorScheme.primaryContainer,
                   modifier =
                     Modifier.clickable(enabled = !isGeneratingEmbedding) {
@@ -2544,7 +2544,7 @@ private fun EmbeddingInfoScreen(
               Spacer(modifier = Modifier.height(8.dp))
 
               Surface(
-                shape = RoundedCornerShape(8.dp),
+                shape = HyprShape(8.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 modifier = Modifier.fillMaxWidth(),
               ) {
@@ -2646,7 +2646,7 @@ private fun CarouselThumbnailTile(
     }
 
   Surface(
-    shape = RoundedCornerShape(8.dp),
+    shape = HyprShape(8.dp),
     border = if (isSelected) BorderStroke(3.dp, MaterialTheme.colorScheme.primary) else null,
     modifier = Modifier.size(64.dp).clickable { onClick() },
   ) {
@@ -2661,7 +2661,7 @@ private fun CarouselThumbnailTile(
       }
       if (match.asset.isVideo) {
         Surface(
-          shape = CircleShape,
+          shape = HyprShapes.control,
           color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f),
           modifier = Modifier.align(Alignment.BottomEnd).padding(3.dp).size(16.dp),
         ) {
@@ -2708,12 +2708,12 @@ private fun PhotoGridTile(
     modifier =
       modifier
         .aspectRatio(1f)
-        .clip(RoundedCornerShape(8.dp))
+        .clip(HyprShape(8.dp))
         .then(
           if (isSelected) {
             Modifier.border(
               BorderStroke(2.5.dp, MaterialTheme.colorScheme.primary),
-              shape = RoundedCornerShape(8.dp),
+              shape = HyprShape(8.dp),
             )
           } else {
             Modifier
@@ -2764,7 +2764,7 @@ private fun PhotoGridTile(
           Modifier.align(Alignment.TopStart)
             .padding(6.dp)
             .size(20.dp)
-            .background(MaterialTheme.colorScheme.primary, shape = CircleShape),
+            .background(MaterialTheme.colorScheme.primary, shape = HyprShapes.control),
         contentAlignment = Alignment.Center,
       ) {
         Icon(
@@ -2778,7 +2778,7 @@ private fun PhotoGridTile(
 
     if (match.asset.isVideo) {
       Surface(
-        shape = RoundedCornerShape(4.dp),
+        shape = HyprShape(4.dp),
         color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f),
         modifier = Modifier.align(Alignment.BottomStart).padding(4.dp),
       ) {
@@ -2832,7 +2832,7 @@ private fun SmartAlbumSourcePicker(
 
   Box(modifier = modifier) {
     Surface(
-      shape = RoundedCornerShape(20.dp),
+      shape = HyprShape(20.dp),
       color = MaterialTheme.colorScheme.surfaceVariant,
       modifier =
         Modifier.clickable {
@@ -2995,7 +2995,7 @@ private fun CameraPermissionRequestContent(
         )
         Spacer(modifier = Modifier.height(24.dp))
         Surface(
-          shape = CircleShape,
+          shape = HyprShapes.control,
           color = MaterialTheme.colorScheme.primary,
           modifier =
             Modifier.clickable {
@@ -3096,7 +3096,7 @@ private fun LiveCameraSearchContent(
         verticalAlignment = Alignment.CenterVertically,
       ) {
         Surface(
-          shape = CircleShape,
+          shape = HyprShapes.control,
           color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f),
           shadowElevation = 4.dp,
           modifier =
@@ -3121,7 +3121,7 @@ private fun LiveCameraSearchContent(
         }
 
         Surface(
-          shape = CircleShape,
+          shape = HyprShapes.control,
           color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f),
           shadowElevation = 4.dp,
           modifier =
@@ -3203,7 +3203,7 @@ private fun CameraSearchResultTile(
     }
 
   Surface(
-    shape = RoundedCornerShape(12.dp),
+    shape = HyprShape(12.dp),
     modifier = modifier.size(116.dp).clickable { onClick() },
   ) {
     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant)) {
@@ -3228,7 +3228,7 @@ private fun CameraSearchResultTile(
       )
       if (match.asset.isVideo) {
         Surface(
-          shape = CircleShape,
+          shape = HyprShapes.control,
           color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f),
           modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp).size(20.dp),
         ) {

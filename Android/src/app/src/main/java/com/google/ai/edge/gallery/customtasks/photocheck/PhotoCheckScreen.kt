@@ -16,6 +16,8 @@
 
 package com.google.ai.edge.gallery.customtasks.photocheck
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -55,7 +57,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoMode
@@ -536,7 +537,7 @@ fun PhotoCheckContent(
 
     if (!uiState.errorMessage.isNullOrBlank()) {
       Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = HyprShape(12.dp),
         color = MaterialTheme.customColors.errorContainerColor,
         modifier = Modifier.fillMaxWidth(),
       ) {
@@ -659,7 +660,7 @@ private fun HeroPhotoStageCard(
   Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
     // Photo area + source buttons grouped in one surfaceContainer card.
     Surface(
-      shape = RoundedCornerShape(16.dp),
+      shape = HyprShape(16.dp),
       color = MaterialTheme.colorScheme.surfaceContainer,
       modifier = Modifier.fillMaxWidth(),
     ) {
@@ -683,7 +684,7 @@ private fun HeroPhotoStageCard(
           Box(
             modifier =
               stageModifier
-                .clip(RoundedCornerShape(12.dp))
+                .clip(HyprShape(12.dp))
                 .background(
                   if (isLiveCameraActive) Color.Black
                   else MaterialTheme.colorScheme.surfaceContainerHighest
@@ -742,7 +743,7 @@ private fun HeroPhotoStageCard(
             when {
               isLiveCameraActive -> {
                 Surface(
-                  shape = CircleShape,
+                  shape = HyprShapes.control,
                   color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.92f),
                   modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
                 ) {
@@ -754,7 +755,7 @@ private fun HeroPhotoStageCard(
                     Box(
                       modifier =
                         Modifier.size(8.dp)
-                          .clip(CircleShape)
+                          .clip(HyprShapes.control)
                           .background(MaterialTheme.colorScheme.error)
                     )
                     Text(
@@ -768,7 +769,7 @@ private fun HeroPhotoStageCard(
               }
               autoSnappedBannerVisible && activePhoto != null -> {
                 Surface(
-                  shape = CircleShape,
+                  shape = HyprShapes.control,
                   color = MaterialTheme.customColors.successColor,
                   modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
                 ) {
@@ -792,14 +793,14 @@ private fun HeroPhotoStageCard(
                   else R.string.photocheck_auto_capture_off_cd
                 )
               Surface(
-                shape = CircleShape,
+                shape = HyprShapes.control,
                 color =
                   if (isAutoSnapEnabled) MaterialTheme.colorScheme.secondaryContainer
                   else Color.Black.copy(alpha = 0.6f),
                 modifier =
                   Modifier.align(Alignment.TopEnd)
                     .padding(12.dp)
-                    .clip(CircleShape)
+                    .clip(HyprShapes.control)
                     .toggleable(
                       value = isAutoSnapEnabled,
                       role = Role.Switch,
@@ -851,7 +852,7 @@ private fun HeroPhotoStageCard(
                 ) {
                   if (isAutoSnapEnabled) {
                     Surface(
-                      shape = CircleShape,
+                      shape = HyprShapes.control,
                       color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.8f),
                     ) {
                       Text(
@@ -1085,7 +1086,7 @@ private fun SamplePhotoPickerSheetContent(
       val sampleCd = stringResource(R.string.photocheck_sample_thumb_cd, displayLabel)
 
       Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = HyprShape(14.dp),
         color =
           if (isSelected) {
             MaterialTheme.colorScheme.secondaryContainer
@@ -1094,7 +1095,7 @@ private fun SamplePhotoPickerSheetContent(
           },
         modifier =
           Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(HyprShape(14.dp))
             .clickable { onSelectSample(sample.id) }
             .semantics { contentDescription = sampleCd }
             .testTag("photocheck_sample_${sample.id}"),
@@ -1107,7 +1108,7 @@ private fun SamplePhotoPickerSheetContent(
           Box(
             modifier =
               Modifier.size(54.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(HyprShape(10.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                 .then(
                   // Selection indicator only; unselected thumbnails have no stroke.
@@ -1115,7 +1116,7 @@ private fun SamplePhotoPickerSheetContent(
                     Modifier.border(
                       width = 2.dp,
                       color = MaterialTheme.colorScheme.primary,
-                      shape = RoundedCornerShape(10.dp),
+                      shape = HyprShape(10.dp),
                     )
                   } else {
                     Modifier
@@ -1230,7 +1231,7 @@ private fun RuleEditorBottomSheet(
 
       if (editingRule != null) {
         Surface(
-          shape = RoundedCornerShape(14.dp),
+          shape = HyprShape(14.dp),
           color = MaterialTheme.colorScheme.surfaceContainerLow,
           modifier = Modifier.fillMaxWidth(),
         ) {
@@ -1276,7 +1277,7 @@ private fun RuleEditorBottomSheet(
                   contentDescription = deleteCd,
                   modifier =
                     Modifier.size(16.dp)
-                      .clip(CircleShape)
+                      .clip(HyprShapes.control)
                       .clickable { onDeleteSavedCustomRule(saved.label) }
                       .testTag("photocheck_delete_saved_rule_$idx"),
                 )
@@ -1328,7 +1329,7 @@ private fun RuleEditorBottomSheet(
       )
 
       Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = HyprShape(14.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth(),
       ) {
@@ -1433,7 +1434,7 @@ private fun PhotoCheckJsonBottomSheet(
           color = MaterialTheme.colorScheme.primary,
         )
         Surface(
-          shape = RoundedCornerShape(12.dp),
+          shape = HyprShape(12.dp),
           color = MaterialTheme.colorScheme.surfaceContainerHighest,
           modifier = Modifier.fillMaxWidth(),
         ) {
@@ -1454,7 +1455,7 @@ private fun PhotoCheckJsonBottomSheet(
           color = MaterialTheme.colorScheme.primary,
         )
         Surface(
-          shape = RoundedCornerShape(12.dp),
+          shape = HyprShape(12.dp),
           color = MaterialTheme.colorScheme.surfaceContainerHighest,
           modifier = Modifier.fillMaxWidth(),
         ) {
@@ -1498,7 +1499,7 @@ private fun PhotoCheckInputField(
     singleLine = singleLine,
     minLines = minLines,
     maxLines = maxLines,
-    shape = RoundedCornerShape(12.dp),
+    shape = HyprShape(12.dp),
     modifier = modifier,
   )
 }
@@ -1513,7 +1514,7 @@ private val SOURCE_BUTTON_LABEL_ROOM = 46.dp
 @Composable
 private fun PhotoClearPill(onClear: () -> Unit, modifier: Modifier = Modifier) {
   Surface(
-    shape = CircleShape,
+    shape = HyprShapes.control,
     color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f),
     modifier = modifier.padding(8.dp),
   ) {

@@ -18,6 +18,7 @@
 
 package com.google.ai.edge.gallery.customtasks.xrlanguageteacher.views
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -27,7 +28,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SheetValue
@@ -507,7 +507,7 @@ fun XrLanguageTeacherScreen(
         scaffoldState = lessonScaffoldState,
         sheetPeekHeight = lessonSheetPeekHeight,
         sheetMaxWidth = Dp.Unspecified,
-        sheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        sheetShape = HyprShape(topStart = 28.dp, topEnd = 28.dp),
         // ActiveLessonBottomSheet draws its own surface and header.
         sheetContainerColor = Color.Transparent,
         sheetTonalElevation = 0.dp,

@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
@@ -36,7 +37,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -128,7 +128,7 @@ fun SideSheetDialog(
               .navigationBarsPadding()
               .imePadding()
               .pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } },
-          shape = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp),
+          shape = HyprShape(topStart = 24.dp, bottomStart = 24.dp),
           color = MaterialTheme.colorScheme.surfaceContainer,
           tonalElevation = 6.dp,
           shadowElevation = 8.dp,

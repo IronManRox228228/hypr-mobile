@@ -16,10 +16,10 @@
 
 package com.google.ai.edge.gallery.ui.modelmanager
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.DownloadDone
@@ -122,7 +122,7 @@ fun LanguagePackStatusControl(
           Box(
             modifier =
               Modifier.size(DOWNLOAD_BUTTON_SIZE)
-                .background(color = MaterialTheme.colorScheme.primary, shape = CircleShape),
+                .background(color = MaterialTheme.colorScheme.primary, shape = HyprShapes.control),
             contentAlignment = Alignment.Center,
           ) {
             Icon(
@@ -184,7 +184,7 @@ fun LanguagePackRetryDownloadButton(
 fun DownloadedBadge(modifier: Modifier = Modifier) {
   Box(
     modifier =
-      modifier.size(DOWNLOADED_BADGE_SIZE).background(color = staticGreen60, shape = CircleShape),
+      modifier.size(DOWNLOADED_BADGE_SIZE).background(color = staticGreen60, shape = HyprShapes.control),
     contentAlignment = Alignment.Center,
   ) {
     Icon(

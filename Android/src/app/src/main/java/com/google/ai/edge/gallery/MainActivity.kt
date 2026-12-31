@@ -126,7 +126,7 @@ class MainActivity : ComponentActivity(), VirtualDevicePermissionsHost {
                 fadeOut(animationSpec = tween(durationMillis = 400, easing = FastOutSlowInEasing)),
             ) {
               // The splash screen's background, which is dark in both themes.
-              Box(modifier = Modifier.fillMaxSize().background(Color(0xFF0B0B0D)))
+              Box(modifier = Modifier.fillMaxSize().background(Color.Black))
             }
           }
         }

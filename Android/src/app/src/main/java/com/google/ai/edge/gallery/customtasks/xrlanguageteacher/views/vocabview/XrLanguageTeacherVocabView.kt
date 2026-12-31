@@ -16,6 +16,8 @@
 
 package com.google.ai.edge.gallery.customtasks.xrlanguageteacher.views.vocabview
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -32,8 +34,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
@@ -88,7 +88,7 @@ private val SAVED_CARD_SPACING = 12.dp
 /** Size of the ⋮ button on the cards, which also sets the height of the card header row. */
 private val SAVED_CARD_BUTTON_SIZE = 32.dp
 
-private val SavedMenuShape = RoundedCornerShape(16.dp)
+private val SavedMenuShape = HyprShape(16.dp)
 
 /** 12sp card text for the language chip. Figma drops the M3 letter spacing. */
 private val SavedCardBodyStyle: TextStyle
@@ -270,7 +270,7 @@ private fun <T> SavedFilterDropdown(
     Row(
       modifier =
         Modifier.height(32.dp)
-          .clip(CircleShape)
+          .clip(HyprShapes.control)
           .background(MaterialTheme.colorScheme.surfaceContainer)
           .clickable(role = Role.DropdownList) { expanded = true }
           .padding(horizontal = 12.dp),
@@ -340,7 +340,7 @@ private fun SavedMenuOption(text: String, isSelected: Boolean, onClick: () -> Un
     onClick = onClick,
     modifier =
       Modifier.padding(horizontal = 4.dp)
-        .clip(CircleShape)
+        .clip(HyprShapes.control)
         .background(
           if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
         )
@@ -444,7 +444,7 @@ private fun SavedCardMenuButton(word: String, onDelete: () -> Unit, modifier: Mo
   Box(modifier = modifier) {
     Box(
       modifier =
-        Modifier.size(SAVED_CARD_BUTTON_SIZE).clip(CircleShape).clickable(role = Role.Button) {
+        Modifier.size(SAVED_CARD_BUTTON_SIZE).clip(HyprShapes.control).clickable(role = Role.Button) {
           expanded = true
         },
       contentAlignment = Alignment.Center,
@@ -490,7 +490,7 @@ private fun LanguagePill(language: Language, modifier: Modifier = Modifier) {
     maxLines = 1,
     modifier =
       modifier
-        .background(MaterialTheme.colorScheme.surface, CircleShape)
+        .background(MaterialTheme.colorScheme.surface, HyprShapes.control)
         .padding(horizontal = 12.dp, vertical = 6.dp),
   )
 }

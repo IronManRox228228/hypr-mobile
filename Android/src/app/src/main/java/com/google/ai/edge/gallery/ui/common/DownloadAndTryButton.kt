@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -26,7 +27,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
@@ -325,7 +325,7 @@ fun DownloadAndTryButton(
               MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
             !downloadSucceeded && model.downloadInfo.localRelativeDirPathOverride.isEmpty() ->
               MaterialTheme.colorScheme.onSurface
-            task != null -> Color.White
+            task != null -> MaterialTheme.colorScheme.onPrimary
             else -> MaterialTheme.colorScheme.onPrimary
           }
         Row(
@@ -376,7 +376,7 @@ fun DownloadAndTryButton(
       }
       downloadProgressModifier =
         downloadProgressModifier
-          .clip(CircleShape)
+          .clip(HyprShapes.control)
           .background(MaterialTheme.colorScheme.surfaceContainer)
           .padding(horizontal = 8.dp)
           .height(42.dp)

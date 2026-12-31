@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.customtasks.xrlanguageteacher.views.cameraview
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -31,7 +32,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -191,7 +191,7 @@ private fun SpotlightTooltip(
 private fun SpotlightTooltipCard(title: String, body: String, actions: List<TooltipAction>) {
   Surface(
     modifier = Modifier.widthIn(max = CARD_MAX_WIDTH),
-    shape = RoundedCornerShape(CARD_CORNER_RADIUS),
+    shape = HyprShape(CARD_CORNER_RADIUS),
     color = MaterialTheme.colorScheme.surfaceContainerHigh,
     tonalElevation = 6.dp,
     shadowElevation = 6.dp,

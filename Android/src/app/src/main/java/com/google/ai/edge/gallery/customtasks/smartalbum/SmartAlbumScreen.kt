@@ -16,6 +16,8 @@
 
 package com.google.ai.edge.gallery.customtasks.smartalbum
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.material3.rememberModalBottomSheetState
 import android.Manifest
 import android.content.Context
@@ -47,8 +49,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -523,7 +523,7 @@ internal fun PhotoStackView(
     }
 
     Surface(
-      shape = CircleShape,
+      shape = HyprShapes.control,
       color = Color.Black.copy(alpha = 0.85f),
       shadowElevation = 4.dp,
       modifier = Modifier.align(Alignment.BottomEnd).offset(x = 12.dp, y = 12.dp).zIndex(100f),
@@ -581,7 +581,7 @@ private fun PhotoStackCard(
   Surface(
     modifier =
       modifier.offset(x = offset.x, y = offset.y).graphicsLayer(rotationZ = angle).size(168.dp),
-    shape = RoundedCornerShape(14.dp),
+    shape = HyprShape(14.dp),
     color = MaterialTheme.colorScheme.surface,
     shadowElevation = 4.dp,
   ) {
@@ -589,7 +589,7 @@ private fun PhotoStackCard(
       modifier =
         Modifier.fillMaxSize()
           .padding(4.dp)
-          .clip(RoundedCornerShape(10.dp))
+          .clip(HyprShape(10.dp))
           .background(
             if (
               asset == null &&
@@ -871,7 +871,7 @@ internal fun PhotoLibraryAccessDialog(
 ) {
   Dialog(onDismissRequest = onDismiss) {
     Surface(
-      shape = RoundedCornerShape(28.dp),
+      shape = HyprShape(28.dp),
       color = MaterialTheme.colorScheme.surfaceContainerHigh,
       modifier = Modifier.fillMaxWidth(),
     ) {
@@ -889,7 +889,7 @@ internal fun PhotoLibraryAccessDialog(
         FilledTonalButton(
           onClick = onSelectPhotos,
           modifier = Modifier.fillMaxWidth().height(52.dp),
-          shape = CircleShape,
+          shape = HyprShapes.control,
         ) {
           Text(
             text = stringResource(R.string.smartalbum_select_photos),
@@ -901,7 +901,7 @@ internal fun PhotoLibraryAccessDialog(
         FilledTonalButton(
           onClick = onBulkSelectPhotos,
           modifier = Modifier.fillMaxWidth().height(52.dp),
-          shape = CircleShape,
+          shape = HyprShapes.control,
         ) {
           Text(
             text = stringResource(R.string.smartalbum_bulk_select_photos_title),
@@ -913,7 +913,7 @@ internal fun PhotoLibraryAccessDialog(
         TextButton(
           onClick = onDismiss,
           modifier = Modifier.fillMaxWidth().height(52.dp),
-          shape = CircleShape,
+          shape = HyprShapes.control,
         ) {
           Text(
             text = stringResource(R.string.smartalbum_dont_allow),
@@ -969,7 +969,7 @@ internal fun StartAnalyzingAllPhotosBottomSheet(
   ModalBottomSheet(
     onDismissRequest = onDismiss,
     sheetState = sheetState,
-    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    shape = HyprShape(topStart = 28.dp, topEnd = 28.dp),
     containerColor = MaterialTheme.colorScheme.surfaceContainer,
     dragHandle = null,
   ) {
@@ -1034,14 +1034,14 @@ internal fun StartAnalyzingAllPhotosBottomSheet(
         decorator = { innerTextField ->
           Box(
             modifier =
-              Modifier.clip(RoundedCornerShape(8.dp))
+              Modifier.clip(HyprShape(8.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                 .border(
                   width = if (isTextFieldFocused) 2.dp else 1.dp,
                   color =
                     if (isTextFieldFocused) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.outline,
-                  shape = RoundedCornerShape(8.dp),
+                  shape = HyprShape(8.dp),
                 )
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             contentAlignment = Alignment.CenterStart,
@@ -1115,7 +1115,7 @@ internal fun StartAnalyzingAllPhotosBottomSheet(
             MaterialTheme.colorScheme.onErrorContainer
           }
         Surface(
-          shape = RoundedCornerShape(12.dp),
+          shape = HyprShape(12.dp),
           color = warningBgColor,
           modifier = Modifier.fillMaxWidth(),
         ) {
@@ -1153,7 +1153,7 @@ internal fun StartAnalyzingAllPhotosBottomSheet(
         onClick = { onConfirm(selectedCount) },
         enabled = selectedCount > 0,
         modifier = Modifier.fillMaxWidth().height(52.dp),
-        shape = CircleShape,
+        shape = HyprShapes.control,
       ) {
         Text(
           text = stringResource(R.string.smartalbum_yes_analyze_selected_photos),
@@ -1165,7 +1165,7 @@ internal fun StartAnalyzingAllPhotosBottomSheet(
       FilledTonalButton(
         onClick = onDismiss,
         modifier = Modifier.fillMaxWidth().height(52.dp),
-        shape = CircleShape,
+        shape = HyprShapes.control,
       ) {
         Text(
           text = stringResource(R.string.cancel),

@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common.tts
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.icu.text.NumberFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -30,7 +31,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Pause
@@ -157,7 +157,7 @@ fun TtsControlBar(
 
   Surface(
     modifier = modifier,
-    shape = RoundedCornerShape(24.dp),
+    shape = HyprShape(24.dp),
     color = MaterialTheme.colorScheme.surfaceContainerHigh,
   ) {
     Column {
@@ -233,7 +233,7 @@ fun TtsControlBar(
             Box(
               modifier =
                 Modifier.height(CHIP_HEIGHT)
-                  .clip(RoundedCornerShape(CHIP_CORNER_RADIUS))
+                  .clip(HyprShape(CHIP_CORNER_RADIUS))
                   .background(MaterialTheme.colorScheme.surfaceContainerLowest)
                   .semantics {
                     contentDescription = speedContentDescription

@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common.chat
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,7 +29,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddComment
 import androidx.compose.material.icons.rounded.Close
@@ -123,7 +123,7 @@ fun ChatHistorySideSheetContent(
         Row(
           modifier =
             Modifier.fillMaxWidth()
-              .clip(RoundedCornerShape(12.dp))
+              .clip(HyprShape(12.dp))
               .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
               .clickable { onHistoryItemClicked(session.sessionId) }
               .padding(vertical = 12.dp, horizontal = 16.dp),

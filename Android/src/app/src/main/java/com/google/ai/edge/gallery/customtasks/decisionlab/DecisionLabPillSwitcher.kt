@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.customtasks.decisionlab
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -32,7 +33,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
@@ -83,7 +83,7 @@ internal fun DecisionLabPillSwitcher(
       modifier
         .fillMaxWidth()
         .height(trackHeight)
-        .clip(CircleShape)
+        .clip(HyprShapes.control)
         .background(trackColor)
         .padding(inset)
   ) {
@@ -99,7 +99,7 @@ internal fun DecisionLabPillSwitcher(
         Modifier.offset { IntOffset(thumbOffset.roundToPx(), 0) }
           .width(itemWidth)
           .fillMaxHeight()
-          .clip(CircleShape)
+          .clip(HyprShapes.control)
           .background(MaterialTheme.colorScheme.secondaryContainer)
     )
     Row(modifier = Modifier.fillMaxSize().selectableGroup()) {
@@ -132,7 +132,7 @@ internal fun DecisionLabPillSwitcher(
           Box(
             modifier =
               itemModifier
-                .clip(CircleShape)
+                .clip(HyprShapes.control)
                 .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(index) }),
             contentAlignment = Alignment.Center,
           ) {
@@ -153,7 +153,7 @@ internal fun DecisionLabPillSwitcher(
               Box(
                 modifier =
                   Modifier.fillMaxSize()
-                    .clip(CircleShape)
+                    .clip(HyprShapes.control)
                     .clickable(role = Role.Tab) { scope.launch { tooltipState.show() } }
                     .semantics {
                       contentDescription = "$label. $reason"

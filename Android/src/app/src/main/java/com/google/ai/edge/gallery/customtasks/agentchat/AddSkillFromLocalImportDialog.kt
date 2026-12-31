@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.customtasks.agentchat
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -29,7 +30,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.material3.AlertDialog
@@ -86,7 +86,7 @@ fun AddSkillFromLocalImportDialog(
     }
 
   Dialog(onDismissRequest = onDismissRequest) {
-    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+    Card(modifier = Modifier.fillMaxWidth(), shape = HyprShape(16.dp)) {
       Column(
         modifier = Modifier.padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -121,7 +121,7 @@ fun AddSkillFromLocalImportDialog(
             Box(
               modifier =
                 Modifier.weight(1f)
-                  .clip(RoundedCornerShape(4.dp))
+                  .clip(HyprShape(4.dp))
                   .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                   .padding(horizontal = 12.dp, vertical = 8.dp)
             ) {

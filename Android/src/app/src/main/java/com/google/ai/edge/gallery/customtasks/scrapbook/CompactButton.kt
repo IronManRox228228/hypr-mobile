@@ -15,13 +15,13 @@
  */
 package com.google.ai.edge.gallery.customtasks.scrapbook
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -67,7 +67,7 @@ fun CompactButton(
   Box(
     modifier =
       modifier
-        .clip(CircleShape)
+        .clip(HyprShapes.control)
         .height(height)
         .graphicsLayer { alpha = if (enabled) 1f else 0.5f }
         .clickable(enabled = enabled) { onClick() }

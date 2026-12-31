@@ -64,10 +64,10 @@ fun MessageBodyText(
       }
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
-    val bodyTextStyle = markdownBodyTextStyle(textColor = Color.White)
-    val pillFillColor = MaterialTheme.colorScheme.primaryContainer
-    val pillTextColor = MaterialTheme.colorScheme.onPrimaryContainer
-    val pillBorderColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.45f)
+    val bodyTextStyle = markdownBodyTextStyle(textColor = MaterialTheme.colorScheme.onPrimary)
+    val pillFillColor = MaterialTheme.colorScheme.onPrimary
+    val pillTextColor = MaterialTheme.colorScheme.primary
+    val pillBorderColor = MaterialTheme.colorScheme.primary
     val markdownContent =
       remember(
         message.content,
@@ -93,8 +93,8 @@ fun MessageBodyText(
       MarkdownText(
         text = markdownContent.markdownText,
         modifier = Modifier.padding(vertical = 12.dp).padding(horizontal = horizontalPadding),
-        textColor = Color.White,
-        linkColor = Color.White,
+        textColor = MaterialTheme.colorScheme.onPrimary,
+        linkColor = MaterialTheme.colorScheme.onPrimary,
         inlineTokens = markdownContent.inlineTokens,
       )
     }

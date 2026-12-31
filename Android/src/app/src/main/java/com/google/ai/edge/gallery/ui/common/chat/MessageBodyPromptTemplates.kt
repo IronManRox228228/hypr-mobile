@@ -21,6 +21,7 @@ package com.google.ai.edge.gallery.ui.common.chat
 // import com.google.ai.edge.gallery.ui.preview.TASK_TEST1
 // import com.google.ai.edge.gallery.ui.theme.GalleryTheme
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -35,7 +36,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -95,10 +95,10 @@ fun MessageBodyPromptTemplates(
             Modifier.border(
                 width = 1.dp,
                 color = color.copy(alpha = 0.3f),
-                shape = RoundedCornerShape(24.dp),
+                shape = HyprShape(24.dp),
               )
               .height(CARD_HEIGHT.dp)
-              .shadow(elevation = 2.dp, shape = RoundedCornerShape(24.dp), spotColor = color)
+              .shadow(elevation = 2.dp, shape = HyprShape(24.dp), spotColor = color)
               .background(MaterialTheme.colorScheme.surface)
               .clickable { onPromptClicked(template) }
         ) {

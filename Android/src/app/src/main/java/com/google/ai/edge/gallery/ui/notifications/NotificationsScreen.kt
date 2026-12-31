@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.notifications
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,7 +32,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.rounded.Close
@@ -167,7 +167,7 @@ fun NotificationsScreen(
             Row(
               modifier =
                 Modifier.fillMaxWidth()
-                  .clip(RoundedCornerShape(8.dp))
+                  .clip(HyprShape(8.dp))
                   .clickable { expandedStates[name] = !isExpanded }
                   .padding(vertical = 8.dp, horizontal = 16.dp),
               verticalAlignment = Alignment.CenterVertically,
@@ -221,7 +221,7 @@ fun NotificationsScreen(
           colors =
             ButtonDefaults.buttonColors(
               containerColor = MaterialTheme.customColors.errorTextColor,
-              contentColor = Color.White,
+              contentColor = MaterialTheme.colorScheme.onError,
             ),
         ) {
           Text(stringResource(R.string.delete))
@@ -243,7 +243,7 @@ private val BUTTON_CONTENT_PADDING =
 fun NotificationItem(notification: ScheduledNotification, onDeleteClick: () -> Unit) {
   Card(
     modifier = Modifier.fillMaxWidth(),
-    shape = RoundedCornerShape(12.dp),
+    shape = HyprShape(12.dp),
     colors = CardDefaults.cardColors(containerColor = MaterialTheme.customColors.taskCardBgColor),
   ) {
     Column(modifier = Modifier.padding(16.dp).fillMaxWidth()) {

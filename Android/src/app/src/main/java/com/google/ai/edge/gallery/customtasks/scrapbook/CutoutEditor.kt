@@ -15,6 +15,8 @@
  */
 package com.google.ai.edge.gallery.customtasks.scrapbook
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.graphics.BlurMaskFilter
 import android.util.Log
 import androidx.activity.compose.BackHandler
@@ -49,8 +51,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Redo
 import androidx.compose.material.icons.automirrored.rounded.Undo
@@ -484,12 +484,12 @@ fun CutoutEditor(
                         1f
                       }
                   }
-                  .clip(RoundedCornerShape(12.dp))
+                  .clip(HyprShape(12.dp))
                   .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                   .border(
                     width = 1.dp,
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = HyprShape(12.dp),
                   )
             ) {
               ZoomableImage(
@@ -530,12 +530,12 @@ fun CutoutEditor(
               ) {
                 Row(
                   modifier =
-                    Modifier.clip(CircleShape)
+                    Modifier.clip(HyprShapes.control)
                       .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.95f))
                       .border(
                         width = 1.dp,
                         color = MaterialTheme.colorScheme.outlineVariant,
-                        shape = CircleShape,
+                        shape = HyprShapes.control,
                       )
                 ) {
                   // Undo.
@@ -880,12 +880,12 @@ fun CutoutEditor(
                           modifier =
                             Modifier.height(DOODLE_BRUSH_PREVIEW_HEIGHT)
                               .width(DOODLE_BRUSH_PREVIEW_WIDTH)
-                              .clip(RoundedCornerShape(8.dp))
+                              .clip(HyprShape(8.dp))
                               .background(bgColor)
                               .border(
                                 width = 1.dp,
                                 color = MaterialTheme.colorScheme.outlineVariant,
-                                shape = RoundedCornerShape(8.dp),
+                                shape = HyprShape(8.dp),
                               ),
                           horizontalAlignment = Alignment.CenterHorizontally,
                         ) {

@@ -16,6 +16,8 @@
 
 package com.google.ai.edge.gallery.customtasks.agentchat
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.os.Bundle
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
@@ -43,8 +45,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ListAlt
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
@@ -420,7 +420,7 @@ fun SkillManagerBottomSheet(
               value = searchQuery,
               onValueChange = { searchQuery = it },
               modifier = Modifier.weight(1f).clearFocusOnKeyboardDismiss(),
-              shape = CircleShape,
+              shape = HyprShapes.control,
               placeholder = { Text(stringResource(R.string.search_skill)) },
               leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
               trailingIcon = {
@@ -444,7 +444,7 @@ fun SkillManagerBottomSheet(
               modifier =
                 Modifier.fillMaxHeight()
                   .aspectRatio(1f)
-                  .clip(CircleShape)
+                  .clip(HyprShapes.control)
                   .clickable {
                     searchQuery = ""
                     showAddSkillOptionsSheet = true
@@ -524,7 +524,7 @@ fun SkillManagerBottomSheet(
                     Row(
                       modifier =
                         Modifier.fillMaxWidth()
-                          .clip(shape = RoundedCornerShape(20.dp))
+                          .clip(shape = HyprShape(20.dp))
                           .clickable { isBuiltInExpanded = !isBuiltInExpanded }
                           .padding(vertical = 12.dp, horizontal = 16.dp),
                       verticalAlignment = Alignment.CenterVertically,
@@ -591,7 +591,7 @@ fun SkillManagerBottomSheet(
                     Row(
                       modifier =
                         Modifier.fillMaxWidth()
-                          .clip(shape = RoundedCornerShape(20.dp))
+                          .clip(shape = HyprShape(20.dp))
                           .clickable { isCustomExpanded = !isCustomExpanded }
                           .padding(vertical = 12.dp, horizontal = 16.dp),
                       verticalAlignment = Alignment.CenterVertically,
@@ -949,7 +949,7 @@ private fun SkillItemRow(
     modifier =
       Modifier.fillMaxWidth()
         .then(if (inMultiSelectMode && skill.builtIn) Modifier.alpha(0.5f) else Modifier)
-        .clip(shape = RoundedCornerShape(20.dp))
+        .clip(shape = HyprShape(20.dp))
         .background(MaterialTheme.colorScheme.surfaceContainerLowest)
         .then(
           if (isCustom) {

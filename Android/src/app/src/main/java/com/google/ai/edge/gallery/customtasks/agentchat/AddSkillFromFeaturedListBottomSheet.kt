@@ -16,6 +16,8 @@
 
 package com.google.ai.edge.gallery.customtasks.agentchat
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,8 +30,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Add
@@ -198,7 +198,7 @@ fun AddSkillFromFeatureListBottomSheet(
           value = searchQuery,
           onValueChange = { searchQuery = it },
           modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp, top = 8.dp),
-          shape = CircleShape,
+          shape = HyprShapes.control,
           placeholder = { Text(stringResource(R.string.search_skill)) },
           leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
           trailingIcon = {
@@ -281,7 +281,7 @@ private fun FeaturedSkillItem(
   Row(
     modifier =
       Modifier.fillMaxWidth()
-        .clip(shape = RoundedCornerShape(20.dp))
+        .clip(shape = HyprShape(20.dp))
         .background(MaterialTheme.colorScheme.surfaceContainerLowest)
         .padding(vertical = 12.dp)
         .padding(start = 16.dp, end = 8.dp),

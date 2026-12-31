@@ -15,6 +15,8 @@
  */
 package com.google.ai.edge.gallery.customtasks.scrapbook
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -48,8 +50,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -324,14 +324,14 @@ fun CollageEditor(
                     ) {
                       Row(
                         modifier =
-                          Modifier.clip(CircleShape)
+                          Modifier.clip(HyprShapes.control)
                             .background(
                               MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.95f)
                             )
                             .border(
                               width = 1.dp,
                               color = MaterialTheme.colorScheme.outlineVariant,
-                              shape = CircleShape,
+                              shape = HyprShapes.control,
                             )
                       ) {
                         // Delete.
@@ -403,7 +403,7 @@ fun CollageEditor(
                 // Cutout items.
                 Box(
                   modifier =
-                    Modifier.clip(RoundedCornerShape(16.dp))
+                    Modifier.clip(HyprShape(16.dp))
                       .width(picWidthDp)
                       .height(picHeightDp)
                       .align(Alignment.TopCenter),
@@ -806,7 +806,7 @@ private fun TransformationFrame(
               )
             }
             .testTag("resize_handle_${item.cutoutInfo.cutout.id}")
-            .clip(RoundedCornerShape(5.dp))
+            .clip(HyprShape(5.dp))
             .pointerInput(item) {
               detectDragGestures(
                 onDragStart = { onSelect() },
@@ -821,7 +821,7 @@ private fun TransformationFrame(
             .border(
               width = FRAME_BORDER_WIDTH,
               color = FRAME_COLOR,
-              shape = RoundedCornerShape(5.dp),
+              shape = HyprShape(5.dp),
             )
       )
 
@@ -839,7 +839,7 @@ private fun TransformationFrame(
           Modifier.size(ROTATE_HANDLE_SIZE)
             .offset(y = -ROTATE_HANDLE_SIZE / 2f - 16.dp)
             .testTag("rotate_handle_${item.cutoutInfo.cutout.id}")
-            .clip(CircleShape)
+            .clip(HyprShapes.control)
             .onGloballyPositioned { coord -> rotationHandleLayoutCoordinate = coord }
             .pointerInput(item) {
               detectDragGestures(
@@ -855,7 +855,7 @@ private fun TransformationFrame(
               )
             }
             .background(Color.White)
-            .border(width = FRAME_BORDER_WIDTH, color = FRAME_COLOR, shape = CircleShape)
+            .border(width = FRAME_BORDER_WIDTH, color = FRAME_COLOR, shape = HyprShapes.control)
             .align(Alignment.TopCenter),
         contentAlignment = Alignment.Center,
       ) {

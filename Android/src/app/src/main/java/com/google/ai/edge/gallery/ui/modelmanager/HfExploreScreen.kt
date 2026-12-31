@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.modelmanager
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.hilt.navigation.compose.hiltViewModel
 
 import androidx.compose.foundation.background
@@ -35,7 +36,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -181,7 +181,7 @@ fun HfExploreContent(
           keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
           keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide() }),
           singleLine = true,
-          shape = RoundedCornerShape(24.dp),
+          shape = HyprShape(24.dp),
         )
 
         // Sort chips.
@@ -309,7 +309,7 @@ private fun HfExploreModelCard(
   Card(
     onClick = onClick,
     modifier = modifier.fillMaxWidth(),
-    shape = RoundedCornerShape(12.dp),
+    shape = HyprShape(12.dp),
     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
   ) {
     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -337,7 +337,7 @@ private fun HfExploreModelCard(
         if (isRecommended) {
           Surface(
             color = MaterialTheme.colorScheme.primaryContainer,
-            shape = RoundedCornerShape(6.dp),
+            shape = HyprShape(6.dp),
           ) {
             Text(
               text = stringResource(R.string.hf_explore_recommended_badge),
@@ -355,7 +355,7 @@ private fun HfExploreModelCard(
             } else {
               MaterialTheme.colorScheme.surfaceVariant
             },
-          shape = RoundedCornerShape(6.dp),
+          shape = HyprShape(6.dp),
         ) {
           Text(
             text =

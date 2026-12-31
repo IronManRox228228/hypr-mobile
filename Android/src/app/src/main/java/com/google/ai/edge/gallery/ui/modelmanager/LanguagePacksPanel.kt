@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.modelmanager
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -33,7 +34,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowRight
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -124,7 +124,7 @@ fun LanguagePacksPanel(
           verticalAlignment = Alignment.CenterVertically,
           modifier =
             Modifier.weight(1f)
-              .clip(RoundedCornerShape(8.dp))
+              .clip(HyprShape(8.dp))
               .clickable { isExpanded = !isExpanded }
               .padding(vertical = 4.dp),
         ) {
@@ -148,7 +148,7 @@ fun LanguagePacksPanel(
           verticalAlignment = Alignment.CenterVertically,
           modifier =
             Modifier.weight(1f)
-              .clip(RoundedCornerShape(8.dp))
+              .clip(HyprShape(8.dp))
               .clickable { isExpanded = !isExpanded }
               .padding(vertical = 4.dp),
         ) {
@@ -196,7 +196,7 @@ fun LanguagePacksPanel(
         modifier =
           Modifier.fillMaxWidth()
             .padding(top = 8.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(HyprShape(16.dp))
             .background(listContainerColor)
             .padding(LANGUAGE_LIST_PADDING)
       ) {
@@ -251,7 +251,7 @@ private fun LanguageSelectionRow(
     modifier =
       Modifier.fillMaxWidth()
         .heightIn(min = MIN_TOUCH_TARGET_SIZE)
-        .clip(RoundedCornerShape(SELECTION_ROW_CORNER_RADIUS))
+        .clip(HyprShape(SELECTION_ROW_CORNER_RADIUS))
         .background(
           if (isHighlighted) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
         )
@@ -359,7 +359,7 @@ private fun LanguagePackRow(
     modifier =
       Modifier.fillMaxWidth()
         .heightIn(min = MIN_TOUCH_TARGET_SIZE)
-        .clip(RoundedCornerShape(SELECTION_ROW_CORNER_RADIUS))
+        .clip(HyprShape(SELECTION_ROW_CORNER_RADIUS))
         .background(
           if (isCurrent) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
         )

@@ -16,6 +16,8 @@
 
 package com.google.ai.edge.gallery.customtasks.xrlanguageteacher.views.studyview
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -40,8 +42,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -188,7 +188,7 @@ fun VocabGameStartScreen(
       }
       VocabGameHowToPlay(steps = steps)
       Surface(
-        shape = RoundedCornerShape(32.dp),
+        shape = HyprShape(32.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier.fillMaxWidth(),
       ) {
@@ -322,7 +322,7 @@ private fun VocabGameHowToPlay(steps: List<String>) {
           contentAlignment = Alignment.Center,
           modifier =
             Modifier.size(20.dp)
-              .clip(CircleShape)
+              .clip(HyprShapes.control)
               .background(MaterialTheme.colorScheme.primaryContainer),
         ) {
           Text(
@@ -550,7 +550,7 @@ fun <T> VocabGameDropdown(
         modifier =
           Modifier.height(48.dp)
             .onSizeChanged { pillWidthPx = it.width }
-            .clip(CircleShape)
+            .clip(HyprShapes.control)
             .background(MaterialTheme.colorScheme.surfaceContainerLowest)
             .clickable(enabled = isEnabled, role = Role.DropdownList) { isExpanded = true }
             .padding(start = 20.dp, end = 12.dp)
@@ -575,7 +575,7 @@ fun <T> VocabGameDropdown(
         expanded = isExpanded,
         onDismissRequest = { isExpanded = false },
         offset = DpOffset(menuOffsetX, 0.dp),
-        shape = RoundedCornerShape(20.dp),
+        shape = HyprShape(20.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
       ) {
         Column(
@@ -621,7 +621,7 @@ private fun VocabGameMenuItem(
     modifier =
       Modifier.fillMaxWidth()
         .heightIn(min = 40.dp)
-        .clip(if (supportingText == null) CircleShape else RoundedCornerShape(20.dp))
+        .clip(if (supportingText == null) HyprShapes.control else HyprShape(20.dp))
         .background(if (isSelected) colors.secondaryContainer else Color.Transparent)
         .selectable(selected = isSelected, enabled = enabled, onClick = onClick)
         .padding(horizontal = 16.dp)

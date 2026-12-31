@@ -16,6 +16,8 @@
 
 package com.google.ai.edge.gallery.ui.home
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import com.google.android.gms.oss.licenses.OssLicensesMenuActivity
 import android.app.UiModeManager
 import android.content.Context
@@ -35,8 +37,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -134,7 +134,7 @@ fun SettingsDialog(
         ) {
           focusManager.clearFocus()
         },
-      shape = RoundedCornerShape(16.dp),
+      shape = HyprShape(16.dp),
     ) {
       Column(
         modifier = Modifier.padding(20.dp),
@@ -360,7 +360,7 @@ fun SettingsDialog(
                         color =
                           if (isFocused) MaterialTheme.colorScheme.primary
                           else MaterialTheme.colorScheme.outline,
-                        shape = CircleShape,
+                        shape = HyprShapes.control,
                       )
                       .height(40.dp),
                   contentAlignment = Alignment.CenterStart,

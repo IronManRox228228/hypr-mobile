@@ -18,6 +18,7 @@ package com.google.ai.edge.gallery.ui.llmsingleturn
 
 // import androidx.compose.ui.tooling.preview.Preview
 // import com.google.ai.edge.gallery.ui.theme.GalleryTheme
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
@@ -26,7 +27,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -94,7 +94,7 @@ fun VerticalSplitView(
         modifier =
           Modifier.width(32.dp)
             .height(4.dp)
-            .clip(CircleShape)
+            .clip(HyprShapes.control)
             .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
       )
     }

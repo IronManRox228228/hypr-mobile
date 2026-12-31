@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.customtasks.xrlanguageteacher.views.cameraview
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -66,7 +67,7 @@ fun TeacherSettingsButton(
   Surface(
     onClick = onClick,
     enabled = enabled,
-    shape = CircleShape,
+    shape = HyprShapes.control,
     color =
       MaterialTheme.colorScheme.inverseSurface.copy(alpha = if (visuallyEnabled) 0.85f else 0.45f),
     border = BorderStroke(1.dp, contentTint.copy(alpha = if (visuallyEnabled) 0.14f else 0.07f)),

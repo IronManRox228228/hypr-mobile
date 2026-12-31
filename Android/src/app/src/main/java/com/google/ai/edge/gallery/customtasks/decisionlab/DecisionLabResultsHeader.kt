@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.customtasks.decisionlab
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,7 +27,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material3.ButtonDefaults
@@ -81,7 +81,7 @@ internal fun NeutralInfoChip(
   modifier: Modifier = Modifier,
   containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
 ) {
-  Surface(shape = CircleShape, color = containerColor, modifier = modifier) {
+  Surface(shape = HyprShapes.control, color = containerColor, modifier = modifier) {
     Text(
       text = text,
       style = MaterialTheme.typography.labelMedium,

@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common.chat
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,7 +31,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
@@ -128,8 +128,8 @@ fun LiveMetricsBar(
   val coroutineScope = rememberCoroutineScope()
 
   Surface(
-    modifier = modifier.clip(RoundedCornerShape(12.dp)),
-    shape = RoundedCornerShape(12.dp),
+    modifier = modifier.clip(HyprShape(12.dp)),
+    shape = HyprShape(12.dp),
     color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.95f),
     tonalElevation = 1.dp,
   ) {
@@ -234,14 +234,14 @@ fun LiveMetricsBar(
         ) {
           if (uiState.isCompactingContext) {
             LinearProgressIndicator(
-              modifier = Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(1.5.dp)),
+              modifier = Modifier.fillMaxWidth().height(3.dp).clip(HyprShape(1.5.dp)),
               color = MaterialTheme.colorScheme.primary,
               trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
             )
           } else {
             LinearProgressIndicator(
               progress = { (uiState.contextUsedPercent / 100f).coerceIn(0f, 1f) },
-              modifier = Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(1.5.dp)),
+              modifier = Modifier.fillMaxWidth().height(3.dp).clip(HyprShape(1.5.dp)),
               color =
                 if (uiState.isHighContextUsage) {
                   warningColor
@@ -261,7 +261,7 @@ fun LiveMetricsBar(
                 Modifier.absoluteOffset(x = maxWidth * tickFractionFromLeft - 0.75.dp)
                   .width(1.5.dp)
                   .height(7.dp)
-                  .clip(RoundedCornerShape(0.75.dp))
+                  .clip(HyprShape(0.75.dp))
                   .background(
                     if (uiState.isHighContextUsage) {
                       warningColor

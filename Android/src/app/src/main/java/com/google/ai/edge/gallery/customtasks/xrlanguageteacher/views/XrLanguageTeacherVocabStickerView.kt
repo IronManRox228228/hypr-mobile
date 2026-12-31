@@ -16,12 +16,12 @@
 
 package com.google.ai.edge.gallery.customtasks.xrlanguageteacher.views
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.Icon
@@ -110,7 +110,7 @@ internal fun XrLanguageTeacherVocabStickerView(
       modifier = modifier.then(semanticsModifier).rotate(tiltDegrees),
     )
   } else {
-    val shape = RoundedCornerShape(cornerRadius)
+    val shape = HyprShape(cornerRadius)
     Image(
       bitmap = image,
       contentDescription = null,
@@ -151,7 +151,7 @@ internal fun VocabThumbnailImage(
       bitmap = image,
       contentDescription = contentDescription,
       contentScale = ContentScale.Crop,
-      modifier = modifier.clip(RoundedCornerShape(cornerRadius)),
+      modifier = modifier.clip(HyprShape(cornerRadius)),
     )
   }
 }
@@ -172,7 +172,7 @@ internal fun EditCutoutButton(
 ) {
   Surface(
     onClick = onClick,
-    shape = CircleShape,
+    shape = HyprShapes.control,
     // White in both themes, like the sticker outline it overlaps.
     color = if (isDimmed) MaterialTheme.colorScheme.surfaceContainerHighest else Color.White,
     shadowElevation = if (isDimmed) 1.dp else 3.dp,

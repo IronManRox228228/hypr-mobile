@@ -16,11 +16,11 @@
 
 package com.google.ai.edge.gallery.ui.common.tos
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
@@ -49,7 +49,7 @@ fun AppTosDialog(onTosAccepted: () -> Unit, viewingMode: Boolean = false) {
     properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
     onDismissRequest = { if (viewingMode) onTosAccepted() },
   ) {
-    Card(shape = RoundedCornerShape(28.dp)) {
+    Card(shape = HyprShape(28.dp)) {
       Column(modifier = Modifier.padding(horizontal = 24.dp)) {
         // Title.
         val titleColor = MaterialTheme.colorScheme.onSurface

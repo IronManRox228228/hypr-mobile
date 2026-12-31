@@ -16,6 +16,8 @@
 
 package com.google.ai.edge.gallery.ui.common.chat
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -36,8 +38,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Article
@@ -195,7 +195,7 @@ fun MessageBodyCollapsableProgressPanel(message: ChatMessageCollapsableProgressP
         for (item in message.items) {
           Row(
             modifier =
-              Modifier.clip(shape = RoundedCornerShape(12.dp))
+              Modifier.clip(shape = HyprShape(12.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerLow)
                 .padding(12.dp)
                 .fillMaxWidth(),
@@ -206,7 +206,7 @@ fun MessageBodyCollapsableProgressPanel(message: ChatMessageCollapsableProgressP
             Box(
               modifier =
                 Modifier.size(12.dp)
-                  .clip(shape = CircleShape)
+                  .clip(shape = HyprShapes.control)
                   .background(MaterialTheme.colorScheme.secondaryContainer)
             )
             Column() {

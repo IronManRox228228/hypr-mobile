@@ -15,6 +15,7 @@
  */
 package com.google.ai.edge.gallery.customtasks.scrapbook
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -31,7 +32,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
@@ -110,7 +110,7 @@ fun GridMakerDialog(
           interactionSource = interactionSource,
           indication = null, // Disable the ripple effect
         ) {},
-      shape = RoundedCornerShape(16.dp),
+      shape = HyprShape(16.dp),
     ) {
       Column(modifier = Modifier.padding(20.dp)) {
         // Title
@@ -142,7 +142,7 @@ fun GridMakerDialog(
                 .border(
                   width = 1.dp,
                   color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
-                  shape = RoundedCornerShape(8.dp),
+                  shape = HyprShape(8.dp),
                 )
           ) {
             val preview = uiState.gridPreview

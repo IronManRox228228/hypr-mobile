@@ -16,12 +16,12 @@
 
 package com.google.ai.edge.gallery.customtasks.xrlanguageteacher.views
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -90,7 +90,7 @@ private val StudyFlowerShape: Shape = studyScallopedShape(lobes = 6, depth = 0.2
 internal fun SavedBackgroundShapes(modifier: Modifier = Modifier) {
   val palette = rememberBackgroundShapePalette()
   Box(modifier = modifier.fillMaxSize()) {
-    StudyShape(palette.green, CircleShape, 126.dp, Modifier.offset((-23).dp, 63.dp))
+    StudyShape(palette.green, HyprShapes.control, 126.dp, Modifier.offset((-23).dp, 63.dp))
     StudyShape(palette.blue, StudyWavyShape, 106.dp, Modifier.offset((-51).dp, 323.dp))
     StudyShape(
       palette.pink,
@@ -99,8 +99,8 @@ internal fun SavedBackgroundShapes(modifier: Modifier = Modifier) {
       Modifier.align(Alignment.BottomStart).offset((-20).dp, (-42).dp),
     )
     val topEnd = Modifier.align(Alignment.TopEnd)
-    StudyShape(palette.yellow, CircleShape, 82.dp, topEnd.offset((-12).dp, 55.dp))
-    StudyShape(palette.yellow, CircleShape, 82.dp, topEnd.offset((-68).dp, 288.dp))
+    StudyShape(palette.yellow, HyprShapes.control, 82.dp, topEnd.offset((-12).dp, 55.dp))
+    StudyShape(palette.yellow, HyprShapes.control, 82.dp, topEnd.offset((-68).dp, 288.dp))
     StudyShape(
       palette.blue,
       StudyWavyShape,
@@ -118,12 +118,12 @@ internal fun SavedBackgroundShapes(modifier: Modifier = Modifier) {
 internal fun StudyBackgroundShapes(modifier: Modifier = Modifier) {
   val palette = rememberBackgroundShapePalette()
   Box(modifier = modifier.fillMaxSize()) {
-    StudyShape(palette.green, CircleShape, 126.dp, Modifier.offset((-23).dp, 63.dp))
+    StudyShape(palette.green, HyprShapes.control, 126.dp, Modifier.offset((-23).dp, 63.dp))
     StudyShape(palette.blue, StudyWavyShape, 106.dp, Modifier.offset((-51).dp, 323.dp))
     StudyShape(palette.pink, StudyFlowerShape, 80.dp, Modifier.offset((-20).dp, 581.dp))
     val topEnd = Modifier.align(Alignment.TopEnd)
-    StudyShape(palette.yellow, CircleShape, 82.dp, topEnd.offset((-12).dp, 55.dp))
-    StudyShape(palette.yellow, CircleShape, 82.dp, topEnd.offset((-68).dp, 288.dp))
+    StudyShape(palette.yellow, HyprShapes.control, 82.dp, topEnd.offset((-12).dp, 55.dp))
+    StudyShape(palette.yellow, HyprShapes.control, 82.dp, topEnd.offset((-68).dp, 288.dp))
     StudyShape(palette.blue, StudyWavyShape, 187.dp, topEnd.offset(35.dp, 495.dp))
   }
 }

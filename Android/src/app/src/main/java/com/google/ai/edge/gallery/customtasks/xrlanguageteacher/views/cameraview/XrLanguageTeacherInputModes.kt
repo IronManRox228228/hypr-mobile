@@ -16,6 +16,8 @@
 
 package com.google.ai.edge.gallery.customtasks.xrlanguageteacher.views.cameraview
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
@@ -34,8 +36,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -121,7 +121,7 @@ internal fun TeacherInputModeSwitcher(
       modifier
         .background(
           if (visuallyEnabled) surfaceContainerDark else surfaceContainerDark.copy(alpha = 0.6f),
-          CircleShape,
+          HyprShapes.control,
         )
         .padding(horizontal = 12.dp, vertical = 6.dp)
         .semantics { contentDescription = switcherDescription }
@@ -147,7 +147,7 @@ internal fun TeacherInputModeSwitcher(
       Box(
         modifier =
           Modifier.height(40.dp)
-            .background(pillColor, CircleShape)
+            .background(pillColor, HyprShapes.control)
             .selectable(
               selected = isSelected,
               enabled = enabled,
@@ -207,7 +207,7 @@ internal fun CameraTextPromptBox(
     height = CAMERA_PROMPT_HEIGHT,
     // Same shape as the box, so the shadow follows it as it grows to more lines.
     modifier =
-      modifier.widthIn(max = 387.dp).shadow(16.dp, RoundedCornerShape(CAMERA_PROMPT_HEIGHT / 2)),
+      modifier.widthIn(max = 387.dp).shadow(16.dp, HyprShape(CAMERA_PROMPT_HEIGHT / 2)),
     appearDisabled = appearDisabled,
     onDisabledClick = onDisabledClick,
   )
@@ -308,7 +308,7 @@ private fun TeacherPromptBox(
   }
 
   Surface(
-    shape = RoundedCornerShape(height / 2),
+    shape = HyprShape(height / 2),
     color = containerColor,
     border = BorderStroke(1.dp, borderColor),
     modifier = modifier.fillMaxWidth().heightIn(min = height),

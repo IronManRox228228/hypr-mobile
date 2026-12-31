@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common.tts
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -23,7 +24,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material3.Icon
@@ -144,7 +144,7 @@ fun TtsSpeakerButton(
         Box(
           modifier =
             Modifier.size(28.dp)
-              .clip(CircleShape)
+              .clip(HyprShapes.control)
               .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
           contentAlignment = Alignment.Center,
         ) {

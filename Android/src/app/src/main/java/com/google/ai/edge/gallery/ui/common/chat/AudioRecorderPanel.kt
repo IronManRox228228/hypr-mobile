@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common.chat
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import android.annotation.SuppressLint
 import android.content.Context
 import android.media.AudioFormat
@@ -29,7 +30,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Close
@@ -146,7 +146,7 @@ fun AudioRecorderPanel(
     // Controls.
     Row(
       modifier =
-        Modifier.clip(CircleShape)
+        Modifier.clip(HyprShapes.control)
           .weight(1f)
           .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = PANEL_ALPHA))
           .padding(start = 12.dp),
@@ -170,7 +170,7 @@ fun AudioRecorderPanel(
           Box(
             modifier =
               Modifier.size(8.dp)
-                .background(MaterialTheme.customColors.recordButtonBgColor, CircleShape)
+                .background(MaterialTheme.customColors.recordButtonBgColor, HyprShapes.control)
           )
           Text("$elapsedSeconds s")
         }

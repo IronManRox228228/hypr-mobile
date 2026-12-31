@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.customtasks.videomomentfinder
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -37,7 +38,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material.icons.rounded.DeleteSweep
@@ -215,7 +215,7 @@ private fun SavedMomentGroupCard(
           Modifier.align(Alignment.BottomEnd)
             .offset(x = (-8).dp, y = (-8).dp)
             .width(28.dp)
-            .background(color = MaterialTheme.colorScheme.inverseSurface, shape = CircleShape),
+            .background(color = MaterialTheme.colorScheme.inverseSurface, shape = HyprShapes.control),
         contentAlignment = Alignment.Center,
       ) {
         Text(

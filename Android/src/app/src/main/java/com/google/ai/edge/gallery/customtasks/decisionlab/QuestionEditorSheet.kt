@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.customtasks.decisionlab
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,7 +28,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
@@ -134,13 +134,13 @@ internal fun QuestionEditorSheet(
           for (option in DecisionQuestionType.entries) {
             val selected = type == option
             Surface(
-              shape = RoundedCornerShape(12.dp),
+              shape = HyprShape(12.dp),
               color =
                 if (selected) MaterialTheme.colorScheme.secondaryContainer
                 else MaterialTheme.colorScheme.surfaceContainerHigh,
               modifier =
                 Modifier.fillMaxWidth()
-                  .clip(RoundedCornerShape(12.dp))
+                  .clip(HyprShape(12.dp))
                   .selectable(selected = selected, role = Role.RadioButton) { type = option }
                   .testTag("question_type_${option.name.lowercase(Locale.ROOT)}"),
             ) {
@@ -185,7 +185,7 @@ internal fun QuestionEditorSheet(
         label = { Text(stringResource(R.string.decision_lab_question_prompt_label)) },
         supportingText = { Text(stringResource(R.string.question_prompt_helper)) },
         lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2),
-        shape = RoundedCornerShape(12.dp),
+        shape = HyprShape(12.dp),
         modifier = Modifier.fillMaxWidth().testTag("text_check_editor_prompt"),
       )
       if (type == DecisionQuestionType.YES_NO) {
@@ -195,7 +195,7 @@ internal fun QuestionEditorSheet(
             InputTransformation.maxLengthTrim(DecisionLabSchemaCodec.MAX_OPTION_DESC_CHARS),
           label = { Text(stringResource(R.string.decision_lab_question_yes_when_label)) },
           lineLimits = TextFieldLineLimits.SingleLine,
-          shape = RoundedCornerShape(12.dp),
+          shape = HyprShape(12.dp),
           modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
@@ -204,7 +204,7 @@ internal fun QuestionEditorSheet(
             InputTransformation.maxLengthTrim(DecisionLabSchemaCodec.MAX_OPTION_DESC_CHARS),
           label = { Text(stringResource(R.string.decision_lab_question_no_when_label)) },
           lineLimits = TextFieldLineLimits.SingleLine,
-          shape = RoundedCornerShape(12.dp),
+          shape = HyprShape(12.dp),
           supportingText = { Text(stringResource(R.string.question_meanings_helper)) },
           modifier = Modifier.fillMaxWidth(),
         )
@@ -228,7 +228,7 @@ internal fun QuestionEditorSheet(
             )
           },
           lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3),
-          shape = RoundedCornerShape(12.dp),
+          shape = HyprShape(12.dp),
           modifier = Modifier.fillMaxWidth().testTag("text_check_editor_options"),
         )
       }

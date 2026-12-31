@@ -16,6 +16,8 @@
 
 package com.google.ai.edge.gallery.ui.common.chat
 
+import com.google.ai.edge.gallery.ui.theme.HyprShapes
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import android.Manifest
 import android.app.Activity
 import android.content.Context
@@ -69,7 +71,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -472,9 +473,9 @@ fun MessageInputText(
               contentDescription = stringResource(R.string.cd_image_thumbnail),
               modifier =
                 Modifier.height(80.dp)
-                  .shadow(2.dp, shape = RoundedCornerShape(8.dp))
-                  .clip(RoundedCornerShape(8.dp))
-                  .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp)),
+                  .shadow(2.dp, shape = HyprShape(8.dp))
+                  .clip(HyprShape(8.dp))
+                  .border(1.dp, MaterialTheme.colorScheme.outline, HyprShape(8.dp)),
             )
             MediaPanelCloseButton { pickedImages = pickedImages.filter { image != it } }
           }
@@ -484,10 +485,10 @@ fun MessageInputText(
           Box(contentAlignment = Alignment.TopEnd) {
             Box(
               modifier =
-                Modifier.shadow(2.dp, shape = RoundedCornerShape(8.dp))
-                  .clip(RoundedCornerShape(8.dp))
+                Modifier.shadow(2.dp, shape = HyprShape(8.dp))
+                  .clip(HyprShape(8.dp))
                   .background(MaterialTheme.colorScheme.surface)
-                  .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp))
+                  .border(1.dp, MaterialTheme.colorScheme.outline, HyprShape(8.dp))
             ) {
               AudioPlaybackPanel(
                 audioData = audioClip.audioData,
@@ -509,10 +510,10 @@ fun MessageInputText(
             Box(contentAlignment = Alignment.TopEnd) {
               Box(
                 modifier =
-                  Modifier.shadow(2.dp, shape = RoundedCornerShape(8.dp))
-                    .clip(RoundedCornerShape(8.dp))
+                  Modifier.shadow(2.dp, shape = HyprShape(8.dp))
+                    .clip(HyprShape(8.dp))
                     .background(MaterialTheme.colorScheme.surface)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp))
+                    .border(1.dp, MaterialTheme.colorScheme.outline, HyprShape(8.dp))
                     .padding(horizontal = 12.dp, vertical = 8.dp)
               ) {
                 Row(
@@ -647,7 +648,7 @@ fun MessageInputText(
                   .onGloballyPositioned { overlayState?.anchorCoordinates = it }
                   .background(
                     MaterialTheme.colorScheme.surfaceContainerLow,
-                    RoundedCornerShape(16.dp),
+                    HyprShape(16.dp),
                   )
             ) {
               // First row: text field for input.
@@ -1065,7 +1066,7 @@ fun MessageInputText(
                           modifier =
                             Modifier.background(
                                 MaterialTheme.colorScheme.surfaceContainer,
-                                shape = CircleShape,
+                                shape = HyprShapes.control,
                               )
                               .height(18.dp)
                               .widthIn(min = 18.dp),
@@ -1095,7 +1096,7 @@ fun MessageInputText(
                           modifier =
                             Modifier.background(
                                 MaterialTheme.colorScheme.surfaceContainer,
-                                shape = CircleShape,
+                                shape = HyprShapes.control,
                               )
                               .height(18.dp)
                               .widthIn(min = 18.dp),
@@ -1430,9 +1431,9 @@ private fun MediaPanelCloseButton(onClicked: () -> Unit) {
   Box(
     modifier =
       Modifier.offset(x = 10.dp, y = (-10).dp)
-        .clip(CircleShape)
+        .clip(HyprShapes.control)
         .background(MaterialTheme.colorScheme.surface)
-        .border((1.5).dp, MaterialTheme.colorScheme.outline, CircleShape)
+        .border((1.5).dp, MaterialTheme.colorScheme.outline, HyprShapes.control)
         .clickable { onClicked() }
   ) {
     Icon(

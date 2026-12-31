@@ -16,11 +16,11 @@
 
 package com.google.ai.edge.gallery.ui.common.chat
 
+import com.google.ai.edge.gallery.ui.theme.HyprShape
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material3.DropdownMenu
@@ -93,7 +93,7 @@ fun LongPressCopyContainer(
     DropdownMenu(
       expanded = showMenu,
       onDismissRequest = { showMenu = false },
-      shape = RoundedCornerShape(24.dp),
+      shape = HyprShape(24.dp),
       tonalElevation = 8.dp,
       shadowElevation = 8.dp,
     ) {
