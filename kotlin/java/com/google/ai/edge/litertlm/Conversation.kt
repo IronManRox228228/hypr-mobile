@@ -1094,6 +1094,20 @@ class Conversation(
   }
 
   /**
+   * Gets which processor read the latest prompt, and how long it took.
+   *
+   * Call it after a reply has finished.
+   *
+   * @return The report, or null if the engine was created without [EngineConfig.npuPrefill] or no
+   *   prompt has been read yet.
+   * @throws IllegalStateException if the conversation is not alive.
+   */
+  fun getLastPrefillReport(): PrefillReport? {
+    checkIsAlive()
+    return LiteRtLmJni.nativeConversationGetLastPrefillReport(handle)
+  }
+
+  /**
    * Gets the number of tokens in the conversation KV Cache (prefill + decode).
    *
    * @return The number of tokens.

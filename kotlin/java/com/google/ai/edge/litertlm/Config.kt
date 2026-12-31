@@ -178,6 +178,41 @@ enum class ActivationDataType(val value: Int) {
 }
 
 /**
+ * Files for reading prompts on a MediaTek NPU while the CPU writes the reply.
+ *
+ * A file that is missing or unusable does not stop the engine from starting: prompts are then read
+ * on the CPU and [PrefillReport.cpuReason] says why.
+ *
+ * @property modelPath The NPU prefill graph, compiled for this device.
+ * @property ropePath The table of position embeddings that goes with the graph.
+ * @property nativeLibraryDir The directory that contains the LiteRT dispatch library for the NPU.
+ *   On Android this is usually [Context.applicationInfo.nativeLibraryDir].
+ */
+data class NpuPrefillConfig(
+  val modelPath: String,
+  val ropePath: String,
+  val nativeLibraryDir: String,
+)
+
+/**
+ * Which processor read the latest prompt, and how long it took.
+ *
+ * @property npuTokens Tokens read by the NPU.
+ * @property cpuTokens Tokens read by the CPU.
+ * @property npuMillis Time spent reading on the NPU, in milliseconds.
+ * @property cpuMillis Time spent reading on the CPU, in milliseconds.
+ * @property cpuReason Why the CPU read all or part of the prompt, in words that can be shown to a
+ *   user. Empty when the NPU read all of it.
+ */
+data class PrefillReport(
+  val npuTokens: Int,
+  val cpuTokens: Int,
+  val npuMillis: Double,
+  val cpuMillis: Double,
+  val cpuReason: String,
+)
+
+/**
  * Configuration for the LiteRT-LM engine.
  *
  * @property modelPath The file path to the LiteRT-LM model.
@@ -206,6 +241,8 @@ enum class ActivationDataType(val value: Int) {
  *   [SpeculativeDecodingMode.OFF]). [SpeculativeDecodingMode.ON] and
  *   [SpeculativeDecodingMode.ADAPTIVE] load the drafter when the engine is initialized. If set, it
  *   takes precedence over the deprecated [ExperimentalFlags.enableSpeculativeDecoding].
+ * @property npuPrefill If set, prompts are read on the NPU when possible and replies are written on
+ *   the CPU. Requires [backend] to be [Backend.CPU].
  */
 data class EngineConfig
 @JvmOverloads
@@ -219,8 +256,12 @@ constructor(
   val cacheDir: String? = null,
   val activationDataType: ActivationDataType? = null,
   val speculativeDecodingConfig: SpeculativeDecodingConfig? = null,
+  val npuPrefill: NpuPrefillConfig? = null,
 ) {
   init {
+    require(npuPrefill == null || backend is Backend.CPU) {
+      "npuPrefill requires backend to be Backend.CPU, but got ${backend?.name}."
+    }
     require(maxNumTokens == null || maxNumTokens > 0) {
       "maxNumToken must be positive or null (use the default from model or engine)."
     }

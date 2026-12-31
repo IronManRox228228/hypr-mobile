@@ -89,6 +89,9 @@ internal object LiteRtLmJni {
     useHwMaskingForNpu: Boolean? = null,
     useHwCacheUpdateForNpu: Boolean? = null,
     useHwPleForNpu: Boolean? = null,
+    npuPrefillModelPath: String = "",
+    npuPrefillRopePath: String = "",
+    npuPrefillLibraryDir: String = "",
   ): Long
 
   /**
@@ -486,6 +489,15 @@ internal object LiteRtLmJni {
    * @throws LiteRtLmJniException if the underlying native method fails.
    */
   external fun nativeConversationGetBenchmarkInfo(conversationPointer: Long): BenchmarkInfo
+
+  /**
+   * Gets which processor read the latest prompt of the conversation.
+   *
+   * @param conversationPointer A pointer to the native conversation instance.
+   * @return The report, or null if the engine has no NPU prefill or has read no prompt yet.
+   * @throws LiteRtLmJniException if the underlying native method fails.
+   */
+  external fun nativeConversationGetLastPrefillReport(conversationPointer: Long): PrefillReport?
 
   /**
    * Gets the number of tokens in the conversation KV Cache.

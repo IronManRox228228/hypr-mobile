@@ -114,6 +114,9 @@ class Engine(val engineConfig: EngineConfig) : AutoCloseable {
           @OptIn(ExperimentalApi::class) ExperimentalFlags.useHwMaskingForNpu,
           @OptIn(ExperimentalApi::class) ExperimentalFlags.useHwCacheUpdateForNpu,
           @OptIn(ExperimentalApi::class) ExperimentalFlags.useHwPleForNpu,
+          engineConfig.npuPrefill?.modelPath ?: "",
+          engineConfig.npuPrefill?.ropePath ?: "",
+          engineConfig.npuPrefill?.nativeLibraryDir ?: "",
         )
     }
   }
