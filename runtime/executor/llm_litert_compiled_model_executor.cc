@@ -1840,6 +1840,9 @@ void LlmLiteRtCompiledModelExecutorBase::EndReply() {
       per_layer_embedding_lookup_ != nullptr
           ? per_layer_embedding_lookup_->lookup_time()
           : absl::ZeroDuration());
+  if (mtp_drafter_ != nullptr) {
+    if (auto line = mtp_drafter_->TakeReplyAcceptance()) LogHypr(*line);
+  }
   FinishContextAfterReply();
 }
 

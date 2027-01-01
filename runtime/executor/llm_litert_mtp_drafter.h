@@ -19,6 +19,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -63,6 +64,26 @@ struct MtpRoundStats {
 
   // Wall time of the verify pass.
   absl::Duration verify_time;
+};
+
+// How far the verify passes accepted the drafts, over a number of rounds.
+struct MtpAcceptanceCounts {
+  // Counts a round that drafted `drafted` tokens and accepted the first
+  // `accepted` of them.
+  void Add(int drafted, int accepted);
+
+  // A line for the log: the number of rounds that accepted 0, 1, 2, ... drafts,
+  // and for each position the drafts accepted there among the rounds that
+  // drafted it and accepted all the drafts before it.
+  std::string ToString() const;
+
+  int64_t rounds = 0;
+  // Element `k` is the number of rounds that accepted `k` drafts.
+  std::vector<int64_t> accepted_rounds;
+  // Element `i` is about the draft at position `i`: the rounds that reached it,
+  // and those of them that accepted it.
+  std::vector<int64_t> reached;
+  std::vector<int64_t> passed;
 };
 
 // Runs speculative decoding rounds with an MTP drafter model: a round drafts
@@ -152,6 +173,10 @@ class LlmLiteRtMtpDrafter {
 
   const MtpRoundStats& last_round_stats() const { return last_round_stats_; }
 
+  // Returns the acceptance line of the rounds since the last call, and starts
+  // counting anew. Returns nullopt if there was no round.
+  std::optional<std::string> TakeReplyAcceptance();
+
   // Takes over from `previous`, which drafted for the same model at another
   // context length, so that the next round follows its last one: the
   // activations of the last verify pass and the counters.
@@ -214,6 +239,10 @@ class LlmLiteRtMtpDrafter {
   int64_t num_verified_tokens_ = 0;
 
   MtpRoundStats last_round_stats_;
+
+  // The acceptance of all the rounds, and of those of the current reply.
+  MtpAcceptanceCounts total_acceptance_;
+  MtpAcceptanceCounts reply_acceptance_;
 
   std::function<void(int)> draft_observer_;
 };

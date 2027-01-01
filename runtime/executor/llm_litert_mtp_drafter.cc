@@ -29,6 +29,8 @@
 #include "absl/status/status_macros.h"  // from @com_google_absl
 #include "absl/status/statusor.h"  // from @com_google_absl
 #include "absl/strings/str_cat.h"  // from @com_google_absl
+#include "absl/strings/str_format.h"  // from @com_google_absl
+#include "absl/strings/str_format.h"  // from @com_google_absl
 #include "absl/strings/str_join.h"  // from @com_google_absl
 #include "absl/strings/string_view.h"  // from @com_google_absl
 #include "absl/time/clock.h"  // from @com_google_absl
@@ -103,6 +105,43 @@ absl::Status UpdateCompilationOptions(
 
   return absl::OkStatus();
 }
+void MtpAcceptanceCounts::Add(int drafted, int accepted) {
+  ++rounds;
+  if (static_cast<int>(accepted_rounds.size()) <= drafted) {
+    accepted_rounds.resize(drafted + 1);
+    reached.resize(drafted);
+    passed.resize(drafted);
+  }
+  ++accepted_rounds[accepted];
+  for (int i = 0; i < drafted && i <= accepted; ++i) {
+    ++reached[i];
+    if (i < accepted) ++passed[i];
+  }
+}
+
+std::string MtpAcceptanceCounts::ToString() const {
+  std::vector<int> counts(accepted_rounds.size());
+  for (int k = 0; k < counts.size(); ++k) counts[k] = k;
+  std::string line = absl::StrCat(
+      "MTP acceptance: rounds ", rounds, ", accepted ",
+      absl::StrJoin(counts, "/"), " drafts: ",
+      absl::StrJoin(accepted_rounds, " "));
+  for (int i = 0; i < reached.size(); ++i) {
+    absl::StrAppendFormat(
+        &line, "%s draft %d: %d of %d (%.1f%%)", i == 0 ? ";" : ",", i + 1,
+        passed[i], reached[i],
+        reached[i] > 0 ? 100.0 * passed[i] / reached[i] : 0.0);
+  }
+  return line;
+}
+
+std::optional<std::string> LlmLiteRtMtpDrafter::TakeReplyAcceptance() {
+  if (reply_acceptance_.rounds == 0) return std::nullopt;
+  std::string line = reply_acceptance_.ToString();
+  reply_acceptance_ = MtpAcceptanceCounts();
+  return line;
+}
+
 LlmLiteRtMtpDrafter::~LlmLiteRtMtpDrafter() {
   ABSL_VLOG(1) << "Num drafted tokens: " << num_drafted_tokens_;
   ABSL_VLOG(1) << "Num verified tokens: " << num_verified_tokens_;
@@ -110,6 +149,9 @@ LlmLiteRtMtpDrafter::~LlmLiteRtMtpDrafter() {
     ABSL_LOG(INFO) << "MTP Drafter - Success rate: "
                    << static_cast<double>(num_verified_tokens_) /
                           num_drafted_tokens_;
+  }
+  if (total_acceptance_.rounds > 0) {
+    ABSL_LOG(INFO) << "MTP Drafter - " << total_acceptance_.ToString();
   }
 }
 
@@ -141,10 +183,14 @@ absl::Status LlmLiteRtMtpDrafter::AdoptRoundState(
   num_drafted_tokens_ = previous.num_drafted_tokens_;
   num_verified_tokens_ = previous.num_verified_tokens_;
   last_round_stats_ = previous.last_round_stats_;
+  total_acceptance_ = std::move(previous.total_acceptance_);
+  reply_acceptance_ = std::move(previous.reply_acceptance_);
   last_verified_token_id_idx_ = previous.last_verified_token_id_idx_;
   // So that `previous` does not report the counters as its own.
   previous.num_drafted_tokens_ = 0;
   previous.num_verified_tokens_ = 0;
+  previous.total_acceptance_ = MtpAcceptanceCounts();
+  previous.reply_acceptance_ = MtpAcceptanceCounts();
   if (last_verified_token_id_idx_ < 0) {
     return absl::OkStatus();
   }
@@ -370,6 +416,8 @@ absl::StatusOr<std::vector<std::vector<int>>> LlmLiteRtMtpDrafter::Draft(
   output_tokens.push_back(bonus_token);
   num_drafted_tokens_ += num_drafted_tokens;
   num_verified_tokens_ += num_correct_tokens;
+  total_acceptance_.Add(num_drafted_tokens, num_correct_tokens);
+  reply_acceptance_.Add(num_drafted_tokens, num_correct_tokens);
   last_round_stats_ = MtpRoundStats{
       .drafted_tokens = num_drafted_tokens,
       .accepted_tokens = num_correct_tokens,

@@ -596,6 +596,26 @@ TEST_P(FakeLmMtpDrafterTest, RoundsAcceptAllTheDrafts) {
     ASSERT_THAT(output_tokens[0], ElementsAreArray(expected_tokens));
     EXPECT_EQ(drafter_->last_round_stats().accepted_tokens, kNumDrafts);
   }
+  EXPECT_EQ(drafter_->TakeReplyAcceptance(),
+            "MTP acceptance: rounds 6, accepted 0/1/2/3 drafts: 0 0 0 6; "
+            "draft 1: 6 of 6 (100.0%), draft 2: 6 of 6 (100.0%), "
+            "draft 3: 6 of 6 (100.0%)");
+  EXPECT_EQ(drafter_->TakeReplyAcceptance(), std::nullopt);
+}
+
+TEST(MtpAcceptanceCountsTest, CountsEachPositionAmongTheRoundsThatReachIt) {
+  MtpAcceptanceCounts counts;
+  counts.Add(/*drafted=*/3, /*accepted=*/0);
+  counts.Add(/*drafted=*/3, /*accepted=*/1);
+  counts.Add(/*drafted=*/3, /*accepted=*/3);
+  // A round with fewer drafts, all accepted, does not count against the third.
+  counts.Add(/*drafted=*/2, /*accepted=*/2);
+  counts.Add(/*drafted=*/0, /*accepted=*/0);
+
+  EXPECT_EQ(counts.ToString(),
+            "MTP acceptance: rounds 5, accepted 0/1/2/3 drafts: 2 1 1 1; "
+            "draft 1: 3 of 4 (75.0%), draft 2: 2 of 3 (66.7%), "
+            "draft 3: 1 of 1 (100.0%)");
 }
 
 // Without an activation, a round continues from the verify pass of the round
