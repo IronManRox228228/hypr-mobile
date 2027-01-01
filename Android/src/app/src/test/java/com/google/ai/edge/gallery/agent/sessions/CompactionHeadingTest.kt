@@ -73,7 +73,7 @@ class CompactionHeadingTest {
   @Test
   fun allItemsKept_nothingIsRepeated() {
     val items = (1..4).map { "$it. Step KEEP $it: $body" }
-    val reply = "An opening that goes. $body\n\n" + items.joinToString("\n")
+    val reply = "An opening that goes on $body\n\n" + items.joinToString("\n")
 
     val result = compact(turn(reply), items)
 
