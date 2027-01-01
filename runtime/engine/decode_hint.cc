@@ -34,7 +34,9 @@
 #include <functional>
 #include <memory>
 #include <mutex>  // NOLINT
+#include <optional>
 #include <set>
+#include <sstream>
 #include <string>
 #include <system_error>  // NOLINT
 #include <utility>
@@ -126,6 +128,43 @@ std::vector<TaskThread> NewThreadsNamed(const std::vector<TaskThread>& before,
   return found;
 }
 
+std::vector<ThreadTime> ReadThreadTimes(const std::string& task_dir,
+                                        const std::vector<int>& tids) {
+  std::vector<ThreadTime> times;
+  for (const int tid : tids) {
+    ThreadTime time;
+    time.tid = tid;
+    std::ifstream file(absl::StrCat(task_dir, "/", tid, "/stat"));
+    std::string line;
+    // The name, in parentheses, can hold spaces and parentheses itself, so
+    // the fields are counted from the last one.
+    if (std::getline(file, line) && line.rfind(')') != std::string::npos) {
+      std::istringstream fields(line.substr(line.rfind(')') + 1));
+      std::string skipped;
+      // State to cmajflt, the 3rd to the 13th field of the line.
+      for (int i = 0; i < 11; ++i) fields >> skipped;
+      int64_t user = 0;
+      int64_t system = 0;
+      if (fields >> user >> system) time.ticks = user + system;
+    }
+    times.push_back(time);
+  }
+  return times;
+}
+
+std::vector<int> BusyThreads(const std::vector<ThreadTime>& times) {
+  int64_t busiest = 0;
+  for (const ThreadTime& time : times) {
+    busiest = std::max(busiest, time.ticks.value_or(0));
+  }
+  std::vector<int> busy;
+  if (busiest <= 0) return busy;
+  for (const ThreadTime& time : times) {
+    if (time.ticks.value_or(0) * 2 >= busiest) busy.push_back(time.tid);
+  }
+  return busy;
+}
+
 bool HasExpectedWorkers(int worker_count, int number_of_threads) {
   return number_of_threads > 0 && worker_count == number_of_threads - 1;
 }
@@ -214,20 +253,31 @@ std::unique_ptr<DecodeHintSession> StartDecodeHint() {
   __system_property_get("debug.hypr.hint", property);
   if (!IsHintRequested(property)) return nullptr;
 
-  std::vector<int32_t> tids;
+  std::vector<int> found;
   int number_of_threads = 0;
   {
     Workers& workers = GetWorkers();
     std::lock_guard<std::mutex> lock(workers.mutex);
-    tids.assign(workers.tids.begin(), workers.tids.end());
+    found = workers.tids;
     number_of_threads = workers.number_of_threads;
   }
-  if (!HasExpectedWorkers(tids.size(), number_of_threads)) {
-    LogHypr(absl::StrCat("No hint session: found ", tids.size(),
-                         " decode workers for ", number_of_threads,
-                         " threads."));
+  // Read once for each reply: the times grow as the model is used.
+  const std::vector<ThreadTime> times = ReadThreadTimes(kTaskDir, found);
+  const std::vector<int> busy = BusyThreads(times);
+  if (!HasExpectedWorkers(busy.size(), number_of_threads)) {
+    std::string used;
+    for (const ThreadTime& time : times) {
+      absl::StrAppend(&used, " ", time.tid, " (",
+                      time.ticks.has_value() ? absl::StrCat(*time.ticks)
+                                             : std::string("ended"),
+                      ")");
+    }
+    LogHypr(absl::StrCat("No hint session: ", busy.size(),
+                         " busy decode workers for ", number_of_threads,
+                         " threads. CPU ticks:", used));
     return nullptr;
   }
+  std::vector<int32_t> tids(busy.begin(), busy.end());
   tids.push_back(gettid());
 
   // APerformanceHint came with Android 13 (API 33).

@@ -23,6 +23,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -46,6 +47,23 @@ std::vector<TaskThread> ListThreads(const std::string& task_dir);
 std::vector<TaskThread> NewThreadsNamed(const std::vector<TaskThread>& before,
                                         const std::vector<TaskThread>& after,
                                         absl::string_view name);
+
+// A thread and the CPU time it has used, or nullopt when it cannot be read, as
+// for a thread that has ended.
+struct ThreadTime {
+  int tid = 0;
+  std::optional<int64_t> ticks;
+};
+
+// The user and system time, in clock ticks, of each of `tids` under
+// `task_dir`.
+std::vector<ThreadTime> ReadThreadTimes(const std::string& task_dir,
+                                        const std::vector<int>& tids);
+
+// The threads of `times` that have used at least half as much CPU time as the
+// busiest of them. The name scan also finds threads that took no part in the
+// kernels. None, while none has used any time.
+std::vector<int> BusyThreads(const std::vector<ThreadTime>& times);
 
 // A CPU kernel pool of `number_of_threads` adds one thread fewer than that, as
 // the thread that decodes takes a share itself.

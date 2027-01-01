@@ -18,6 +18,7 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <gmock/gmock.h>
@@ -71,6 +72,64 @@ TEST(WorkerScanTest, SkipsEntriesWithoutAName) {
 
   EXPECT_THAT(Tids(ListThreads(dir)), ElementsAre(10));
   EXPECT_THAT(ListThreads(dir + "/missing"), IsEmpty());
+}
+
+// Writes the stat files of a task folder, with `ticks` split between user and
+// system time.
+std::string FakeStats(const std::string& name,
+                      const std::vector<std::pair<int, int>>& ticks) {
+  const std::string dir = FakeTaskDir(name, {});
+  for (const auto& [tid, used] : ticks) {
+    const std::filesystem::path task =
+        std::filesystem::path(dir) / std::to_string(tid);
+    std::filesystem::create_directories(task);
+    std::ofstream(task / "stat")
+        << tid << " (a ) name) S 1 2 3 4 5 6 7 8 9 10 " << used - used / 3
+        << " " << used / 3 << " 0 0 20 0 30 0\n";
+  }
+  return dir;
+}
+
+std::vector<int> Busy(const std::string& dir, const std::vector<int>& tids) {
+  return BusyThreads(ReadThreadTimes(dir, tids));
+}
+
+TEST(ThreadTimeTest, ReadsUserAndSystemTimeAfterTheName) {
+  const std::vector<ThreadTime> times =
+      ReadThreadTimes(FakeStats("times", {{10, 1272}}), {10});
+
+  ASSERT_EQ(times.size(), 1);
+  EXPECT_EQ(times[0].ticks, 1272);
+}
+
+TEST(ThreadTimeTest, LeavesOutAnIdleThread) {
+  const std::string dir =
+      FakeStats("idle", {{10, 1266}, {11, 1272}, {12, 1258}, {13, 43}});
+
+  EXPECT_THAT(Busy(dir, {10, 11, 12, 13}), ElementsAre(10, 11, 12));
+}
+
+TEST(ThreadTimeTest, KeepsAllThatAreAsBusyAsEachOther) {
+  const std::string dir =
+      FakeStats("equal", {{10, 50}, {11, 50}, {12, 50}, {13, 50}});
+
+  EXPECT_THAT(Busy(dir, {10, 11, 12, 13}), ElementsAre(10, 11, 12, 13));
+}
+
+TEST(ThreadTimeTest, KeepsNoneBeforeAnyHasRun) {
+  const std::string dir = FakeStats("unused", {{10, 0}, {11, 0}, {12, 0}});
+
+  EXPECT_THAT(Busy(dir, {10, 11, 12}), IsEmpty());
+}
+
+TEST(ThreadTimeTest, LeavesOutAThreadThatHasEnded) {
+  const std::string dir = FakeStats("ended", {{10, 90}, {12, 80}});
+
+  const std::vector<ThreadTime> times = ReadThreadTimes(dir, {10, 11, 12});
+
+  ASSERT_EQ(times.size(), 3);
+  EXPECT_FALSE(times[1].ticks.has_value());
+  EXPECT_THAT(BusyThreads(times), ElementsAre(10, 12));
 }
 
 TEST(WorkerCountTest, OneFewerThanTheThreads) {
