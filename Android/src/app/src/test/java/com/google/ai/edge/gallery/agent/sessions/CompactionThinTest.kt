@@ -65,6 +65,7 @@ class CompactionThinTest {
     unchanged("She would put it simply, and they would live simply in that.")
     unchanged("She sells just fish to them, and it is not in the way of that.")
     unchanged("He was the very man that they had all the time with them.")
+    unchanged("Then you pick the one that is for them.")
     unchanged("It was out of the question for them, in the case of this one.")
   }
 

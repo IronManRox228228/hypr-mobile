@@ -24,8 +24,8 @@ internal object Thinning {
   private val AFTER_ARTICLE =
     words(
       "few little lot bit couple number great good while half dozen handful hundred thousand " +
-        "million single more less better worse way case question and or of to from but if in on is " +
-        "was"
+        "million single one more less better worse way case question and or of to from but if in " +
+        "on is was"
     )
   /** "plan a", "vitamin a". */
   private val LABELS =
