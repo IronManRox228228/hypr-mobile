@@ -583,5 +583,20 @@ TEST_F(ContextLadderTest, RestoresAContextSavedAtAnotherLength) {
   ASSERT_NO_FATAL_FAILURE(DecodeUntil(1510));
 }
 
+// A checkpoint of the same chat, saved before the context grew.
+TEST_F(ContextLadderTest, RestoresACheckpointSavedBeforeTheContextGrew) {
+  ASSERT_NO_FATAL_FAILURE(CreateExecutor(4000, kOn));
+  ASSERT_OK(Prefill(Prompt(700)));
+  ASSERT_NO_FATAL_FAILURE(DecodeUntil(800));
+  ASSERT_OK_AND_ASSIGN(auto checkpoint, executor_->SaveContext());
+  const std::vector<int> saved_tokens = context_;
+  ASSERT_NO_FATAL_FAILURE(DecodeUntil(1100));
+  ASSERT_EQ(executor_->context_length(), 2048);
+
+  ASSERT_OK(executor_->RestoreContext(std::move(checkpoint)));
+  context_ = saved_tokens;
+  ASSERT_NO_FATAL_FAILURE(DecodeUntil(1100));
+}
+
 }  // namespace
 }  // namespace litert::lm
