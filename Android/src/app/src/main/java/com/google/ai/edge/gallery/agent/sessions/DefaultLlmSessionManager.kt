@@ -483,6 +483,7 @@ constructor(
     force: Boolean,
     source: ContextCompactionSource,
     onNoRoom: (() -> Unit)?,
+    onlyIfItDoesNotFit: Boolean,
   ): ContextCompactionOutcome? {
     val internalResult =
       compactContextInternal(
@@ -491,6 +492,7 @@ constructor(
         onCompactionStart = onCompactionStart,
         force = force,
         source = source,
+        onlyIfItDoesNotFit = onlyIfItDoesNotFit,
       )
     if (internalResult.result == CompactionResult.FAILED) {
       onCompactionFailed?.invoke()
@@ -507,6 +509,7 @@ constructor(
     onCompactionStart: (() -> Unit)?,
     force: Boolean,
     source: ContextCompactionSource,
+    onlyIfItDoesNotFit: Boolean = false,
   ): InternalCompactionResult =
     withContext(ioDispatcher) {
       if (!Config.isContextCompactEnabled() || model.isAiCore) {
@@ -533,6 +536,7 @@ constructor(
             config = config,
             onCompactionStart = notifyStartOnce,
             force = force,
+            onlyIfItDoesNotFit = onlyIfItDoesNotFit,
           )
         when (primaryReport.result) {
           CompactionResult.COMPACTED -> {
@@ -638,6 +642,7 @@ constructor(
     config: SessionConfig?,
     onCompactionStart: () -> Unit,
     force: Boolean,
+    onlyIfItDoesNotFit: Boolean = false,
   ): CompactionReport {
     if (compactor == null) {
       return CompactionReport(CompactionResult.NOT_NEEDED)
@@ -649,6 +654,7 @@ constructor(
         sessionConfig = config,
         onCompactionStart = onCompactionStart,
         force = force,
+        onlyIfItDoesNotFit = onlyIfItDoesNotFit,
       )
     } catch (e: CancellationException) {
       throw e

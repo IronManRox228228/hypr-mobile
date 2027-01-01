@@ -29,8 +29,12 @@ class ExtractiveContextCompactorTest {
     CompactionMemory.clear()
   }
 
-  private fun compact(config: SessionConfig? = null, force: Boolean = false) = runBlocking {
-    compactor.compactContextReportingSize(CHAT, model, config, null, force)
+  private fun compact(
+    config: SessionConfig? = null,
+    force: Boolean = false,
+    onlyIfItDoesNotFit: Boolean = false,
+  ) = runBlocking {
+    compactor.compactContextReportingSize(CHAT, model, config, null, force, onlyIfItDoesNotFit)
   }
 
   private fun withTools(description: String) =
@@ -70,6 +74,28 @@ class ExtractiveContextCompactorTest {
 
     conversation.count = 970
     assertEquals(CompactionResult.COMPACTED, compact().result)
+  }
+
+  @Test
+  fun withTheSwitchOff_aRestoredChatThatFitsIsLeftAlone() {
+    // A restored chat, not yet read by the engine.
+    conversation.count = 800
+
+    assertEquals(CompactionResult.NOT_NEEDED, compact(onlyIfItDoesNotFit = true).result)
+    assertEquals(0, runtime.resets)
+    assertEquals(CompactionResult.COMPACTED, compact().result)
+  }
+
+  @Test
+  fun withTheSwitchOff_aRestoredChatThatDoesNotFitIsCompacted() {
+    sessions.messages = chat(80)
+    conversation.count = 0
+
+    val report = compact(onlyIfItDoesNotFit = true)
+
+    assertEquals(CompactionResult.COMPACTED, report.result)
+    assertTrue("${report.tokensBefore}", report.tokensBefore!! > LIMIT)
+    assertTrue("${report.tokensAfter}", report.tokensAfter!! < LIMIT / 2)
   }
 
   @Test

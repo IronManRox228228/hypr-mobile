@@ -689,6 +689,9 @@ abstract class ChatViewModel(
           force = triggerType == ContextCompactionTriggerType.MANUAL,
           source = source,
           onNoRoom = { noRoom = true },
+          // With the switch off, a restored or re-seeded chat is left as it is while it can run.
+          onlyIfItDoesNotFit =
+            source == ContextCompactionSource.CHAT_HISTORY && !isAutoCompactEnabled(taskId),
         )
       if (outcome != null) {
         Log.d(

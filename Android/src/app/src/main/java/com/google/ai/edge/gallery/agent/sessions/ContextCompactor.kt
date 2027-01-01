@@ -68,6 +68,8 @@ interface ContextCompactor {
    * @param onCompactionStart Optional callback invoked immediately when compaction is triggered,
    *   before the context is compacted and the conversation is reset.
    * @param force Whether to compact regardless of the compactor's token budget threshold.
+   * @param onlyIfItDoesNotFit Leave the context alone unless it could not run as it is. Used when
+   *   automatic compaction is off. A compactor may ignore it.
    * @return A [CompactionReport] with the [CompactionResult] and, if the context was compacted, the
    *   total characters of the compacted history.
    */
@@ -77,6 +79,7 @@ interface ContextCompactor {
     sessionConfig: SessionConfig? = null,
     onCompactionStart: (() -> Unit)? = null,
     force: Boolean = false,
+    onlyIfItDoesNotFit: Boolean = false,
   ): CompactionReport =
     CompactionReport(
       result =

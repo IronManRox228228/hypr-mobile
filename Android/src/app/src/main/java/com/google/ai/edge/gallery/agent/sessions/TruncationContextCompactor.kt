@@ -83,6 +83,7 @@ constructor(private val chatSessionRepository: ChatSessionRepository) : ContextC
     sessionConfig: SessionConfig?,
     onCompactionStart: (() -> Unit)?,
     force: Boolean,
+    onlyIfItDoesNotFit: Boolean,
   ): CompactionReport {
     currentCoroutineContext().ensureActive()
     val instance =

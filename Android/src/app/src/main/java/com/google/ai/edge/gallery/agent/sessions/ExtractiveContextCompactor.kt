@@ -112,7 +112,14 @@ constructor(private val chatSessionRepository: ChatSessionRepository) : ContextC
     onCompactionStart: (() -> Unit)?,
     force: Boolean,
   ): CompactionResult =
-    compactContextReportingSize(sessionId, model, sessionConfig, onCompactionStart, force).result
+    compactContextReportingSize(
+        sessionId = sessionId,
+        model = model,
+        sessionConfig = sessionConfig,
+        onCompactionStart = onCompactionStart,
+        force = force,
+      )
+      .result
 
   override suspend fun compactContextReportingSize(
     sessionId: String,
@@ -120,6 +127,7 @@ constructor(private val chatSessionRepository: ChatSessionRepository) : ContextC
     sessionConfig: SessionConfig?,
     onCompactionStart: (() -> Unit)?,
     force: Boolean,
+    onlyIfItDoesNotFit: Boolean,
   ): CompactionReport {
     val started = System.nanoTime()
     val notNeeded = CompactionReport(CompactionResult.NOT_NEEDED)
@@ -152,8 +160,9 @@ constructor(private val chatSessionRepository: ChatSessionRepository) : ContextC
     val before = if (count > 0) count else ceil(held * scale).toInt()
     if (!force && before <= limit * TRIGGER_RATIO) return notNeeded
 
-    // A chat with no room left has to be compacted whatever the guards say.
+    // A chat with no room left has to be compacted whatever the switch and the guards say.
     if (!force && before <= limit * FULL_RATIO) {
+      if (onlyIfItDoesNotFit) return notNeeded
       val fixed = ceil(overhead * scale).toInt()
       if (limit - fixed < limit * MIN_HISTORY_RATIO) {
         Log.i(

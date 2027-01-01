@@ -249,6 +249,8 @@ interface LlmSessionManager {
    * @param source The [ContextCompactionSource] describing what initiated the compaction check.
    * @param onNoRoom Optional callback invoked when the context is nearly full and is not compacted
    *   because the system prompt and tools leave too little room for history.
+   * @param onlyIfItDoesNotFit Compact only if the context could not run as it is. Used when
+   *   automatic compaction is off.
    * @return [ContextCompactionOutcome] if context was compacted, or `null` otherwise.
    */
   suspend fun compactContextWithOutcome(
@@ -259,6 +261,7 @@ interface LlmSessionManager {
     force: Boolean = false,
     source: ContextCompactionSource = ContextCompactionSource.TOKEN_LIMIT,
     onNoRoom: (() -> Unit)? = null,
+    onlyIfItDoesNotFit: Boolean = false,
   ): ContextCompactionOutcome? {
     val result =
       compactContextIfNeeded(

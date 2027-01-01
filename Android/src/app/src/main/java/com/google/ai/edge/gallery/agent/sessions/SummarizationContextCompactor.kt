@@ -86,6 +86,7 @@ class SummarizationContextCompactor @Inject constructor() : ContextCompactor {
     sessionConfig: SessionConfig?,
     onCompactionStart: (() -> Unit)?,
     force: Boolean,
+    onlyIfItDoesNotFit: Boolean,
   ): CompactionReport {
     val mutex = sessionMutexes.getOrPut(sessionId) { Mutex() }
     return mutex.withLock {
