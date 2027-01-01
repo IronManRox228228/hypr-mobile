@@ -477,6 +477,9 @@ class LockedLlmExecutor : public LlmExecutor {
     return llm_executor_->GetProfileSummary();
   }
 
+  void BeginReply() override { llm_executor_->BeginReply(); }
+  void EndReply() override { llm_executor_->EndReply(); }
+
   std::optional<ExecutorStats> GetExecutorStats() const override {
     return llm_executor_->GetExecutorStats();
   }

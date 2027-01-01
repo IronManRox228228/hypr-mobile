@@ -65,6 +65,7 @@
 #include "runtime/engine/engine_factory.h"
 #include "runtime/engine/engine_settings.h"
 #include "runtime/engine/io_types.h"
+#include "runtime/executor/draft_width.h"
 #include "runtime/executor/executor_settings_base.h"
 #include "runtime/executor/llm_executor_settings.h"
 #include "runtime/executor/speculative_decoding_mode.h"
@@ -1094,6 +1095,11 @@ LITERTLM_JNIEXPORT void JNICALL JNI_METHOD(nativeSetMinLogSeverity)(
     JNIEnv* env, jclass thiz, jint log_severity) {
   litert::lm::SetMinLogSeverity(
       static_cast<litert::lm::LogSeverity>(log_severity));
+}
+
+LITERTLM_JNIEXPORT void JNICALL JNI_METHOD(nativeSetDraftGuesses)(
+    JNIEnv* env, jclass thiz, jint guesses) {
+  litert::lm::SetDraftGuesses(static_cast<int>(guesses));
 }
 
 LITERTLM_JNIEXPORT jlong JNICALL JNI_METHOD(nativeCreateEngine)(

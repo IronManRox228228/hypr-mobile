@@ -358,6 +358,8 @@ class LlmLiteRtCompiledModelExecutorBase : public LlmExecutor {
   // Lazily initializes and loads the MTP drafter if it has not already been
   // loaded.
   absl::Status EnsureMtpDrafterLoaded();
+  // Lets the drafter verify at width 2 as well, and builds what that takes.
+  void SetUpNarrowVerify();
 
   // Configures the MTP drafter's verifier sampler to match the session
   // sampler, or greedy if the session has no sampler parameters. No-op until

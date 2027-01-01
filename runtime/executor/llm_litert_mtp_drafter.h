@@ -35,9 +35,11 @@
 #include "runtime/components/embedding_lookup/embedding_lookup_manager.h"
 #include "runtime/components/model_resources.h"
 #include "runtime/components/random_state.h"
+#include "runtime/executor/draft_width.h"
 #include "runtime/executor/llm_executor_settings.h"
 #include "runtime/executor/llm_litert_verifier.h"
 #include "runtime/executor/mtp_draft_proposer.h"
+#include "runtime/executor/narrow_verify.h"
 #include "runtime/executor/run_options.h"
 #include "runtime/executor/state_interface.h"
 #include "runtime/proto/sampler_params.pb.h"
@@ -84,6 +86,13 @@ struct MtpAcceptanceCounts {
   // and those of them that accepted it.
   std::vector<int64_t> reached;
   std::vector<int64_t> passed;
+};
+
+// What a round of width 2 verifies on.
+struct NarrowVerify {
+  // Declared first, so that it is destroyed after the verifier.
+  std::unique_ptr<NarrowVerifyModel> model;
+  std::unique_ptr<LlmLiteRtVerifier> verifier;
 };
 
 // Runs speculative decoding rounds with an MTP drafter model: a round drafts
@@ -173,6 +182,31 @@ class LlmLiteRtMtpDrafter {
 
   const MtpRoundStats& last_round_stats() const { return last_round_stats_; }
 
+  // Lets rounds verify at width 2, on what `builder` returns. Without it, every
+  // round has the width of the base model's "verify" signature.
+  void SetNarrowVerifyBuilder(
+      std::function<absl::StatusOr<NarrowVerify>()> builder) {
+    narrow_builder_ = std::move(builder);
+  }
+
+  // Builds the width-2 verifier unless it is there, GetDraftGuesses() rules it
+  // out, or building it failed before. A failure is logged, and the rounds stay
+  // wide.
+  void EnsureNarrowVerify();
+
+  bool has_narrow_verify() const { return narrow_.verifier != nullptr; }
+
+  // Starts the choice of the width anew, for a new chat.
+  void ResetDraftWidth() { width_policy_ = DraftWidthPolicy(); }
+
+  // The rounds by width since the last call, and starts counting anew.
+  DraftWidthStats TakeReplyWidthStats();
+
+  // The memory and the build time of the width-2 model, or null without one.
+  const NarrowVerifyModel* narrow_verify_model() const {
+    return narrow_.model.get();
+  }
+
   // Returns the acceptance line of the rounds since the last call, and starts
   // counting anew. Returns nullopt if there was no round.
   std::optional<std::string> TakeReplyAcceptance();
@@ -222,6 +256,17 @@ class LlmLiteRtMtpDrafter {
   // Runs the passes of the base model's "verify" signature. Its sampler is
   // greedy unless reconfigured by `UpdateVerifierSamplerConfig()`.
   std::unique_ptr<LlmLiteRtVerifier> verifier_;
+
+  // The width-2 verifier, and how to build it.
+  NarrowVerify narrow_;
+  std::function<absl::StatusOr<NarrowVerify>()> narrow_builder_;
+  bool narrow_failed_ = false;
+  DraftWidthPolicy width_policy_;
+  DraftWidthStats width_stats_;
+  // The sampler that both verifiers are given, once one was set.
+  std::optional<proto::SamplerParameters> verifier_sampler_params_;
+  // The verifier of the last round, whose activations the next one drafts from.
+  LlmLiteRtVerifier* absl_nullable last_verifier_ = nullptr;
 
   // The lenience factor of the acceptance test.
   float lenience_ = 0.0f;

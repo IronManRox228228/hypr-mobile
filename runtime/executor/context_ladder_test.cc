@@ -19,6 +19,7 @@
 
 #include "runtime/executor/context_ladder.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <filesystem>  // NOLINT(build/c++17)
 #include <fstream>
@@ -54,8 +55,11 @@
 #include "litert/cc/litert_model.h"  // from @litert
 #include "litert/cc/litert_tensor_buffer.h"  // from @litert
 #include "litert/test/matchers.h"  // from @litert
+#include "runtime/components/constrained_decoding/constrained_decoder.h"
+#include "runtime/components/constrained_decoding/fake_constraint.h"
 #include "runtime/components/model_resources.h"
 #include "runtime/components/sampler_params_util.h"
+#include "runtime/executor/draft_width.h"
 #include "runtime/executor/executor_settings_base.h"
 #include "runtime/executor/executor_stats.h"
 #include "runtime/executor/llm_executor_base.h"
@@ -63,6 +67,7 @@
 #include "runtime/executor/llm_executor_settings.h"
 #include "runtime/executor/llm_litert_compiled_model_executor.h"
 #include "runtime/executor/magic_number_configs_helper.h"
+#include "runtime/executor/narrow_verify.h"
 #include "runtime/executor/speculative_decoding_mode.h"
 #include "runtime/proto/llm_metadata.pb.h"
 #include "runtime/util/convert_tensor_buffer.h"
@@ -228,6 +233,8 @@ class ContextLadderTest : public ::testing::Test {
   void TearDown() override {
     executor_.reset();
     SetContextLadderForTesting(std::nullopt);
+    SetDraftGuesses(0);
+    SetNarrowVerifyFailureForTesting(false);
   }
 
   // (Re)creates `executor_` for a context of up to `limit` tokens.
@@ -314,6 +321,30 @@ class ContextLadderTest : public ::testing::Test {
       ASSERT_OK(Step(mode));
       if (::testing::Test::HasFailure()) return;
     }
+  }
+
+  // Decodes speculative rounds from a prompt of `prompt_size` tokens until the
+  // context holds `size`, with the guesses per round that `guesses` returns for
+  // each round. Returns the tokens of each round.
+  std::vector<int> DecodeWithGuesses(int prompt_size, int size,
+                                     std::function<int(int)> guesses) {
+    std::vector<int> round_sizes;
+    EXPECT_OK(Prefill(Prompt(prompt_size)));
+    for (int round = 0; static_cast<int>(context_.size()) < size; ++round) {
+      SetDraftGuesses(guesses(round));
+      const int before = context_.size();
+      EXPECT_OK(Step(SpeculativeDecodingMode::kOn));
+      round_sizes.push_back(context_.size() - before);
+      if (::testing::Test::HasFailure()) break;
+    }
+    return round_sizes;
+  }
+
+  // The logits of every verify and decode run, one row after the other.
+  std::string LogitsRows() const {
+    std::string rows;
+    for (const std::string& logits : logits_) absl::StrAppend(&rows, logits);
+    return rows;
   }
 
   absl::Status NewChat() {
@@ -599,4 +630,85 @@ TEST_F(ContextLadderTest, RestoresACheckpointSavedBeforeTheContextGrew) {
 }
 
 }  // namespace
+// Rounds of one and of three guesses give the same tokens, and the same bytes
+// of logits for each position.
+TEST_F(ContextLadderTest, BothWidthsGiveTheSameTokensAndLogits) {
+  std::vector<std::vector<int>> contexts;
+  std::vector<std::string> rows;
+  for (int guesses : {0, 1, 3}) {
+    SCOPED_TRACE(guesses);
+    ASSERT_NO_FATAL_FAILURE(CreateExecutor(1024, kLadderOff));
+    const std::vector<int> rounds = DecodeWithGuesses(
+        20, 100, [guesses](int) { return guesses; });
+    // The first round follows the decode step that primes the drafter.
+    ASSERT_GT(rounds.size(), 2);
+    EXPECT_EQ(rounds[1], guesses == 1 ? 2 : 4);
+    contexts.push_back({context_.begin(), context_.begin() + 100});
+    rows.push_back(LogitsRows());
+  }
+  EXPECT_EQ(contexts[1], contexts[0]);
+  EXPECT_EQ(contexts[2], contexts[0]);
+  const size_t common =
+      std::min({rows[0].size(), rows[1].size(), rows[2].size()});
+  ASSERT_GT(common, 60 * kVocabSize * sizeof(float));
+  EXPECT_TRUE(rows[1].substr(0, common) == rows[0].substr(0, common));
+  EXPECT_TRUE(rows[2].substr(0, common) == rows[0].substr(0, common));
+}
+
+TEST_F(ContextLadderTest, ChangesTheWidthInTheMiddleOfAReplyThatGrows) {
+  for (const LadderSettings& settings : {kOn, kOnDemand}) {
+    SCOPED_TRACE(settings.early);
+    ASSERT_NO_FATAL_FAILURE(CreateExecutor(4000, settings));
+    const std::vector<int> rounds = DecodeWithGuesses(
+        700, 1100, [](int round) { return round / 3 % 2 == 0 ? 3 : 1; });
+    EXPECT_EQ(executor_->context_length(), 2048);
+    EXPECT_THAT(rounds, ::testing::Contains(2));
+    EXPECT_THAT(rounds, ::testing::Contains(4));
+    const std::optional<ExecutorStats> stats = executor_->GetExecutorStats();
+    ASSERT_TRUE(stats.has_value());
+    // No draft was wrong, also not after a change of the width.
+    EXPECT_EQ(stats->mtp_num_accepted_tokens(), stats->mtp_num_draft_tokens());
+  }
+}
+
+TEST_F(ContextLadderTest, StaysWideWhenTheNarrowModelCannotBeBuilt) {
+  SetNarrowVerifyFailureForTesting(true);
+  ASSERT_NO_FATAL_FAILURE(CreateExecutor(4000, kOn));
+  const std::vector<int> rounds =
+      DecodeWithGuesses(700, 1100, [](int) { return 1; });
+  ASSERT_GT(rounds.size(), 2);
+  EXPECT_EQ(rounds[1], 4);
+  EXPECT_EQ(executor_->context_length(), 2048);
+}
+
+TEST_F(ContextLadderTest, ConstrainedRepliesAreTheSameAtBothWidths) {
+  // Not what the fake LM would write, so that the constraint decides.
+  std::vector<int> forced(40);
+  for (int i = 0; i < 40; ++i) forced[i] = (3 * i + 1) % kVocabSize;
+  std::vector<std::vector<int>> replies;
+  for (int guesses : {1, 3}) {
+    SCOPED_TRACE(guesses);
+    ASSERT_NO_FATAL_FAILURE(CreateExecutor(1024, kLadderOff));
+    SetDraftGuesses(guesses);
+    FakeConstraint constraint(forced, kVocabSize);
+    ASSERT_OK_AND_ASSIGN(auto decoder,
+                         ConstrainedDecoder::CreateForHost(&constraint));
+    ASSERT_OK(Prefill(Prompt(20)));
+    std::vector<int> reply;
+    while (reply.size() < 30) {
+      ExecutorDecodeParams params;
+      params.SetSpeculativeDecodingConfig(
+          {.mode = SpeculativeDecodingMode::kOn});
+      params.SetConstrainedDecoder(decoder.get());
+      ASSERT_OK_AND_ASSIGN(auto output, executor_->Decode(params));
+      reply.insert(reply.end(), output[0].begin(), output[0].end());
+    }
+    reply.resize(30);
+    replies.push_back(reply);
+  }
+  EXPECT_EQ(replies[0], replies[1]);
+  EXPECT_EQ(replies[0],
+            std::vector<int>(forced.begin(), forced.begin() + 30));
+}
+
 }  // namespace litert::lm

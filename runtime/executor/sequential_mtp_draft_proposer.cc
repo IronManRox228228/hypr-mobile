@@ -17,6 +17,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <algorithm>
 #include <memory>
 #include <optional>
 #include <utility>
@@ -259,7 +260,10 @@ absl::StatusOr<std::vector<int>> SequentialMtpDraftProposer::Propose(
   TensorBuffer* activations = &request.activations;
   int activations_row = request.activations_row;
   std::vector<float> embedding;
-  for (int i = 0; i < num_drafts_; ++i) {
+  const int num_drafts = request.max_drafts > 0
+                             ? std::min(request.max_drafts, num_drafts_)
+                             : num_drafts_;
+  for (int i = 0; i < num_drafts; ++i) {
     // The input is the embedding [hidden_size] followed by the activation
     // [hidden_size].
     ABSL_RETURN_IF_ERROR(

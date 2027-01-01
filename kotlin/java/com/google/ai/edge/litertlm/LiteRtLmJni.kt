@@ -570,6 +570,9 @@ internal object LiteRtLmJni {
    */
   external fun nativeSetMinLogSeverity(logSeverity: Int)
 
+  /** Sets the guesses per speculative round: 1, 3, or 0 to choose while running. */
+  external fun nativeSetDraftGuesses(guesses: Int)
+
   /**
    * Loads a LiteRT-LM file from the given path for model info queries.
    *

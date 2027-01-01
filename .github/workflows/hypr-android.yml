@@ -29,6 +29,9 @@ env:
     //runtime/core:tasks_test
     //runtime/engine:decode_hint_test
     //runtime/executor:context_ladder_test
+    //runtime/executor:draft_width_test
+    //runtime/executor:verify_width_patch_test
+    //runtime/framework/resource_management:resource_manager_test
     //runtime/executor:llm_litert_compiled_model_executor_checksum_fake_lm_test
 
 jobs:

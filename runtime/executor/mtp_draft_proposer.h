@@ -58,6 +58,9 @@ struct MtpDraftRequest {
 
   // Called with each drafted token as soon as it is sampled. May be empty.
   std::function<void(int)> on_drafted = nullptr;
+
+  // Drafts at most this many tokens, if above 0.
+  int max_drafts = 0;
 };
 
 // Drafts the tokens of a speculative round with an MTP drafter model. There is

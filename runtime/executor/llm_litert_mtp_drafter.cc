@@ -54,6 +54,7 @@
 #include "runtime/executor/llm_executor_settings.h"
 #include "runtime/executor/llm_executor_settings_utils.h"
 #include "runtime/executor/llm_litert_verifier.h"
+#include "runtime/executor/log_hypr.h"
 #include "runtime/executor/mtp_draft_proposer.h"
 #include "runtime/executor/nvidia_mtp_drafter_support.h"
 #include "runtime/executor/sequential_mtp_draft_proposer.h"
@@ -185,29 +186,43 @@ absl::Status LlmLiteRtMtpDrafter::AdoptRoundState(
   last_round_stats_ = previous.last_round_stats_;
   total_acceptance_ = std::move(previous.total_acceptance_);
   reply_acceptance_ = std::move(previous.reply_acceptance_);
-  last_verified_token_id_idx_ = previous.last_verified_token_id_idx_;
+  width_policy_ = previous.width_policy_;
+  width_stats_ = std::move(previous.width_stats_);
+  previous.width_stats_ = DraftWidthStats();
   // So that `previous` does not report the counters as its own.
   previous.num_drafted_tokens_ = 0;
   previous.num_verified_tokens_ = 0;
   previous.total_acceptance_ = MtpAcceptanceCounts();
   previous.reply_acceptance_ = MtpAcceptanceCounts();
-  if (last_verified_token_id_idx_ < 0) {
+  const int row = previous.last_verified_token_id_idx_;
+  if (row < 0) {
+    last_verified_token_id_idx_ = row;
     return absl::OkStatus();
   }
+  LlmLiteRtVerifier& last = previous.last_verifier_ != nullptr
+                                ? *previous.last_verifier_
+                                : *previous.verifier_;
   ABSL_ASSIGN_OR_RETURN(TensorBuffer * from,
-                        previous.verifier_->GetOutputBuffer("activations"));
+                        last.GetOutputBuffer("activations"));
   ABSL_ASSIGN_OR_RETURN(TensorBuffer * to,
                         verifier_->GetOutputBuffer("activations"));
   LITERT_ASSIGN_OR_RETURN(const size_t size, from->PackedSize());
   LITERT_ASSIGN_OR_RETURN(const size_t to_size, to->PackedSize());
-  RET_CHECK_EQ(size, to_size);
+  // The row of the pending token becomes the first one of the wide verifier,
+  // whichever width it came from.
+  const size_t row_size = size / last.width();
+  RET_CHECK_EQ(to_size / verifier_->width(), row_size);
+  last_verified_token_id_idx_ = 0;
+  last_verifier_ = verifier_.get();
   LITERT_ASSIGN_OR_RETURN(
       auto from_lock,
       TensorBufferScopedLock::Create(*from, TensorBuffer::LockMode::kRead));
   LITERT_ASSIGN_OR_RETURN(
       auto to_lock,
       TensorBufferScopedLock::Create(*to, TensorBuffer::LockMode::kWrite));
-  std::memcpy(to_lock.second, from_lock.second, size);
+  std::memcpy(to_lock.second,
+              static_cast<const char*>(from_lock.second) + row * row_size,
+              row_size);
   return absl::OkStatus();
 }
 
@@ -292,7 +307,41 @@ LlmLiteRtMtpDrafter::Create(
 
 absl::Status LlmLiteRtMtpDrafter::UpdateVerifierSamplerConfig(
     const proto::SamplerParameters& sampler_params) {
+  verifier_sampler_params_ = sampler_params;
+  if (narrow_.verifier != nullptr) {
+    ABSL_RETURN_IF_ERROR(narrow_.verifier->UpdateSamplerConfig(sampler_params));
+  }
   return verifier_->UpdateSamplerConfig(sampler_params);
+}
+
+void LlmLiteRtMtpDrafter::EnsureNarrowVerify() {
+  if (narrow_.verifier != nullptr || narrow_builder_ == nullptr ||
+      narrow_failed_ || GetDraftGuesses() == 3 ||
+      verifier_->width() <= kNarrowVerifyWidth) {
+    return;
+  }
+  absl::StatusOr<NarrowVerify> built = narrow_builder_();
+  absl::Status status = built.status();
+  if (status.ok() && built->verifier->width() != kNarrowVerifyWidth) {
+    status = absl::InternalError("the rewritten verify is not of width 2");
+  }
+  if (status.ok() && verifier_sampler_params_.has_value()) {
+    status = built->verifier->UpdateSamplerConfig(*verifier_sampler_params_);
+  }
+  if (!status.ok()) {
+    narrow_failed_ = true;
+    LogHypr(absl::StrCat("width-2 verify not available, staying at width ",
+                         verifier_->width(), ": ", status.message()));
+    return;
+  }
+  narrow_ = *std::move(built);
+}
+
+DraftWidthStats LlmLiteRtMtpDrafter::TakeReplyWidthStats() {
+  DraftWidthStats stats = std::move(width_stats_);
+  width_stats_ = DraftWidthStats();
+  width_stats_.last_narrow = stats.last_narrow;
+  return stats;
 }
 
 absl::Status LlmLiteRtMtpDrafter::SetLenience(float lenience) {
@@ -338,10 +387,22 @@ absl::StatusOr<std::vector<std::vector<int>>> LlmLiteRtMtpDrafter::Draft(
       return absl::FailedPreconditionError(
           "The first MTP round needs the activations of a decode step.");
     }
+    LlmLiteRtVerifier& last =
+        last_verifier_ != nullptr ? *last_verifier_ : *verifier_;
     ABSL_ASSIGN_OR_RETURN(pending_activations,
-                          verifier_->GetOutputBuffer("activations"));
+                          last.GetOutputBuffer("activations"));
     pending_activations_row = last_verified_token_id_idx_;
   }
+
+  // The width of this round.
+  const int guesses = GetDraftGuesses();
+  const bool want_narrow =
+      guesses == 1 || (guesses == 0 && width_policy_.narrow());
+  if (want_narrow) EnsureNarrowVerify();
+  const bool narrow = want_narrow && narrow_.verifier != nullptr;
+  LlmLiteRtVerifier& verifier = narrow ? *narrow_.verifier : *verifier_;
+  CompiledModel& verify_model =
+      narrow ? *narrow_.model->model : base_model_;
 
   // The constraint states along the drafted tokens, which give the masks of
   // the drafting steps and of the verify pass. Like a decode step, the round
@@ -371,20 +432,21 @@ absl::StatusOr<std::vector<std::vector<int>>> LlmLiteRtMtpDrafter::Draft(
                             .constraint_states = constraint_states_ptr,
                             .run_options_factory = run_options_factory_,
                             .on_drafted = draft_observer_,
+                            .max_drafts = verifier.width() - 1,
                         }));
   const absl::Duration drafting_time = absl::Now() - draft_start;
   const int num_drafted_tokens = static_cast<int>(drafted_tokens.size());
   // The verify pass has room for the pending token and `width - 1` drafts. It
   // would accept a further draft without decoding the bonus token.
-  RET_CHECK_LT(num_drafted_tokens, verifier_->width());
+  RET_CHECK_LT(num_drafted_tokens, verifier.width());
 
   LITERT_ASSIGN_OR_RETURN(
       auto state_buffers,
-      litert_state->GetStateBuffers(base_model_, verifier_->signature_key()));
+      litert_state->GetStateBuffers(verify_model, verifier.signature_key()));
   const absl::Time verify_start = absl::Now();
   ABSL_ASSIGN_OR_RETURN(
       VerifyPassResult pass,
-      verifier_->Verify(
+      verifier.Verify(
           position, token_id, drafted_tokens, state_buffers,
           constraint_states_ptr,
           random_state != nullptr ? &random_state->sampling : nullptr,
@@ -397,6 +459,10 @@ absl::StatusOr<std::vector<std::vector<int>>> LlmLiteRtMtpDrafter::Draft(
   const int num_correct_tokens = pass.outcome.num_accepted;
   const int bonus_token = *pass.outcome.next_token;
   last_verified_token_id_idx_ = num_correct_tokens;
+  last_verifier_ = &verifier;
+  width_policy_.Observe(num_drafted_tokens, num_correct_tokens);
+  width_stats_.Add(verifier.width(), num_correct_tokens,
+                   absl::ToDoubleMilliseconds(drafting_time + verify_time));
 
   // The decoder follows the accepted draft tokens. The bonus token is the new
   // pending token, which the next step feeds to it.

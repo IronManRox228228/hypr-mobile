@@ -841,6 +841,10 @@ absl::Status LlmLiteRtCompiledModelExecutorBase::PrepareFirstPrefillAfterDecode(
   // or a session that was reset).
   speculative_decoding_controller_.OnPrefill(
       /*new_conversation=*/llm_context_->runtime_state().current_step == 0);
+  if (mtp_drafter_ != nullptr &&
+      llm_context_->runtime_state().current_step == 0) {
+    mtp_drafter_->ResetDraftWidth();
+  }
   if (!llm_context_->runtime_state().ran_decode && !force_prepare_needed_) {
     return absl::OkStatus();
   }
@@ -1759,6 +1763,35 @@ absl::Status LlmLiteRtCompiledModelExecutorBase::PrepareFirstDecode() {
   return absl::OkStatus();
 }
 
+void LlmLiteRtCompiledModelExecutorBase::SetUpNarrowVerify() {
+  if (executor_settings_.GetBackend() != Backend::CPU ||
+      resources_ == nullptr || embedding_lookup_ == nullptr) {
+    return;
+  }
+  mtp_drafter_->SetNarrowVerifyBuilder(
+      [this]() -> absl::StatusOr<NarrowVerify> {
+        NarrowVerify narrow;
+        if (ladder_ != nullptr) {
+          ABSL_ASSIGN_OR_RETURN(
+              narrow.model, ladder_->TakeNarrowVerify(*ladder_runtime_,
+                                                      state_->GetNumEntries()));
+        } else {
+          ABSL_ASSIGN_OR_RETURN(
+              narrow.model,
+              BuildNarrowVerifyModel(env_, *resources_, executor_settings_));
+        }
+        ABSL_ASSIGN_OR_RETURN(
+            narrow.verifier,
+            LlmLiteRtVerifier::Create(
+                env_, *narrow.model->model, "verify", executor_settings_,
+                embedding_lookup_.get(), per_layer_embedding_lookup_.get(),
+                executor_metadata_, CreateVerifyPassRunner()));
+        return narrow;
+      });
+  // After the drafter and its width-4 verifier, so that those come first.
+  mtp_drafter_->EnsureNarrowVerify();
+}
+
 absl::Status LlmLiteRtCompiledModelExecutorBase::EnsureMtpDrafterLoaded() {
   if (mtp_drafter_ != nullptr) {
     return absl::OkStatus();
@@ -1788,6 +1821,7 @@ absl::Status LlmLiteRtCompiledModelExecutorBase::EnsureMtpDrafterLoaded() {
                        CreateVerifyPassRunner(),
                        std::move(compiled_drafter)));
   mtp_drafter_->SetRunOptionsFactory(&run_options_factory_);
+  SetUpNarrowVerify();
   // Speculative rounds sample and verify on their own, so the sampler must no
   // longer start the next decode step by itself.
   if (sampler_handles_input_) {
@@ -1842,6 +1876,18 @@ void LlmLiteRtCompiledModelExecutorBase::EndReply() {
           : absl::ZeroDuration());
   if (mtp_drafter_ != nullptr) {
     if (auto line = mtp_drafter_->TakeReplyAcceptance()) LogHypr(*line);
+    const DraftWidthStats widths = mtp_drafter_->TakeReplyWidthStats();
+    if (!widths.sequence.empty()) {
+      std::string summary = widths.Summary();
+      if (const NarrowVerifyModel* narrow = mtp_drafter_->narrow_verify_model();
+          narrow != nullptr) {
+        absl::StrAppend(&summary, ", width-2 instance ",
+                        narrow->memory_kb / 1024, " MB, built in ",
+                        static_cast<int>(narrow->build_ms), " ms");
+      }
+      LogHypr(summary);
+      LogHypr(widths.Sequence());
+    }
   }
   FinishContextAfterReply();
 }
@@ -3453,6 +3499,7 @@ LlmLiteRtCompiledModelExecutorStatic::CreateInternal(
                          std::move(drafter_of_runtime)));
     executor->mtp_drafter_->SetRunOptionsFactory(
         &executor->run_options_factory_);
+    executor->SetUpNarrowVerify();
   }
 
   if (enable_profiling) {
@@ -3574,6 +3621,8 @@ absl::Status LlmLiteRtCompiledModelExecutorStatic::SwitchContextLength(
   state_ = std::move(state);
   compiled_model_ = std::move(next.model);
   ladder_runtime_ = next.runtime;
+  // On the runtime of the new length, which is now the current one.
+  if (mtp_drafter_ != nullptr) SetUpNarrowVerify();
   ABSL_RETURN_IF_ERROR(MaybeUpdateVerifierSamplerConfig());
 
   last_switch_ = {.from = from,
@@ -4208,6 +4257,7 @@ LlmLiteRtCompiledModelExecutorDynamic::Create(
                          std::move(compiled_mtp_drafter_model)));
     executor->mtp_drafter_->SetRunOptionsFactory(
         &executor->run_options_factory_);
+    executor->SetUpNarrowVerify();
   }
   if (enable_profiling) {
     auto status = executor->StartProfiling();

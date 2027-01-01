@@ -122,6 +122,45 @@ class DraftVerificationFakeLlmExecutor : public FakeLlmExecutor {
   }
 };
 
+// A fake executor that counts the starts and ends of replies.
+class ReplyFakeLlmExecutor : public FakeLlmExecutor {
+ public:
+  ReplyFakeLlmExecutor(int* num_begins, int* num_ends)
+      : FakeLlmExecutor(/*vocab_size=*/16, /*prefill_tokens_set=*/{},
+                        /*decode_tokens_set=*/{}),
+        num_begins_(num_begins),
+        num_ends_(num_ends) {}
+
+  void BeginReply() override { ++*num_begins_; }
+  void EndReply() override { ++*num_ends_; }
+
+ private:
+  int* num_begins_;
+  int* num_ends_;
+};
+
+// The executor logs and cleans up at the end of a reply, which Tasks announces
+// to the wrapper.
+TEST(ResourceManagerTest, AcquiredExecutorForwardsTheEndsOfReplies) {
+  int num_begins = 0;
+  int num_ends = 0;
+  ASSERT_OK_AND_ASSIGN(
+      auto resource_manager,
+      ResourceManager::Create(
+          /*model_resources=*/nullptr,
+          std::make_unique<ReplyFakeLlmExecutor>(&num_begins, &num_ends),
+          /*vision_executor_settings=*/nullptr,
+          /*audio_executor_settings=*/nullptr, /*litert_env=*/nullptr));
+  ASSERT_OK_AND_ASSIGN(std::unique_ptr<LlmExecutor> executor,
+                       resource_manager->AcquireExecutor());
+
+  executor->BeginReply();
+  executor->EndReply();
+
+  EXPECT_EQ(num_begins, 1);
+  EXPECT_EQ(num_ends, 1);
+}
+
 TEST(ResourceManagerTest, AcquiredExecutorForwardsGetLlmExecutorProperties) {
   for (const bool supports_draft_verification : {false, true}) {
     SCOPED_TRACE(::testing::Message() << "supports_draft_verification="

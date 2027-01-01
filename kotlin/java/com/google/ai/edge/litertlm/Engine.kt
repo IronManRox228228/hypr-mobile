@@ -274,9 +274,19 @@ class Engine(val engineConfig: EngineConfig) : AutoCloseable {
 
   companion object {
     /**
+     * Sets how many tokens a speculative decoding round guesses: 1, 3, or 0 (the default) to choose
+     * while running. This affects all engine instances, and applies from the next round without
+     * reloading a model. The Android system property `debug.hypr.draft`, if set, overrides it.
+     */
+    fun setDraftGuesses(guesses: Int) {
+      LiteRtLmJni.nativeSetDraftGuesses(guesses)
+    }
+
+    /**
      * Sets the minimum log severity for the native libraries. This affects global logging for all
      * engine instances. If not set, it uses the native libraries' default.
      */
+
     fun setNativeMinLogSeverity(level: LogSeverity) {
       LiteRtLmJni.nativeSetMinLogSeverity(level.severity)
     }

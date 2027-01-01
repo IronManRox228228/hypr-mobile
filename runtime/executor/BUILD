@@ -554,6 +554,9 @@ cc_library(
         "//conditions:default": [],
     }),
     deps = [
+        ":draft_width",
+        ":log_hypr",
+        ":narrow_verify",
         ":executor_settings_base",
         ":litert_compiled_model_executor_utils",
         ":llm_executor_settings",
@@ -591,6 +594,9 @@ cc_library(
     srcs = ["llm_litert_compiled_model_executor.cc"],
     hdrs = ["llm_litert_compiled_model_executor.h"],
     deps = [
+        ":draft_width",
+        ":log_hypr",
+        ":narrow_verify",
         "//runtime/components/embedding_lookup:embedding_prefetch",
         "//runtime/components/embedding_lookup:embedding_reply_io",
         ":common_utils",
@@ -787,6 +793,10 @@ cc_test(
     srcs = ["context_ladder_test.cc"],
     data = ["//runtime/testdata:checksum_fake_lm_models"],
     deps = [
+        ":draft_width",
+        ":narrow_verify",
+        "//runtime/components/constrained_decoding:constrained_decoder",
+        "//runtime/components/constrained_decoding:fake_constraint",
         ":context_ladder",
         ":executor_settings_base",
         ":executor_stats",
@@ -2322,10 +2332,89 @@ cc_test(
 )
 
 cc_library(
+    name = "log_hypr",
+    srcs = ["log_hypr.cc"],
+    hdrs = ["log_hypr.h"],
+    linkopts = select({
+        "@platforms//os:android": ["-llog"],
+        "//conditions:default": [],
+    }),
+    deps = [
+        "@com_google_absl//absl/log:absl_log",
+    ],
+)
+
+cc_library(
+    name = "draft_width",
+    srcs = ["draft_width.cc"],
+    hdrs = ["draft_width.h"],
+    deps = [
+        "@com_google_absl//absl/strings:str_format",
+        "@com_google_absl//absl/strings:string_view",
+    ],
+)
+
+cc_library(
+    name = "verify_width_patch",
+    srcs = ["verify_width_patch.cc"],
+    hdrs = ["verify_width_patch.h"],
+)
+
+cc_test(
+    name = "draft_width_test",
+    srcs = ["draft_width_test.cc"],
+    deps = [
+        ":draft_width",
+        "@com_google_googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "verify_width_patch_test",
+    srcs = ["verify_width_patch_test.cc"],
+    data = ["//runtime/testdata:checksum_fake_lm_models"],
+    deps = [
+        ":verify_width_patch",
+        "@com_google_googletest//:gtest_main",
+        "@litert//tflite/schema:schema_fbs",
+    ],
+)
+
+cc_library(
+    name = "narrow_verify",
+    srcs = ["narrow_verify.cc"],
+    hdrs = ["narrow_verify.h"],
+    deps = [
+        ":litert_compiled_model_executor_utils",
+        ":llm_executor_settings",
+        ":llm_executor_settings_utils",
+        ":log_hypr",
+        ":verify_width_patch",
+        "@com_google_absl//absl/status",
+        "@com_google_absl//absl/status:status_macros",
+        "@com_google_absl//absl/status:statusor",
+        "@com_google_absl//absl/strings",
+        "@com_google_absl//absl/time",
+        "@litert//litert/cc:litert_buffer_ref",
+        "@litert//litert/cc:litert_compiled_model",
+        "@litert//litert/cc:litert_environment",
+        "@litert//litert/cc:litert_macros",
+        "@litert//litert/cc:litert_options",
+        "//runtime/components:model_resources",
+        "//runtime/proto:llm_metadata_cc_proto",
+        "//runtime/util:memory_mapped_file",
+        "//runtime/util:status_macros",
+    ],
+)
+
+cc_library(
     name = "llm_litert_mtp_drafter",
     srcs = ["llm_litert_mtp_drafter.cc"],
     hdrs = ["llm_litert_mtp_drafter.h"],
     deps = [
+        ":draft_width",
+        ":log_hypr",
+        ":narrow_verify",
         ":executor_settings_base",
         ":litert_compiled_model_executor_utils",
         ":llm_executor_settings",

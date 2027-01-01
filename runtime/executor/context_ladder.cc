@@ -34,7 +34,6 @@
 #include <unistd.h>
 #endif
 #if defined(__ANDROID__)
-#include <android/log.h>
 #include <sys/system_properties.h>
 #endif
 
@@ -58,6 +57,7 @@
 #include "litert/cc/litert_options.h"  // from @litert
 #include "runtime/components/model_resources.h"
 #include "runtime/engine/cpu_affinity_utils.h"
+#include "runtime/executor/draft_width.h"
 #include "runtime/executor/executor_settings_base.h"
 #include "runtime/executor/litert_compiled_model_executor_utils.h"
 #include "runtime/executor/llm_executor_settings.h"
@@ -78,8 +78,10 @@ struct LadderRuntime {
   std::unique_ptr<MemoryMappedFile> drafter_file;
   // Holds what the environment options point into.
   MagicNumberConfigsHelper helper;
-  // Declared last, so that it is destroyed first.
   std::optional<litert::Environment> env;
+  // Built with the step, and taken by the drafter that verifies on it.
+  // Declared last, so that it is destroyed before the environment.
+  std::unique_ptr<NarrowVerifyModel> narrow;
 };
 
 namespace {
@@ -297,30 +299,6 @@ void SetContextLadderForTesting(
   GetTestOverrides().before_build = std::move(before_build);
 }
 
-void LogHypr(const std::string& message) {
-#if defined(__ANDROID__)
-  __android_log_write(ANDROID_LOG_INFO, "HYPR", message.c_str());
-#endif
-  ABSL_LOG(INFO) << "HYPR " << message;
-}
-
-int64_t ReadRssAnonKb() {
-  int64_t kb = 0;
-#if defined(__linux__)
-  FILE* file = fopen("/proc/self/status", "r");
-  if (file == nullptr) return 0;
-  char line[128];
-  while (fgets(line, sizeof(line), file) != nullptr) {
-    if (strncmp(line, "RssAnon:", 8) == 0) {
-      kb = strtoll(line + 8, nullptr, 10);
-      break;
-    }
-  }
-  fclose(file);
-#endif
-  return kb;
-}
-
 std::unique_ptr<ContextLadder> ContextLadder::Create(
     const LlmExecutorSettings& executor_settings, ModelResources* resources) {
   const LadderSettings settings = ReadLadderSettings();
@@ -424,7 +402,23 @@ absl::StatusOr<ContextLadder::Job> ContextLadder::Prepare(int length,
         CreateMtpDrafterCompilationOptions(*resources_, settings));
   }
 
+  // The width-2 verify model, if rounds may use one. A step does without it
+  // rather than fail.
+  std::unique_ptr<MemoryMappedFile> narrow_file;
+  std::optional<litert::Options> narrow_options;
+  if (with_drafter && GetDraftGuesses() != 3) {
+    auto file = resources_->MapTFLiteModelPrivately(
+        proto::LlmMetadata::TF_LITE_PREFILL_DECODE);
+    auto made = CreateNarrowVerifyOptions(*resources_, settings);
+    if (file.ok() && made.ok()) {
+      narrow_file = *std::move(file);
+      narrow_options = *std::move(made);
+    }
+  }
+
   return Job([runtime = std::move(runtime),
+              narrow_file = std::move(narrow_file),
+              narrow_options = std::move(narrow_options),
               env_options = std::move(env_options),
               options = std::move(options),
               drafter_options = std::move(drafter_options), length,
@@ -448,6 +442,17 @@ absl::StatusOr<ContextLadder::Job> ContextLadder::Prepare(int length,
       ABSL_ASSIGN_OR_RETURN(instance->drafter,
                             Compile(*runtime->env, *runtime->drafter_file,
                                     *drafter_options));
+    }
+    if (narrow_options.has_value()) {
+      // After the models that the step cannot do without.
+      auto narrow = CompileNarrowVerifyModel(
+          *runtime->env, std::move(narrow_file), *narrow_options);
+      if (narrow.ok()) {
+        runtime->narrow = *std::move(narrow);
+      } else {
+        LogHypr(absl::StrCat("width-2 verify not built for ", length, ": ",
+                             narrow.status().message()));
+      }
     }
     instance->build_ms = absl::ToDoubleMilliseconds(absl::Now() - start);
     instance->rss_anon_kb = ReadRssAnonKb();
@@ -564,6 +569,17 @@ absl::StatusOr<ContextLadder::Taken> ContextLadder::Take(int length,
   }
   failed_length_ = 0;
   return taken;
+}
+
+absl::StatusOr<std::unique_ptr<NarrowVerifyModel>>
+ContextLadder::TakeNarrowVerify(LadderRuntime& runtime, int length) {
+  if (runtime.narrow != nullptr) {
+    return std::move(runtime.narrow);
+  }
+  LlmExecutorSettings settings = executor_settings_;
+  settings.SetMaxNumTokens(length);
+  RET_CHECK(runtime.env.has_value());
+  return BuildNarrowVerifyModel(*runtime.env, *resources_, settings);
 }
 
 absl::StatusOr<std::unique_ptr<litert::CompiledModel>>

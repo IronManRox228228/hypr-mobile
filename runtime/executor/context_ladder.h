@@ -36,6 +36,8 @@
 #include "litert/cc/litert_compiled_model.h"  // from @litert
 #include "runtime/components/model_resources.h"
 #include "runtime/executor/llm_executor_settings.h"
+#include "runtime/executor/log_hypr.h"
+#include "runtime/executor/narrow_verify.h"
 
 namespace litert::lm {
 
@@ -77,12 +79,6 @@ LadderSettings ReadLadderSettings();
 void SetContextLadderForTesting(
     std::optional<LadderSettings> settings,
     std::function<absl::Status(int length)> before_build = nullptr);
-
-// Writes `message` to the Android log under the tag HYPR.
-void LogHypr(const std::string& message);
-
-// The anonymous resident memory of the process in kB. 0 when unknown.
-int64_t ReadRssAnonKb();
 
 // What the compiled models of one step live on.
 struct LadderRuntime;
@@ -165,6 +161,11 @@ class ContextLadder {
   // The step of `length`: the one built ahead of time if it has that length,
   // waiting for it if need be, or else one built now.
   absl::StatusOr<Taken> Take(int length, bool with_drafter);
+
+  // The width-2 verify model for the step of `runtime`, of `length`: the one
+  // that the step was built with, or else one compiled now.
+  absl::StatusOr<std::unique_ptr<NarrowVerifyModel>> TakeNarrowVerify(
+      LadderRuntime& runtime, int length);
 
   // Compiles the MTP drafter for the step of `runtime`, which was built
   // without it.

@@ -857,6 +857,10 @@ target_link_libraries(runtime_executor_sequential_mtp_draft_proposer
 # ==============================================================================
 add_litertlm_library(runtime_executor_llm_litert_mtp_drafter STATIC
   llm_litert_mtp_drafter.cc
+  draft_width.cc
+  log_hypr.cc
+  narrow_verify.cc
+  verify_width_patch.cc
 )
 add_library(LiteRTLM::Runtime::Executor::LlmLitertMtpDrafter ALIAS runtime_executor_llm_litert_mtp_drafter)
 
@@ -872,6 +876,7 @@ target_link_libraries(runtime_executor_llm_litert_mtp_drafter
     LiteRTLM::Runtime::Executor::ExecutorSettingsBase
     LiteRTLM::Runtime::Executor::LitertCompiledModelExecutorUtils
     LiteRTLM::Runtime::Executor::LlmExecutorSettings
+    LiteRTLM::Runtime::Executor::LlmExecutorSettingsUtils
     LiteRTLM::Runtime::Executor::LlmLitertVerifier
     LiteRTLM::Runtime::Executor::NvidiaMtpDrafterSupport
     LiteRTLM::Runtime::Executor::SequentialMtpDraftProposer
