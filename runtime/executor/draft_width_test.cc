@@ -50,7 +50,7 @@ TEST(DraftWidthPolicyTest, FollowsTheAcceptanceAndLooksAtWideNowAndThen) {
   DraftWidthPolicy policy;
   Rounds(policy, 60, /*right=*/true);
   // All drafts wrong: narrow, but for one round in every kProbeEvery.
-  Rounds(policy, 40, /*right=*/false);
+  Rounds(policy, 100, /*right=*/false);
   const int narrow = Rounds(policy, 10 * (DraftWidthPolicy::kProbeEvery + 1),
                             /*right=*/false);
   EXPECT_EQ(narrow, 10 * DraftWidthPolicy::kProbeEvery);

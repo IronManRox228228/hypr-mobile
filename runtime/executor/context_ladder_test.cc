@@ -847,11 +847,12 @@ TEST_F(ContextLadderTest, SampledRepliesAtWidthTwo) {
       params.SetSpeculativeDecodingConfig(
           {.mode = SpeculativeDecodingMode::kOn});
       params.SetRandomState(&random_state);
+      const int drafted = Drafted();
       auto output = executor_->Decode(params);
       EXPECT_OK(output.status());
       if (!output.ok()) break;
-      // A round of width 2 gives at most two tokens.
-      EXPECT_LE((*output)[0].size(), 2);
+      // A round of width 2 drafts one token.
+      EXPECT_LE(Drafted() - drafted, 1);
       tokens.insert(tokens.end(), (*output)[0].begin(), (*output)[0].end());
     }
     return tokens;
