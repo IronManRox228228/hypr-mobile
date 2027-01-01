@@ -46,7 +46,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.google.ai.edge.gallery.R
-import com.google.ai.edge.gallery.ui.common.ReplyText
+import com.google.ai.edge.gallery.ui.common.MarkdownText
 
 @Composable
 fun MessageBodyThinking(
@@ -99,10 +99,8 @@ fun MessageBodyThinking(
             .padding(start = 12.dp)
       ) {
         LongPressCopyContainer(copyText = thinkingText, onCopyClicked = onCopyClicked) {
-          ReplyText(
+          MarkdownText(
             text = thinkingText,
-            writing = inProgress,
-            selectable = false,
             smallFontSize = true,
             textColor = MaterialTheme.colorScheme.onSurfaceVariant,
           )

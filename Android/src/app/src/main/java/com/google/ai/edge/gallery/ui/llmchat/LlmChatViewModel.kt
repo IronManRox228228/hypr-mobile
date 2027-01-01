@@ -23,9 +23,7 @@ import android.util.Log
 import androidx.lifecycle.viewModelScope
 import com.google.ai.edge.gallery.agent.sessions.CompactionMemory
 import com.google.ai.edge.gallery.runtime.ReplyBuffer
-import com.google.ai.edge.gallery.runtime.readMarkdownLive
 import com.google.ai.edge.gallery.runtime.readShowMode
-import com.google.ai.edge.gallery.ui.common.MarkdownWhileWriting
 import com.google.ai.edge.gallery.ui.common.chat.ReplyPhase
 import com.google.ai.edge.gallery.data.BuiltInTaskId
 import com.google.ai.edge.gallery.agent.AgentEvent
@@ -448,14 +446,10 @@ open class LlmChatViewModelBase(
             }
           }
 
-        MarkdownWhileWriting.live = readMarkdownLive()
-        val markdownMode = if (MarkdownWhileWriting.live) "live" else "end"
-        if (!isAiChat) Log.i("HYPR", "Reply markdown $markdownMode")
-
         var replyBuffer: ReplyBuffer? = null
         if (isAiChat) {
           val showMode = readShowMode()
-          Log.i("HYPR", "Reply shown by ${showMode.name.lowercase()}, markdown $markdownMode")
+          Log.i("HYPR", "Reply shown by ${showMode.name.lowercase()}")
           replyBuffer =
             ReplyBuffer(
               mode = showMode,
