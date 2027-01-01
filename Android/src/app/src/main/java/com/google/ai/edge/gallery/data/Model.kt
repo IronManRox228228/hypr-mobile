@@ -313,6 +313,13 @@ data class Model(
       configValues[config.key.label] = config.defaultValue
     }
     this.configValues = configValues
+    val speculative = ConfigKeys.ENABLE_SPECULATIVE_DECODING.label
+    if (speculative in configValues) {
+      // The accelerator is read from the values just set.
+      val enabled =
+        SpeculativeDecodingChoices.of(name) ?: speculativeDecodingDefault(currentAccelerator)
+      this.configValues = configValues + (speculative to enabled)
+    }
   }
 
   fun getPath(context: Context, fileName: String = downloadInfo.downloadFileName): String {

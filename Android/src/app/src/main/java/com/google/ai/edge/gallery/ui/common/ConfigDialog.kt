@@ -143,6 +143,7 @@ import com.google.ai.edge.gallery.data.BooleanSwitchConfig
 import com.google.ai.edge.gallery.data.BottomSheetSelectorConfig
 import com.google.ai.edge.gallery.data.BottomSheetSelectorItem
 import com.google.ai.edge.gallery.data.Config
+import com.google.ai.edge.gallery.data.ConfigKey
 import com.google.ai.edge.gallery.data.ConfigKeys
 import com.google.ai.edge.gallery.data.DropdownConfig
 import com.google.ai.edge.gallery.data.LabelConfig
@@ -225,6 +226,8 @@ fun ConfigDialog(
   audioUiState: ConfigAudioTabUiState = ConfigAudioTabUiState(),
   audioActions: ConfigAudioTabActions = ConfigAudioTabActions(),
   initialTab: ConfigTab = ConfigTab.MODEL_CONFIGS,
+  onValueChanged: (ConfigKey, MutableMap<String, Any>) -> Unit = { _, _ -> },
+  onRestoreDefaultValues: (MutableMap<String, Any>) -> Unit = {},
 ) {
   val values: SnapshotStateMap<String, Any> = remember {
     mutableStateMapOf<String, Any>().apply { putAll(initialValues) }
@@ -317,7 +320,11 @@ fun ConfigDialog(
                   .verticalScroll(scrollState),
               verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-              ConfigEditorsPanel(configs = configs, values = values)
+              ConfigEditorsPanel(
+                configs = configs,
+                values = values,
+                onChanged = { onValueChanged(it, values) },
+              )
             }
           }
           ConfigTab.SYSTEM_PROMPT ->
@@ -352,6 +359,7 @@ fun ConfigDialog(
               for (config in configs) {
                 values[config.key.label] = config.defaultValue
               }
+              onRestoreDefaultValues(values)
             }
             ConfigTab.SYSTEM_PROMPT -> {
               systemPrompt = defaultSystemPrompt
@@ -459,7 +467,11 @@ private fun FooterActionBar(
 
 /** Composable function to display a list of config editor rows. */
 @Composable
-fun ConfigEditorsPanel(configs: List<Config>, values: SnapshotStateMap<String, Any>) {
+fun ConfigEditorsPanel(
+  configs: List<Config>,
+  values: SnapshotStateMap<String, Any>,
+  onChanged: (ConfigKey) -> Unit = {},
+) {
   for (config in configs) {
     when (config) {
       // Label.
@@ -479,12 +491,12 @@ fun ConfigEditorsPanel(configs: List<Config>, values: SnapshotStateMap<String, A
 
       // Boolean switch.
       is BooleanSwitchConfig -> {
-        BooleanSwitchRow(config = config, values = values)
+        BooleanSwitchRow(config = config, values = values, onChanged = onChanged)
       }
 
       // Segmented button.
       is SegmentedButtonConfig -> {
-        SegmentedButtonRow(config = config, values = values)
+        SegmentedButtonRow(config = config, values = values, onChanged = onChanged)
       }
 
       // Bottom sheet selector.
@@ -747,7 +759,11 @@ fun NumberSliderRow(config: NumberSliderConfig, values: SnapshotStateMap<String,
  * value.
  */
 @Composable
-fun BooleanSwitchRow(config: BooleanSwitchConfig, values: SnapshotStateMap<String, Any>) {
+fun BooleanSwitchRow(
+  config: BooleanSwitchConfig,
+  values: SnapshotStateMap<String, Any>,
+  onChanged: (ConfigKey) -> Unit = {},
+) {
   val switchValue =
     try {
       values[config.key.label] as Boolean
@@ -775,7 +791,13 @@ fun BooleanSwitchRow(config: BooleanSwitchConfig, values: SnapshotStateMap<Strin
         )
       }
     }
-    Switch(checked = switchValue, onCheckedChange = { values[config.key.label] = it })
+    Switch(
+      checked = switchValue,
+      onCheckedChange = {
+        values[config.key.label] = it
+        onChanged(config.key)
+      },
+    )
   }
 }
 
@@ -786,11 +808,14 @@ fun BooleanSwitchRow(config: BooleanSwitchConfig, values: SnapshotStateMap<Strin
  * one or more options from a list.
  */
 @Composable
-fun SegmentedButtonRow(config: SegmentedButtonConfig, values: SnapshotStateMap<String, Any>) {
-  val selectedOptions: List<String> = remember { (values[config.key.label] as String).split(",") }
-  var selectionStates: List<Boolean> by remember {
-    mutableStateOf(List(config.options.size) { index -> config.options[index] in selectedOptions })
-  }
+fun SegmentedButtonRow(
+  config: SegmentedButtonConfig,
+  values: SnapshotStateMap<String, Any>,
+  onChanged: (ConfigKey) -> Unit = {},
+) {
+  // Read from the values every time, so that "Restore default" shows.
+  val selectedOptions = (values[config.key.label] as String).split(",")
+  val selectionStates = config.options.map { it in selectedOptions }
 
   Column(modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
     Text(stringResource(config.key.labelRes), style = MaterialTheme.typography.titleSmall)
@@ -814,12 +839,11 @@ fun SegmentedButtonRow(config: SegmentedButtonConfig, values: SnapshotStateMap<S
                 newSelectionStates[index] = !newSelectionStates[index]
               }
             }
-            selectionStates = newSelectionStates
-
             values[config.key.label] =
               config.options
-                .filterIndexed { index, option -> selectionStates[index] }
+                .filterIndexed { index, option -> newSelectionStates[index] }
                 .joinToString(",")
+            onChanged(config.key)
           },
           checked = selectionStates[index],
           label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false) },

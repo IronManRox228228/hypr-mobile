@@ -68,6 +68,7 @@ import com.google.ai.edge.gallery.data.BuiltInTaskId
 import com.google.ai.edge.gallery.data.Config
 import com.google.ai.edge.gallery.data.ConfigKeys
 import com.google.ai.edge.gallery.data.Model
+import com.google.ai.edge.gallery.data.SpeculativeDecodingSwitch
 import com.google.ai.edge.gallery.data.ModelCapability
 import com.google.ai.edge.gallery.data.ModelDownloadStatusType
 import com.google.ai.edge.gallery.data.ModelUtils
@@ -451,7 +452,10 @@ fun TaskConfigDialog(
       .collectAsStateWithLifecycle(initialValue = initialAudioUiState)
   val audioActions =
     remember(modelManagerViewModel, task) { modelManagerViewModel.createAudioTabActions(task) }
+  val speculativeSwitch = remember(model.name) { SpeculativeDecodingSwitch(model.name) }
   ConfigDialog(
+    onValueChanged = speculativeSwitch::onChanged,
+    onRestoreDefaultValues = speculativeSwitch::onRestoreDefault,
     title = stringResource(R.string.config_dialog_title),
     configs = modelConfigs,
     initialValues = dialogInitialValues,
@@ -459,6 +463,7 @@ fun TaskConfigDialog(
     onOk = { curConfigValues, oldSystemPrompt, newSystemPrompt ->
       // Hide config dialog.
       onDismissed()
+      speculativeSwitch.save(curConfigValues)
 
       // Check if the configs are changed or not. Also check if the model needs to be
       // re-initialized.
