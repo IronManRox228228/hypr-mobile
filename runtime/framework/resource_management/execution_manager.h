@@ -65,6 +65,8 @@ struct SessionInfo {
   int last_prefill_token_id = 0;
   std::unique_ptr<StopTokenDetector> stop_token_detector;
   std::optional<BenchmarkInfo> benchmark_info = std::nullopt;
+  // Written by the decode task while it holds the executor.
+  std::optional<DecodeReport> last_decode_report = std::nullopt;
   absl::flat_hash_set<TaskId> active_tasks = {};
   // Set to true when ReleaseSession() is called so streaming callbacks running
   // under the executor lock can check session liveness without acquiring
@@ -277,6 +279,12 @@ class ExecutionManager {
   virtual absl::StatusOr<std::optional<PrefillReport>> GetLastPrefillReport(
       const SessionInfo& session_info) {
     return std::nullopt;
+  }
+
+  // How fast the latest decode of the session ran, if recorded.
+  virtual absl::StatusOr<std::optional<DecodeReport>> GetLastDecodeReport(
+      const SessionInfo& session_info) {
+    return session_info.last_decode_report;
   }
 
   // Returns the current step of the session.

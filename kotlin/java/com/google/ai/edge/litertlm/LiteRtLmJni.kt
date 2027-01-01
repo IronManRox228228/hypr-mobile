@@ -499,6 +499,8 @@ internal object LiteRtLmJni {
    */
   external fun nativeConversationGetLastPrefillReport(conversationPointer: Long): PrefillReport?
 
+  external fun nativeConversationGetLastDecodeReport(conversationPointer: Long): DecodeReport?
+
   /**
    * Gets the number of tokens in the conversation KV Cache.
    *

@@ -1108,6 +1108,19 @@ class Conversation(
   }
 
   /**
+   * Returns how many tokens the latest reply decoded and how fast. Call it after the reply has
+   * finished or has been cancelled. It needs no benchmark mode. When a reply ran tool calls, it
+   * covers the decode after the last one.
+   *
+   * @return The report, or null if nothing has been decoded.
+   * @throws IllegalStateException if the conversation is not alive.
+   */
+  fun getLastDecodeReport(): DecodeReport? {
+    checkIsAlive()
+    return LiteRtLmJni.nativeConversationGetLastDecodeReport(handle)
+  }
+
+  /**
    * Gets the number of tokens in the conversation KV Cache (prefill + decode).
    *
    * @return The number of tokens.

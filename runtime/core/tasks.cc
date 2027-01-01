@@ -33,6 +33,8 @@
 #include "absl/status/statusor.h"  // from @com_google_absl
 #include "absl/strings/str_cat.h"  // from @com_google_absl
 #include "absl/strings/string_view.h"  // from @com_google_absl
+#include "absl/time/clock.h"  // from @com_google_absl
+#include "absl/time/time.h"  // from @com_google_absl
 #include "absl/types/span.h"  // from @com_google_absl
 #include "litert/cc/litert_common.h"  // from @litert
 #include "litert/cc/litert_element_type.h"  // from @litert
@@ -777,7 +779,8 @@ absl::StatusOr<Responses> Decode(
     const std::vector<int>& thinking_start_token_ids,
     const SpeculativeDecodingConfig& speculative_decoding_config,
     absl::Span<const int> draft_token_ids,
-    const std::vector<int>& thinking_empty_body_end_token_ids) {
+    const std::vector<int>& thinking_empty_body_end_token_ids,
+    DecodeReport* absl_nullable decode_report) {
   const bool is_streaming = callback != nullptr;
   const bool is_custom_sampling = sampler != nullptr;
   if (!draft_token_ids.empty()) {
@@ -882,6 +885,20 @@ absl::StatusOr<Responses> Decode(
           constraint, cancelled, speculative_decoding_config,
           std::vector<int>(draft_token_ids.begin(), draft_token_ids.end())));
   bool first_decode_step_timed = false;
+  // For the decode report: when the first step ended, and how many tokens it
+  // had produced. The clock is read again only when the decode ends.
+  std::optional<absl::Time> first_step_time;
+  int first_step_tokens = 0;
+  auto fill_decode_report = [&]() {
+    if (decode_report == nullptr || !first_step_time.has_value()) return;
+    const absl::Time end = absl::Now();
+    const absl::StatusOr<int> step = executor.GetCurrentStep();
+    if (!step.ok()) return;
+    decode_report->tokens = *step - executor_step_before_decode;
+    decode_report->timed_tokens = decode_report->tokens - first_step_tokens;
+    decode_report->timed_ms =
+        absl::ToDoubleMilliseconds(end - *first_step_time);
+  };
   while (true) {
     if (cancelled != nullptr && cancelled->load()) {
       if (benchmark_info.has_value()) {
@@ -892,6 +909,7 @@ absl::StatusOr<Responses> Decode(
             num_decode_steps * num_output_candidates));
         record_executor_benchmark_info();
       }
+      fill_decode_report();
       if (is_custom_sampling) {
         // For external sampling, the sampled tokens are provided by the
         // sampler. We must run one prefill to add the last token as pending
@@ -922,7 +940,13 @@ absl::StatusOr<Responses> Decode(
     absl::StatusOr<bool> all_done =
         run_one_step->Run(std::move(decoded_ids_to_use), max_tokens_this_step);
     if (!all_done.ok()) {
+      fill_decode_report();
       return all_done.status();
+    }
+    if (decode_report != nullptr && !first_step_time.has_value()) {
+      first_step_time = absl::Now();
+      ABSL_ASSIGN_OR_RETURN(int step, executor.GetCurrentStep());
+      first_step_tokens = step - executor_step_before_decode;
     }
     if (cancelled != nullptr && cancelled->load(std::memory_order_acquire)) {
       continue;
@@ -981,6 +1005,8 @@ absl::StatusOr<Responses> Decode(
       break;
     }
   }
+
+  fill_decode_report();
 
   {
     ABSL_ASSIGN_OR_RETURN(std::vector<std::string> flushed_texts,

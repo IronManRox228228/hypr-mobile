@@ -37,6 +37,7 @@
 #include "runtime/engine/io_types.h"
 #include "runtime/executor/llm_executor.h"
 #include "runtime/executor/llm_executor_io_types.h"
+#include "runtime/executor/prefill_report.h"
 #include "runtime/executor/speculative_decoding_mode.h"
 #include "support/tokenizer/tokenizer.h"
 
@@ -70,7 +71,8 @@ absl::StatusOr<Responses> Decode(
     const std::vector<int>& thinking_start_token_ids = {},
     const SpeculativeDecodingConfig& speculative_decoding_config = {},
     absl::Span<const int> draft_token_ids = {},
-    const std::vector<int>& thinking_empty_body_end_token_ids = {});
+    const std::vector<int>& thinking_empty_body_end_token_ids = {},
+    DecodeReport* absl_nullable decode_report = nullptr);
 
 absl::StatusOr<Responses> Score(
     LlmExecutor& executor, Tokenizer& tokenizer,

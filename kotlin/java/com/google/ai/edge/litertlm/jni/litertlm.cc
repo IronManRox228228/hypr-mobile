@@ -285,6 +285,19 @@ jobject CreatePrefillReportJni(JNIEnv* env,
                         report.cpu_ms, reason.get());
 }
 
+// Converts a DecodeReport to the Kotlin class of the same name.
+jobject CreateDecodeReportJni(JNIEnv* env,
+                              const litert::lm::DecodeReport& report) {
+  ScopedLocalRef<jclass> report_cls(
+      env, env->FindClass("com/google/ai/edge/litertlm/DecodeReport"));
+  jmethodID report_ctor =
+      env->GetMethodID(report_cls.get(), "<init>", "(IID)V");
+  return env->NewObject(report_cls.get(), report_ctor,
+                        static_cast<jint>(report.tokens),
+                        static_cast<jint>(report.timed_tokens),
+                        report.timed_ms);
+}
+
 // Returns the native callback of a session stream, which forwards the responses
 // to `callback`, a Kotlin `LiteRtLmJni.JniInferenceCallback`. The returned
 // callback holds a global reference to `callback`, which it deletes after the
@@ -1891,6 +1904,24 @@ JNI_METHOD(nativeConversationGetLastPrefillReport)(JNIEnv* env, jclass thiz,
   if (!report->has_value()) return nullptr;
 
   return CreatePrefillReportJni(env, **report);
+}
+
+LITERTLM_JNIEXPORT jobject JNICALL
+JNI_METHOD(nativeConversationGetLastDecodeReport)(JNIEnv* env, jclass thiz,
+                                                  jlong conversation_pointer) {
+  Conversation* conversation =
+      reinterpret_cast<Conversation*>(conversation_pointer);
+
+  auto report = conversation->GetLastDecodeReport();
+  if (!report.ok()) {
+    ThrowLiteRtLmJniException(
+        env, report.status(),
+        "Failed to get the decode report: " + report.status().ToString());
+    return nullptr;
+  }
+  if (!report->has_value()) return nullptr;
+
+  return CreateDecodeReportJni(env, **report);
 }
 
 LITERTLM_JNIEXPORT jint JNICALL JNI_METHOD(nativeConversationGetTokenCount)(

@@ -1325,6 +1325,9 @@ absl::Status ThreadedExecutionManager::AddDecodeTask(
       runtime_debugger_->SetActiveDebugSession(session_id);
     }
 
+    session_info->last_decode_report.reset();
+    DecodeReport decode_report;
+
     // The executor stays acquired until the turn ends, so the difference of
     // the two snapshots holds this turn's steps only.
     const std::optional<ExecutorStats> stats_before_decode =
@@ -1359,7 +1362,10 @@ absl::Status ThreadedExecutionManager::AddDecodeTask(
         cancelled.get(), max_output_tokens, thinking_token_budget,
         thinking_end_token_ids, thinking_start_token_ids,
         session_info->session_config.GetSpeculativeDecodingConfig(),
-        draft_token_ids, thinking_empty_body_end_token_ids);
+        draft_token_ids, thinking_empty_body_end_token_ids, &decode_report);
+    if (decode_report.tokens > 0) {
+      session_info->last_decode_report = decode_report;
+    }
     if (!responses.ok() && absl::IsCancelled(responses.status())) {
       responses = Responses(TaskState::kCancelled);
     }

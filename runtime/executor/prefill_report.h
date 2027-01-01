@@ -30,6 +30,16 @@ struct PrefillReport {
   std::string cpu_reason;
 };
 
+// How many tokens the latest decode produced, and how fast.
+struct DecodeReport {
+  // Tokens decoded, the stop token included. 0 when nothing was decoded.
+  int tokens = 0;
+  // The tokens that came after the first decode step, and the time from the end
+  // of that step to the end of the last one.
+  int timed_tokens = 0;
+  double timed_ms = 0;
+};
+
 }  // namespace litert::lm
 
 #endif  // THIRD_PARTY_ODML_LITERT_LM_RUNTIME_EXECUTOR_PREFILL_REPORT_H_

@@ -400,6 +400,13 @@ class SessionInterface {
     return std::nullopt;
   }
 
+  // How fast the latest decode of this session ran, or nullopt if nothing has
+  // been decoded.
+  virtual absl::StatusOr<std::optional<DecodeReport>> GetLastDecodeReport()
+      const {
+    return std::nullopt;
+  }
+
   // Get the reference to the session config for the session.
   virtual const SessionConfig& GetSessionConfig() const = 0;
 

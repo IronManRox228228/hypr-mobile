@@ -213,6 +213,16 @@ data class PrefillReport(
 )
 
 /**
+ * How many tokens the latest reply decoded, and how fast.
+ *
+ * @property tokens Tokens decoded, the stop token included.
+ * @property timedTokens The tokens that came after the first decode step.
+ * @property timedMillis Time from the end of the first decode step to the end of the last one, in
+ *   milliseconds. It leaves out prefill.
+ */
+data class DecodeReport(val tokens: Int, val timedTokens: Int, val timedMillis: Double)
+
+/**
  * Configuration for the LiteRT-LM engine.
  *
  * @property modelPath The file path to the LiteRT-LM model.

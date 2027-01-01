@@ -753,6 +753,9 @@ class Conversation {
   // engine was not asked to read prompts on the NPU. Call it between replies.
   absl::StatusOr<std::optional<PrefillReport>> GetLastPrefillReport() const;
 
+  // How fast the latest decode of the conversation ran, if recorded.
+  absl::StatusOr<std::optional<DecodeReport>> GetLastDecodeReport() const;
+
   // Returns the mutable benchmark info for the conversation. Under the hood,
   // this method triggers the mutable benchmark info collection from the
   // Session. Returns:

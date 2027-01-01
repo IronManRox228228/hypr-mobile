@@ -206,6 +206,8 @@ class SessionAdvanced : public SessionInterface {
   // Get the current step of the session.
   absl::StatusOr<int> GetCurrentStep() const override;
 
+  absl::StatusOr<std::optional<DecodeReport>> GetLastDecodeReport()
+      const override;
   absl::StatusOr<std::optional<PrefillReport>> GetLastPrefillReport()
       const override;
 

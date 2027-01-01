@@ -833,6 +833,15 @@ absl::StatusOr<int> SessionAdvanced::GetCurrentStep() const {
   return execution_manager_lock->GetCurrentStep(*session_info_);
 }
 
+absl::StatusOr<std::optional<DecodeReport>>
+SessionAdvanced::GetLastDecodeReport() const {
+  auto execution_manager_lock = execution_manager_.lock();
+  if (execution_manager_lock == nullptr) {
+    return absl::FailedPreconditionError("Execution manager is not available.");
+  }
+  return execution_manager_lock->GetLastDecodeReport(*session_info_);
+}
+
 absl::StatusOr<std::optional<PrefillReport>>
 SessionAdvanced::GetLastPrefillReport() const {
   auto execution_manager_lock = execution_manager_.lock();
