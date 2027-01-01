@@ -9,7 +9,8 @@ class CompactionHeadingTest {
   /** What follows a title, so long that a sentence costs far more than its heading. */
   private val body =
     "with quite a lot of further words that explain the step at length, so that the whole " +
-      "sentence costs far more than its title does."
+      "sentence costs far more than its title does, and then goes on to say a good deal more " +
+      "about why that step matters here."
 
   /** Keeps what says KEEP and drops the rest. */
   private val scorer = UnitScorer { unit, _ -> if ("KEEP" in unit.text) 1f else 0f }
@@ -25,7 +26,7 @@ class CompactionHeadingTest {
   private fun compact(
     older: List<Entry>,
     kept: List<String>,
-    spare: Int = 60,
+    spare: Int = 40,
     user: Boolean = false,
   ): Compacted {
     val prefix = if (user) "User said: " else "You said: "
@@ -154,7 +155,7 @@ class CompactionHeadingTest {
     val reply =
       "1. First: $body\n\nAn aside. $body\n\n2. Second: $body\n```\n- not: an item\n```\n$kept"
 
-    val text = compact(turn(reply), listOf(kept), spare = 30).older()
+    val text = compact(turn(reply), listOf(kept)).older()
 
     assertTrue(text, text.startsWith("You said: 1. First:"))
     assertTrue(text, text.indexOf("2. Second:") in 1 until text.indexOf(kept))
