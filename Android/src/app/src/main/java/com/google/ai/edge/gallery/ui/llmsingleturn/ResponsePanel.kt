@@ -66,7 +66,8 @@ import androidx.compose.ui.unit.dp
 import com.google.ai.edge.gallery.R
 import com.google.ai.edge.gallery.data.Model
 import com.google.ai.edge.gallery.data.Task
-import com.google.ai.edge.gallery.ui.common.StreamingMarkdownText
+import com.google.ai.edge.gallery.ui.common.KeepAtBottomWhenWritingEnds
+import com.google.ai.edge.gallery.ui.common.ReplyText
 import com.google.ai.edge.gallery.ui.common.ScrollToBottomButton
 import com.google.ai.edge.gallery.ui.common.chat.PrefillText
 import com.google.ai.edge.gallery.ui.modelmanager.ModelManagerViewModel
@@ -175,12 +176,15 @@ fun ResponsePanel(
             }
         }
 
+        KeepAtBottomWhenWritingEnds(writing = inProgress, scroll = responseScrollState)
+
         Column(modifier = modifier.padding(horizontal = 16.dp).padding(bottom = 4.dp)) {
           if (selectedOptionIndex == 0) {
             Box(contentAlignment = Alignment.BottomEnd, modifier = Modifier.weight(1f)) {
               Column(modifier = Modifier.fillMaxSize().verticalScroll(responseScrollState)) {
-                StreamingMarkdownText(
+                ReplyText(
                   text = response,
+                  writing = inProgress,
                   modifier =
                     Modifier.background(MaterialTheme.colorScheme.surface)
                       .padding(

@@ -23,15 +23,18 @@ enum class ShowMode {
 }
 
 /** The mode in force now, from the system property debug.hypr.show. */
-fun readShowMode(): ShowMode =
-  ShowMode.fromProperty(
-    runCatching {
-        Class.forName("android.os.SystemProperties")
-          .getMethod("get", String::class.java)
-          .invoke(null, "debug.hypr.show") as String
-      }
-      .getOrDefault("")
-  )
+fun readShowMode(): ShowMode = ShowMode.fromProperty(readProperty("debug.hypr.show"))
+
+/** Whether debug.hypr.markdown asks for formatting while a reply is written. It is "end" if unset. */
+fun readMarkdownLive(): Boolean = readProperty("debug.hypr.markdown") == "live"
+
+private fun readProperty(name: String): String =
+  runCatching {
+      Class.forName("android.os.SystemProperties")
+        .getMethod("get", String::class.java)
+        .invoke(null, name) as String
+    }
+    .getOrDefault("")
 
 /** A run of reply text, or of thinking when [thinking] is not null. */
 data class ReplyPiece(val text: String, val thinking: String?)

@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.ai.edge.gallery.skills.SlashSkillMatcher
-import com.google.ai.edge.gallery.ui.common.StreamingMarkdownText
+import com.google.ai.edge.gallery.ui.common.ReplyText
 import com.google.ai.edge.gallery.ui.common.MarkdownText
 import com.google.ai.edge.gallery.ui.common.markdownBodyTextStyle
 import com.google.ai.edge.gallery.ui.common.tts.MessageBodyTtsView
@@ -49,6 +49,7 @@ fun MessageBodyText(
   onCopyClicked: (String) -> Unit = {},
   ttsController: TtsPlaybackController? = null,
   recognizedSkillNames: Set<String> = emptySet(),
+  writing: Boolean = false,
 ) {
   if (message.side == ChatSide.USER) {
     val recognizedRanges =
@@ -119,8 +120,9 @@ fun MessageBodyText(
       )
     } else {
       if (message.isMarkdown) {
-        StreamingMarkdownText(
+        ReplyText(
           text = message.content,
+          writing = writing,
           modifier =
             Modifier.padding(vertical = 12.dp)
               .padding(horizontal = horizontalPadding)

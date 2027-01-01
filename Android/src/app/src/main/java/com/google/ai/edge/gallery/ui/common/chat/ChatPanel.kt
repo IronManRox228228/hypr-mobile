@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common.chat
 
+import com.google.ai.edge.gallery.ui.common.KeepAtBottomWhenWritingEnds
 import com.google.ai.edge.gallery.ui.common.ModelLoadingLine
 import com.google.ai.edge.gallery.ui.hypr.SheetStill
 import com.google.ai.edge.gallery.ui.hypr.sheetPanel
@@ -350,6 +351,19 @@ fun ChatPanel(
         isAtBottom = rawAtBottom
       }
   }
+
+  val lastMessage = messages.lastOrNull()
+  KeepAtBottomWhenWritingEnds(
+    writing =
+      (lastMessage is ChatMessageThinking ||
+        (lastMessage is ChatMessageText && lastMessage.side == ChatSide.AGENT)) &&
+        isBeingWritten(
+          inProgress = uiState.inProgress,
+          compaction = uiState.contextCompactionStatusByModel[selectedModel.name],
+          isLast = true,
+        ),
+    scroll = listState,
+  )
 
   // Stores the index of the last user message as a derived state.
   val lastUserMessageIndex by
@@ -689,6 +703,13 @@ fun ChatPanel(
                           onCopyClicked = copyToClipboard,
                           ttsController = ttsController,
                           recognizedSkillNames = recognizedSkillNames,
+                          writing =
+                            isBeingWritten(
+                              inProgress = uiState.inProgress,
+                              compaction =
+                                uiState.contextCompactionStatusByModel[selectedModel.name],
+                              isLast = index == messages.lastIndex,
+                            ),
                         )
 
                       // Image
@@ -1080,6 +1101,16 @@ private fun DictationBottomFade(visible: Boolean, modifier: Modifier = Modifier)
     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface))
   }
 }
+
+/**
+ * Whether a reply's text may still grow: the last message of a running turn. A compaction comes
+ * after the reply.
+ */
+internal fun isBeingWritten(
+  inProgress: Boolean,
+  compaction: ContextCompactionStatus?,
+  isLast: Boolean,
+): Boolean = inProgress && isLast && compaction != ContextCompactionStatus.COMPACTING
 
 /** Whether [messages] end with a prompt that has no reply yet, so not with an old chat's last one. */
 internal fun isJustSent(messages: List<ChatMessage>): Boolean =

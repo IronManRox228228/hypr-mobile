@@ -20,12 +20,14 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.ai.edge.gallery.runtime.ReplyBuffer
+import com.google.ai.edge.gallery.runtime.readMarkdownLive
 import com.google.ai.edge.gallery.runtime.readShowMode
 import com.google.ai.edge.gallery.common.processLlmResponse
 import com.google.ai.edge.gallery.data.Model
 import com.google.ai.edge.gallery.data.Task
 import com.google.ai.edge.gallery.data.awaitInitialization
 import com.google.ai.edge.gallery.runtime.runtimeHelper
+import com.google.ai.edge.gallery.ui.common.MarkdownWhileWriting
 import com.google.ai.edge.gallery.ui.llmchat.LlmChatModelHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -97,7 +99,9 @@ class LlmSingleTurnViewModel @Inject constructor() : ViewModel() {
       var firstRun = true
       var response = ""
       val showMode = readShowMode()
-      Log.i("HYPR", "Reply shown by ${showMode.name.lowercase()}")
+      MarkdownWhileWriting.live = readMarkdownLive()
+      val markdownMode = if (MarkdownWhileWriting.live) "live" else "end"
+      Log.i("HYPR", "Reply shown by ${showMode.name.lowercase()}, markdown $markdownMode")
       // Lets the reply be stopped from the first token on, shown or not.
       val buffer = ReplyBuffer(showMode, onFirstToken = { setPreparing(false) })
       fun show(done: Boolean) {
