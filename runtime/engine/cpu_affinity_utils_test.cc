@@ -118,6 +118,13 @@ TEST(ReadCpuReadingsTest, ReadsSysfsAndLeavesMissingFilesEmpty) {
 }
 
 #if defined(__linux__)
+TEST(IsPinRequestedTest, OnlyWhenThePropertyIsOne) {
+  EXPECT_TRUE(IsPinRequested("1"));
+  EXPECT_FALSE(IsPinRequested(""));
+  EXPECT_FALSE(IsPinRequested("0"));
+  EXPECT_FALSE(IsPinRequested("true"));
+}
+
 TEST(ScopedCpuAffinityTest, PinsNewThreadsAndRestoresTheCaller) {
   const std::vector<int> before = GetCallerCpus();
   ASSERT_FALSE(before.empty());

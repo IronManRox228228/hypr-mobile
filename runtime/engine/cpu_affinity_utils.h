@@ -23,6 +23,7 @@
 #include <vector>
 
 #include "absl/status/status.h"  // from @com_google_absl
+#include "absl/strings/string_view.h"  // from @com_google_absl
 
 namespace litert::lm {
 
@@ -101,9 +102,13 @@ class ScopedCpuAffinity {
   std::vector<int> previous_;
 };
 
+// Whether the value of debug.hypr.pin asks for pinning.
+bool IsPinRequested(absl::string_view property);
+
 // Pins the calling thread to the fast cores of an Android device for as long as
 // the returned object lives, and logs what it chose or why it did nothing.
-// Setting the system property debug.hypr.pin to 0 turns this off.
+// This is off unless the system property debug.hypr.pin is set to 1. The log
+// line appears under the tag HYPR.
 std::unique_ptr<ScopedCpuAffinity> PinToFastCores(int thread_count);
 
 }  // namespace litert::lm

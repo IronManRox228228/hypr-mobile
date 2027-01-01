@@ -127,6 +127,10 @@ cc_library(
     name = "cpu_affinity_utils",
     srcs = ["cpu_affinity_utils.cc"],
     hdrs = ["cpu_affinity_utils.h"],
+    linkopts = select({
+        "@platforms//os:android": ["-llog"],
+        "//conditions:default": [],
+    }),
     deps = [
         "@com_google_absl//absl/log:absl_log",
         "@com_google_absl//absl/status",

@@ -20,6 +20,7 @@
 #endif  // defined(__linux__)
 
 #if defined(__ANDROID__)
+#include <android/log.h>
 #include <sys/system_properties.h>
 #include <sys/types.h>
 
@@ -176,13 +177,15 @@ std::set<int> ScopedCpuAffinity::PinnedCores() { return pinned_cores; }
 
 std::set<int> ScopedCpuAffinity::UnpinnedCores() { return unpinned_cores; }
 
+bool IsPinRequested(absl::string_view property) { return property == "1"; }
+
 std::unique_ptr<ScopedCpuAffinity> PinToFastCores(int thread_count) {
   CoreSelection selection;
 #if defined(__ANDROID__)
   char property[PROP_VALUE_MAX] = {0};
   __system_property_get("debug.hypr.pin", property);
-  if (std::string(property) == "0") {
-    selection.reason = "turned off by debug.hypr.pin";
+  if (!IsPinRequested(property)) {
+    selection.reason = "debug.hypr.pin is not set to 1";
   } else {
     selection = SelectFastCores(
         ReadCpuReadings("/sys/devices/system/cpu",
@@ -193,16 +196,20 @@ std::unique_ptr<ScopedCpuAffinity> PinToFastCores(int thread_count) {
   selection.reason = "not an Android device";
 #endif  // defined(__ANDROID__)
   auto pin = std::make_unique<ScopedCpuAffinity>(selection.cores);
-  if (pin->active()) {
-    ABSL_LOG(INFO) << "CPU workers pinned to cores "
-                   << absl::StrJoin(selection.cores, ",") << ", "
-                   << selection.reason << ".";
-  } else {
-    ABSL_LOG(INFO) << "CPU workers not pinned: "
-                   << (selection.cores.empty() ? selection.reason
-                                               : "setting affinity failed")
-                   << ".";
-  }
+  const std::string message =
+      pin->active()
+          ? absl::StrCat("CPU workers pinned to cores ",
+                         absl::StrJoin(selection.cores, ","), ", ",
+                         selection.reason, ".")
+          : absl::StrCat("CPU workers not pinned: ",
+                         selection.cores.empty() ? selection.reason
+                                                 : "setting affinity failed",
+                         ".");
+  ABSL_LOG(INFO) << message;
+#if defined(__ANDROID__)
+  // The app's native log level hides the line above.
+  __android_log_write(ANDROID_LOG_INFO, "HYPR", message.c_str());
+#endif  // defined(__ANDROID__)
   return pin;
 }
 
