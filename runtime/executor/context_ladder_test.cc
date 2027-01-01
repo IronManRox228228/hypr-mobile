@@ -241,8 +241,10 @@ class ContextLadderTest : public ::testing::Test {
             auto lock = TensorBufferScopedLock::Create(
                 buffer, TensorBuffer::LockMode::kRead);
             ASSERT_TRUE(lock.HasValue());
-            logits_.push_back(std::string(
-                static_cast<const char*>(lock->second), *buffer.PackedSize()));
+            auto size = buffer.PackedSize();
+            ASSERT_TRUE(size.HasValue());
+            logits_.push_back(
+                std::string(static_cast<const char*>(lock->second), *size));
           }
         });
 
