@@ -23,6 +23,7 @@ env:
     //runtime/util:litert_util_test
     //runtime/components/embedding_lookup:embedding_prefetch_test
     //runtime/engine:cpu_affinity_utils_test
+    //runtime/core:tasks_test
 
 jobs:
   android-arm64:

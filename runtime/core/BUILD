@@ -664,6 +664,7 @@ cc_test(
         "//runtime/executor:llm_executor",
         "//runtime/executor:llm_executor_io_types",
         "//runtime/executor:llm_executor_settings",
+        "//runtime/executor:prefill_report",
         "//runtime/executor:speculative_decoding_mode",
         "//runtime/framework:threadpool",
         "//runtime/util:convert_tensor_buffer",

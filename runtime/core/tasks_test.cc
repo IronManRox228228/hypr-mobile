@@ -57,6 +57,7 @@
 #include "runtime/util/status_macros.h"
 #include "runtime/util/test_utils.h"  // IWYU pragma: keep
 #include "support/tokenizer/sentencepiece_tokenizer.h"
+#include "runtime/executor/prefill_report.h"
 #include "support/tokenizer/tokenizer.h"
 
 namespace litert::lm {
@@ -310,6 +311,70 @@ TEST_F(TasksTest, PrefillWithBenchmarkReportsMaxNumTokens) {
                            benchmark_info, random_state_));
 
   EXPECT_EQ(benchmark_info->GetMaxNumTokens(), 512);
+}
+
+// Decodes after the usual prefill and returns the decode report. A `cancel_at`
+// above 0 cancels the decode from its `cancel_at`-th streamed piece of text.
+DecodeReport DecodeForReport(LlmExecutor& executor, Tokenizer& tokenizer,
+                             RandomState& random_state,
+                             std::vector<int> stop_tokens, int cancel_at = 0) {
+  std::optional<BenchmarkInfo> benchmark_info;
+  std::vector<int> prefill_token_ids = {2, 90, 547, 58, 735, 210, 466, 2294};
+  auto token_ids_buffer = tokenizer.TokenIdsToTensorBuffer(prefill_token_ids);
+  EXPECT_OK(token_ids_buffer);
+  ExecutorTextData text_data(std::move(*token_ids_buffer));
+  ExecutorInputs inputs(std::move(text_data), std::nullopt, std::nullopt);
+  EXPECT_OK(Tasks::Prefill(executor, inputs, /*wait_for_completion=*/true,
+                           benchmark_info, random_state));
+
+  StopTokenDetector stop_token_detector(1);
+  EXPECT_OK(stop_token_detector.AddStopTokenSequence(stop_tokens));
+  std::atomic<bool> cancelled = false;
+  int pieces = 0;
+  absl::AnyInvocable<void(absl::StatusOr<Responses>)> callback =
+      [&](absl::StatusOr<Responses> responses) {
+        if (++pieces == cancel_at) cancelled = true;
+      };
+  DecodeReport report;
+  auto responses = Tasks::Decode(
+      executor, tokenizer, stop_token_detector, 1, benchmark_info,
+      /*sampler=*/nullptr, random_state, RepetitionPenaltyConfig::Default(),
+      NoRepeatNgramConfig::Default(), SuppressTokensConfig::Default(),
+      /*constraint=*/nullptr, /*decoded_ids=*/std::nullopt, callback,
+      &cancelled, /*max_output_tokens=*/std::numeric_limits<int>::max(),
+      /*thinking_token_budget=*/std::nullopt,
+      /*thinking_end_token_ids=*/{}, /*thinking_start_token_ids=*/{},
+      /*speculative_decoding_config=*/{}, /*draft_token_ids=*/{},
+      /*thinking_empty_body_end_token_ids=*/{}, &report);
+  EXPECT_EQ(responses.ok(), cancel_at == 0);
+  return report;
+}
+
+TEST_F(TasksTest, DecodeReportCountsTokensAndTimesAllButTheFirst) {
+  const DecodeReport report =
+      DecodeForReport(*executor_, *tokenizer_, random_state_, {2294});
+
+  // Seven tokens of text and the stop token.
+  EXPECT_EQ(report.tokens, 8);
+  EXPECT_EQ(report.timed_tokens, 7);
+  EXPECT_GE(report.timed_ms, 0);
+}
+
+TEST_F(TasksTest, DecodeReportOfOneTokenTimesNothing) {
+  const DecodeReport report =
+      DecodeForReport(*executor_, *tokenizer_, random_state_, {224});
+
+  EXPECT_EQ(report.tokens, 1);
+  EXPECT_EQ(report.timed_tokens, 0);
+}
+
+TEST_F(TasksTest, DecodeReportOfACancelledDecodeHoldsWhatWasDecoded) {
+  const DecodeReport report = DecodeForReport(
+      *executor_, *tokenizer_, random_state_, {2294}, /*cancel_at=*/3);
+
+  EXPECT_GE(report.tokens, 3);
+  EXPECT_LT(report.tokens, 8);
+  EXPECT_EQ(report.timed_tokens, report.tokens - 1);
 }
 
 TEST_F(TasksTest, DecodeSucceed) {
@@ -3907,6 +3972,19 @@ TEST_F(TasksTest, DecodeCancelledDuringStepDoesNotInvokeStreamingCallback) {
           /*decoded_ids=*/std::nullopt, callback, &cancelled),
       testing::status::StatusIs(absl::StatusCode::kCancelled));
   EXPECT_EQ(streaming_callbacks, 0);
+}
+
+TEST_F(TasksTest, DecodeReportCountsTokensNotDecodeSteps) {
+  MultiTokenFakeLlmExecutor executor(
+      tokenizer_->GetVocabSize(), {{2, 90, 547, 58, 735, 210, 466, 2294}},
+      {{224, 24}, {8}, {2294}});
+
+  const DecodeReport report =
+      DecodeForReport(executor, *tokenizer_, random_state_, {2294});
+
+  EXPECT_EQ(report.tokens, 4);
+  // The two tokens of the first step were out before the timed part.
+  EXPECT_EQ(report.timed_tokens, 2);
 }
 
 }  // namespace
