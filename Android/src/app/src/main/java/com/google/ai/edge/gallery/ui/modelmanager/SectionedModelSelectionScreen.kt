@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.modelmanager
 
+import com.google.ai.edge.gallery.ui.hypr.ScreenDots
 import com.google.ai.edge.gallery.ui.hypr.hyprPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import com.google.ai.edge.gallery.ui.theme.HyprShape
@@ -107,7 +108,6 @@ import com.google.ai.edge.gallery.ui.common.MobileDataDownloadDialog
 import com.google.ai.edge.gallery.ui.common.ModelDownloadGatesHost
 import com.google.ai.edge.gallery.ui.common.ModelNotAvailableMemoryAlert
 import com.google.ai.edge.gallery.ui.common.SpeechEngineErrorDialog
-import com.google.ai.edge.gallery.ui.common.getTaskBgColor
 import com.google.ai.edge.gallery.ui.common.getTaskBgGradientColors
 import com.google.ai.edge.gallery.ui.common.modelitem.ModelRadioItem
 import com.google.ai.edge.gallery.ui.common.rememberModelDownloadGates
@@ -322,7 +322,9 @@ fun SectionedModelSelectionContent(
       )
     },
   ) { innerPadding ->
-    Box(modifier = Modifier.fillMaxSize().background(color = getTaskBgColor(task = task))) {
+    ScreenDots("models:${task.id}")
+    // No fill of its own: the screen behind is black, with the dots on it.
+    Box(modifier = Modifier.fillMaxSize()) {
       LazyColumn(
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
         contentPadding = innerPadding,

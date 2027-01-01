@@ -58,6 +58,37 @@ object Vinyl {
     BOTTOM_LEFT(4 or 8),
   }
 
+  /** A spot on a screen's edge that dots of one of [COLOURS] gather around. */
+  data class ScreenSpot(val colour: Int, val x: Float, val y: Float)
+
+  /**
+   * The spots of the screen [id], [width] by [height]: two on each edge, each colour twice. They
+   * are on the edges only, so that the middle, where text is read, stays grey.
+   */
+  fun screenSpots(seed: Long, id: String, width: Float, height: Float): List<ScreenSpot> {
+    val random = random(seed, "screen:$id")
+    val colours = IntArray(8) { it % COLOURS.size }
+    for (i in colours.lastIndex downTo 1) {
+      val j = random.nextInt(i + 1)
+      colours[i] = colours[j].also { colours[j] = colours[i] }
+    }
+    // One in each half of an edge, clear of the corners.
+    fun first() = random.between(0.12f, 0.42f)
+    fun second() = random.between(0.58f, 0.88f)
+    val places =
+      listOf(
+        0f to height * first(),
+        0f to height * second(),
+        width to height * first(),
+        width to height * second(),
+        width * first() to 0f,
+        width * second() to 0f,
+        width * first() to height,
+        width * second() to height,
+      )
+    return places.mapIndexed { i, (x, y) -> ScreenSpot(colours[i], x, y) }
+  }
+
   private fun random(seed: Long, id: String): java.util.Random {
     var mixed = seed
     for (ch in id) mixed = mixed * 1_000_003L + ch.code

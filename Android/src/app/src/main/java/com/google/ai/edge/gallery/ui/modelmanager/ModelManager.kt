@@ -24,6 +24,7 @@ package com.google.ai.edge.gallery.ui.modelmanager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3Api
+import com.google.ai.edge.gallery.ui.hypr.ScreenDots
 import com.google.ai.edge.gallery.ui.hypr.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -82,6 +83,7 @@ fun ModelManager(
       )
     },
   ) { innerPadding ->
+    ScreenDots("models:${task.id}")
     ModelList(
       task = task,
       modelManagerViewModel = viewModel,

@@ -21,6 +21,7 @@ package com.google.ai.edge.gallery.ui.common.chat
 // import com.google.ai.edge.gallery.ui.preview.TASK_TEST1
 // import com.google.ai.edge.gallery.ui.theme.GalleryTheme
 
+import com.google.ai.edge.gallery.ui.hypr.ScreenDots
 import com.google.ai.edge.gallery.ui.common.ReloadWhenNpuFilesArrive
 import com.google.ai.edge.gallery.ui.hypr.StillWhile
 import android.graphics.Bitmap
@@ -377,6 +378,7 @@ fun ChatView(
             )
           },
         ) { innerPadding ->
+          ScreenDots("chat:${task.id}")
           Box {
             val curModelDownloadStatus = modelManagerUiState.modelDownloadStatus[selectedModel.name]
 

@@ -24,7 +24,6 @@ package com.google.ai.edge.gallery.ui.modelmanager
 import com.google.ai.edge.gallery.ui.theme.HyprShapes
 import androidx.compose.ui.platform.LocalContext
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,7 +66,6 @@ import com.google.ai.edge.gallery.data.supportModelBenchmark
 import com.google.ai.edge.gallery.ui.common.ClickableLink
 import com.google.ai.edge.gallery.ui.common.RevealingText
 import com.google.ai.edge.gallery.ui.common.TaskIcon
-import com.google.ai.edge.gallery.ui.common.getTaskBgColor
 import com.google.ai.edge.gallery.ui.common.getTaskBgGradientColors
 import com.google.ai.edge.gallery.ui.common.modelitem.ModelItem
 import com.google.ai.edge.gallery.ui.common.rememberDelayedAnimationProgress
@@ -138,10 +136,8 @@ fun ModelList(
   val modelListProgress = headerAnimation.modelListProgress
   val modelItemExpandedStates = remember { mutableStateMapOf<String, Boolean>() }
 
-  Box(
-    contentAlignment = Alignment.BottomEnd,
-    modifier = Modifier.background(color = getTaskBgColor(task = task)),
-  ) {
+  // No fill of its own: the screen behind is black, with the dots on it.
+  Box(contentAlignment = Alignment.BottomEnd) {
     LazyColumn(
       modifier = modifier.padding(horizontal = 16.dp),
       contentPadding = contentPadding,

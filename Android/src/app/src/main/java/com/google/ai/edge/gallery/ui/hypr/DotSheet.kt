@@ -139,6 +139,8 @@ class SheetHost(
     var bounds: Rect,
     var visible: Rect,
     var at: FloatArray,
+    /** False for spots that belong to a screen: nothing there hides a dot. */
+    val card: Boolean = true,
   )
 
   private val spots = LinkedHashMap<Any, Spots>()
@@ -254,6 +256,15 @@ class SheetHost(
     changed()
   }
 
+  /**
+   * Gathers coloured dots around spots that have no card under them, as on a screen's edges. No dot
+   * is hidden for them. [at] holds x and y in turn, in pixels from the corner of [bounds].
+   */
+  fun setScreenSpots(key: Any, id: String, colour: Int, bounds: Rect, at: FloatArray) {
+    spots[key] = Spots(id, colour, bounds, bounds, at, card = false)
+    changed()
+  }
+
   fun removeSpots(key: Any) {
     if (spots.remove(key) != null) changed()
   }
@@ -283,6 +294,7 @@ class SheetHost(
     hidden.fill(false)
     val inset = HIDDEN_INSET.value * density
     for (card in spots.values) {
+      if (!card.card) continue
       val bounds = card.bounds
       val visible = card.visible
       val left = maxOf(bounds.left + inset, visible.left)
@@ -313,7 +325,8 @@ class SheetHost(
         for (j in firstRow..lastRow) for (i in firstColumn..lastColumn) {
           val dotX = (i - 1) * spacing
           val dotY = (j - 1) * spacing
-          if (dotX in bounds.left..bounds.right && dotY in bounds.top..bounds.bottom) continue
+          val under = dotX in bounds.left..bounds.right && dotY in bounds.top..bounds.bottom
+          if (card.card && under) continue
           // Counted from the card's corner, so that the colours scroll with the card.
           val column = ((dotX - bounds.left) / spacing).roundToInt()
           val row = ((dotY - bounds.top) / spacing).roundToInt()
