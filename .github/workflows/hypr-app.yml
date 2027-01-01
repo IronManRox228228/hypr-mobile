@@ -1,6 +1,6 @@
 name: hypr-app
 
-# Builds the HYPR release APK against the LiteRT-LM branch npu-prefill of this repository: the
+# Builds the HYPR release APK against the LiteRT-LM branch npu-prefill-fc4 of this repository: the
 # native libraries from its newest successful hypr-android run, and the Kotlin sources at the
 # commit of that run.
 #
@@ -33,7 +33,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           run="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow hypr-android.yml \
-            --branch npu-prefill --status success --limit 1 \
+            --branch npu-prefill-fc4 --status success --limit 1 \
             --json databaseId,headSha --jq '.[] | "\(.databaseId) \(.headSha)"')"
           test -n "$run"
           read -r id sha <<< "$run"
