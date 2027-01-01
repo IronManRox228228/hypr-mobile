@@ -793,6 +793,8 @@ cc_test(
     srcs = ["context_ladder_test.cc"],
     data = ["//runtime/testdata:checksum_fake_lm_models"],
     deps = [
+        "//runtime/components:random_state",
+        "//runtime/proto:sampler_params_cc_proto",
         ":draft_width",
         ":narrow_verify",
         "//runtime/components/constrained_decoding:constrained_decoder",

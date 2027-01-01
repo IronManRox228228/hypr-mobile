@@ -58,6 +58,7 @@
 #include "runtime/components/constrained_decoding/constrained_decoder.h"
 #include "runtime/components/constrained_decoding/fake_constraint.h"
 #include "runtime/components/model_resources.h"
+#include "runtime/components/random_state.h"
 #include "runtime/components/sampler_params_util.h"
 #include "runtime/executor/draft_width.h"
 #include "runtime/executor/executor_settings_base.h"
@@ -70,6 +71,7 @@
 #include "runtime/executor/narrow_verify.h"
 #include "runtime/executor/speculative_decoding_mode.h"
 #include "runtime/proto/llm_metadata.pb.h"
+#include "runtime/proto/sampler_params.pb.h"
 #include "runtime/util/convert_tensor_buffer.h"
 #include "runtime/util/memory_mapped_file.h"
 #include "runtime/util/test_utils.h"  // IWYU pragma: keep
@@ -235,6 +237,7 @@ class ContextLadderTest : public ::testing::Test {
     SetContextLadderForTesting(std::nullopt);
     SetDraftGuesses(0);
     SetNarrowVerifyFailureForTesting(false);
+    GetDraftTestHooks() = DraftTestHooks();
   }
 
   // (Re)creates `executor_` for a context of up to `limit` tokens.
@@ -345,6 +348,21 @@ class ContextLadderTest : public ::testing::Test {
     std::string rows;
     for (const std::string& logits : logits_) absl::StrAppend(&rows, logits);
     return rows;
+  }
+
+  // Makes every `every`-th drafted token wrong while `*wrong`, or no token if
+  // `every` is 0.
+  static void MakeTheDrafterWrong(int every, const bool* wrong = nullptr) {
+    GetDraftTestHooks().draft = [every, wrong, count = 0](int token) mutable {
+      if ((wrong != nullptr && !*wrong) || every == 0) return token;
+      return ++count % every == 0 ? (token + 1) % kVocabSize : token;
+    };
+  }
+
+  // The drafts of the rounds so far.
+  int Drafted() const {
+    const std::optional<ExecutorStats> stats = executor_->GetExecutorStats();
+    return stats.has_value() ? stats->mtp_num_draft_tokens() : 0;
   }
 
   absl::Status NewChat() {
@@ -709,6 +727,138 @@ TEST_F(ContextLadderTest, ConstrainedRepliesAreTheSameAtBothWidths) {
   EXPECT_EQ(replies[0], replies[1]);
   EXPECT_EQ(replies[0],
             std::vector<int>(forced.begin(), forced.begin() + 30));
+}
+
+// A drafter that is wrong now and then gives the same replies at both widths,
+// across a change of the context length.
+TEST_F(ContextLadderTest, WrongDraftsAreRejectedAtBothWidths) {
+  std::vector<std::vector<int>> replies;
+  for (int guesses : {0, 1, 3}) {
+    for (int every : {2, 5}) {
+      SCOPED_TRACE(::testing::Message() << guesses << " " << every);
+      ASSERT_NO_FATAL_FAILURE(CreateExecutor(4000, kOn));
+      MakeTheDrafterWrong(every);
+      // Step() expects the tokens of the fake LM.
+      DecodeWithGuesses(900, 1100, [guesses](int) { return guesses; });
+      EXPECT_EQ(executor_->context_length(), 2048);
+      const std::optional<ExecutorStats> stats = executor_->GetExecutorStats();
+      ASSERT_TRUE(stats.has_value());
+      EXPECT_LT(stats->mtp_num_accepted_tokens(),
+                stats->mtp_num_draft_tokens());
+      replies.push_back({context_.begin(), context_.begin() + 1100});
+    }
+  }
+  for (const std::vector<int>& reply : replies) EXPECT_EQ(reply, replies[0]);
+}
+
+// Left to itself, the width goes narrow while the drafter is wrong and wide
+// again when it is right.
+TEST_F(ContextLadderTest, ChangesTheWidthByItself) {
+  ASSERT_NO_FATAL_FAILURE(CreateExecutor(1024, kLadderOff));
+  GetDraftTestHooks().narrow_ms = 80;
+  GetDraftTestHooks().wide_ms = 100;
+  bool wrong = false;
+  MakeTheDrafterWrong(1, &wrong);
+  ASSERT_OK(Prefill(Prompt(20)));
+  // Returns the share of the rounds that drafted one token.
+  auto narrow_share = [this](int rounds) {
+    int narrow = 0;
+    for (int i = 0; i < rounds; ++i) {
+      const int before = Drafted();
+      EXPECT_OK(Step(SpeculativeDecodingMode::kOn));
+      narrow += Drafted() - before == 1;
+    }
+    return static_cast<double>(narrow) / rounds;
+  };
+  EXPECT_LT(narrow_share(30), 0.3);
+  wrong = true;
+  // The wide rounds accepted all three, so the first draft has to be rarely
+  // right before one guess is the faster choice.
+  narrow_share(90);
+  EXPECT_GT(narrow_share(30), 0.8);
+  wrong = false;
+  narrow_share(30);
+  EXPECT_LT(narrow_share(30), 0.3);
+}
+
+TEST_F(ContextLadderTest, RewindsAtWidthTwo) {
+  ASSERT_NO_FATAL_FAILURE(CreateExecutor(1024, kLadderOff));
+  SetDraftGuesses(1);
+  MakeTheDrafterWrong(3);
+  ASSERT_OK(Prefill(Prompt(20)));
+  ASSERT_NO_FATAL_FAILURE(DecodeUntil(60, SpeculativeDecodingMode::kOn));
+  ASSERT_OK_AND_ASSIGN(auto checkpoint, executor_->SaveContext());
+  const std::vector<int> saved_tokens = context_;
+  ASSERT_NO_FATAL_FAILURE(DecodeUntil(90, SpeculativeDecodingMode::kOn));
+  // By moving the step, into the decoded tokens and into the prompt.
+  for (int step : {75, 10}) {
+    SCOPED_TRACE(step);
+    ASSERT_OK(executor_->SetCurrentStep(step));
+    context_.resize(step);
+    ASSERT_OK(Prefill({2, 6}));
+    ASSERT_NO_FATAL_FAILURE(
+        DecodeUntil(step + 20, SpeculativeDecodingMode::kOn));
+  }
+  // To a checkpoint.
+  ASSERT_OK(executor_->RestoreContext(std::move(checkpoint)));
+  context_ = saved_tokens;
+  ASSERT_NO_FATAL_FAILURE(DecodeUntil(90, SpeculativeDecodingMode::kOn));
+}
+
+// A cancelled reply stops between two rounds, and the chat or the next one goes
+// on from there.
+TEST_F(ContextLadderTest, GoesOnAfterACancelledReplyAtWidthTwo) {
+  ASSERT_NO_FATAL_FAILURE(CreateExecutor(1024, kLadderOff));
+  SetDraftGuesses(1);
+  MakeTheDrafterWrong(3);
+  ASSERT_OK(Prefill(Prompt(20)));
+  executor_->BeginReply();
+  ASSERT_NO_FATAL_FAILURE(DecodeUntil(31, SpeculativeDecodingMode::kOn));
+  executor_->EndReply();
+  // The next message of the same chat.
+  ASSERT_OK(Prefill({2, 6, 4}));
+  ASSERT_NO_FATAL_FAILURE(DecodeUntil(60, SpeculativeDecodingMode::kOn));
+  ASSERT_OK(NewChat());
+  ASSERT_OK(Prefill(Prompt(25)));
+  ASSERT_NO_FATAL_FAILURE(DecodeUntil(50, SpeculativeDecodingMode::kOn));
+}
+
+// Sampled rounds of width 2 sample, with the session's random state.
+TEST_F(ContextLadderTest, SampledRepliesAtWidthTwo) {
+  auto reply = [this](int seed) {
+    std::vector<int> tokens;
+    CreateExecutor(1024, kLadderOff);
+    if (::testing::Test::HasFatalFailure()) return tokens;
+    SetDraftGuesses(1);
+    EXPECT_OK(Prefill(Prompt(20)));
+    EXPECT_OK(executor_->GetRuntimeConfig().status());
+    RuntimeConfig config = *executor_->GetRuntimeConfig();
+    proto::SamplerParameters sampler_params;
+    sampler_params.set_type(proto::SamplerParameters::TOP_P);
+    sampler_params.set_k(4);
+    sampler_params.set_p(1.0f);
+    // High, so that the four tokens are close to equally likely.
+    sampler_params.set_temperature(1000.0f);
+    config.sampler_params = sampler_params;
+    EXPECT_OK(executor_->UpdateRuntimeConfig(config));
+    RandomState random_state = RandomState::FromSeed(seed);
+    while (tokens.size() < 30) {
+      ExecutorDecodeParams params;
+      params.SetSpeculativeDecodingConfig(
+          {.mode = SpeculativeDecodingMode::kOn});
+      params.SetRandomState(&random_state);
+      auto output = executor_->Decode(params);
+      EXPECT_OK(output.status());
+      if (!output.ok()) break;
+      // A round of width 2 gives at most two tokens.
+      EXPECT_LE((*output)[0].size(), 2);
+      tokens.insert(tokens.end(), (*output)[0].begin(), (*output)[0].end());
+    }
+    return tokens;
+  };
+  const std::vector<int> first = reply(7);
+  EXPECT_EQ(reply(7), first);
+  EXPECT_NE(reply(8), first);
 }
 
 }  // namespace litert::lm

@@ -197,7 +197,7 @@ class LlmLiteRtMtpDrafter {
   bool has_narrow_verify() const { return narrow_.verifier != nullptr; }
 
   // Starts the choice of the width anew, for a new chat.
-  void ResetDraftWidth() { width_policy_ = DraftWidthPolicy(); }
+  void ResetDraftWidth() { width_policy_.NewChat(); }
 
   // The rounds by width since the last call, and starts counting anew.
   DraftWidthStats TakeReplyWidthStats();

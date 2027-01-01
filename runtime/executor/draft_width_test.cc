@@ -21,28 +21,65 @@
 namespace litert::lm {
 namespace {
 
-TEST(DraftWidthPolicyTest, StartsWideAndFollowsTheAcceptance) {
+// Runs `rounds` rounds at the width that the policy chooses, of 80 and 100 ms,
+// in which every draft is right or the first one is wrong. Returns how many
+// were narrow.
+int Rounds(DraftWidthPolicy& policy, int rounds, bool right) {
+  int narrow_rounds = 0;
+  for (int i = 0; i < rounds; ++i) {
+    const bool narrow = policy.narrow();
+    const int drafted = narrow ? 1 : 3;
+    policy.Observe(narrow, drafted, right ? drafted : 0, narrow ? 80 : 100);
+    narrow_rounds += narrow;
+  }
+  return narrow_rounds;
+}
+
+TEST(DraftWidthPolicyTest, TimesBothWidthsAndThenTakesTheFasterOne) {
   DraftWidthPolicy policy;
   EXPECT_FALSE(policy.narrow());
-  int rounds = 0;
-  while (!policy.narrow() && rounds < 100) {
-    policy.Observe(3, 0);
-    ++rounds;
+  // All drafts right: a few narrow rounds to time them, and otherwise wide.
+  const int narrow = Rounds(policy, 60, /*right=*/true);
+  EXPECT_EQ(narrow, DraftWidthPolicy::kColdRounds + 1);
+  EXPECT_EQ(policy.narrow_ms(), 80);
+  EXPECT_EQ(policy.wide_ms(), 100);
+  EXPECT_FALSE(policy.narrow());
+}
+
+TEST(DraftWidthPolicyTest, FollowsTheAcceptanceAndLooksAtWideNowAndThen) {
+  DraftWidthPolicy policy;
+  Rounds(policy, 60, /*right=*/true);
+  // All drafts wrong: narrow, but for one round in every kProbeEvery.
+  Rounds(policy, 40, /*right=*/false);
+  const int narrow = Rounds(policy, 10 * (DraftWidthPolicy::kProbeEvery + 1),
+                            /*right=*/false);
+  EXPECT_EQ(narrow, 10 * DraftWidthPolicy::kProbeEvery);
+  // Right again: back to wide.
+  Rounds(policy, 60, /*right=*/true);
+  EXPECT_FALSE(policy.narrow());
+}
+
+TEST(DraftWidthPolicyTest, DoesNotTimeTheRoundsAfterALoad) {
+  DraftWidthPolicy policy;
+  for (int i = 0; i < DraftWidthPolicy::kColdRounds; ++i) {
+    policy.Observe(false, 3, 3, 500);
   }
-  EXPECT_EQ(rounds, 3);
-  rounds = 0;
-  while (policy.narrow() && rounds < 100) {
-    policy.Observe(1, 1);
-    ++rounds;
-  }
-  EXPECT_LT(rounds, 16);
-  EXPECT_GT(policy.first_draft_acceptance(), DraftWidthPolicy::kWideAbove);
+  EXPECT_EQ(policy.wide_ms(), 0);
+  policy.Observe(false, 3, 3, 100);
+  policy.NewModels();
+  policy.Observe(false, 3, 3, 500);
+  EXPECT_EQ(policy.wide_ms(), 100);
+  policy.NewChat();
+  EXPECT_EQ(policy.wide_ms(), 100);
+  EXPECT_EQ(policy.first_draft_acceptance(),
+            DraftWidthPolicy::kStartAcceptance);
 }
 
 TEST(DraftWidthPolicyTest, IgnoresRoundsWithoutADraft) {
   DraftWidthPolicy policy;
-  policy.Observe(0, 0);
-  EXPECT_EQ(policy.first_draft_acceptance(), DraftWidthPolicy::kStart);
+  policy.Observe(false, 0, 0, 100);
+  EXPECT_EQ(policy.first_draft_acceptance(),
+            DraftWidthPolicy::kStartAcceptance);
 }
 
 TEST(DraftGuessesTest, OtherValuesChooseWhileRunning) {

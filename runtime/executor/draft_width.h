@@ -20,6 +20,7 @@
 // is the faster choice while few drafts are accepted. The tokens of a greedy
 // reply are the same either way.
 
+#include <functional>
 #include <string>
 
 namespace litert::lm {
@@ -33,29 +34,86 @@ void SetDraftGuesses(int guesses);
 // debug.hypr.draft is "1", "3" or "auto", which overrides it.
 int GetDraftGuesses();
 
-// Chooses the width while running, from a running average of how often the
-// first draft of a round is accepted. Only the first draft counts, as a narrow
-// round has no other.
+// Chooses the width while running: the one that is expected to emit more tokens
+// per millisecond.
+//
+// The time of a round at each width is a running average of the measured ones.
+// A wide round is expected to emit 1 + p * e tokens and a narrow one 1 + p,
+// where p is how often the first draft of a round is accepted, which rounds of
+// either width show, and e is how many drafts a wide round accepts when it
+// accepts the first, which only wide rounds show. So that e and the wide time
+// don't go stale, every `kProbeEvery` narrow rounds are followed by a wide one.
 class DraftWidthPolicy {
  public:
-  // The narrow width is chosen below the first and left above the second.
-  static constexpr double kNarrowBelow = 0.55;
-  static constexpr double kWideAbove = 0.65;
-  static constexpr double kHalfLifeRounds = 16;
-  // The average at the start of a chat, which starts wide.
-  static constexpr double kStart = 0.6;
+  // A width is left when the other one is expected to be faster by this much.
+  static constexpr double kMargin = 0.03;
+  // In rounds, in rounds that accepted the first draft, and in rounds.
+  static constexpr double kAcceptanceHalfLife = 16;
+  static constexpr double kHitHalfLife = 8;
+  static constexpr double kTimeHalfLife = 8;
+  // The first rounds of a width after its model is loaded are slow and are not
+  // timed.
+  static constexpr int kColdRounds = 3;
+  static constexpr int kProbeEvery = 16;
+  // The narrow time over the wide one before both are measured, and the range
+  // that the measured ratio is held to.
+  static constexpr double kPriorTimeRatio = 0.8;
+  static constexpr double kMinTimeRatio = 0.65;
+  // Narrow rounds are tried after this many rounds if none was timed.
+  static constexpr int kCalibrateAfter = 8;
+  // p and e at the start of a chat, which count as `kStartWeight` rounds.
+  static constexpr double kStartAcceptance = 0.6;
+  static constexpr double kStartExtra = 1.8;
+  static constexpr int kStartWeight = 2;
 
-  bool narrow() const { return narrow_; }
+  // Whether the next round should be narrow.
+  bool narrow() const;
+
   double first_draft_acceptance() const { return acceptance_; }
+  double drafts_after_a_hit() const { return extra_; }
+  // 0 until the width has been timed.
+  double narrow_ms() const { return narrow_time_.ms; }
+  double wide_ms() const { return wide_time_.ms; }
 
-  // Takes in a round that drafted `drafted` tokens and accepted the first
-  // `accepted` of them.
-  void Observe(int drafted, int accepted);
+  // Takes in a round of `round_ms` that drafted `drafted` tokens, accepted the
+  // first `accepted` of them, and was narrow or not.
+  void Observe(bool narrow, int drafted, int accepted, double round_ms);
+
+  // Starts the acceptance anew, for a new chat. The times stay.
+  void NewChat();
+
+  // The models were loaded again, so their first rounds are slow again.
+  void NewModels();
 
  private:
-  double acceptance_ = kStart;
+  struct Time {
+    void Add(double round_ms);
+    double ms = 0;
+    int cold = 0;
+  };
+
+  double TimeRatio() const;
+
+  double acceptance_ = kStartAcceptance;
+  double extra_ = kStartExtra;
+  int rounds_ = 0;
+  int hits_ = 0;
   bool narrow_ = false;
+  int narrow_in_a_row_ = 0;
+  Time narrow_time_;
+  Time wide_time_;
 };
+
+// Replaces parts of the drafter for tests. Empty and 0 change nothing.
+struct DraftTestHooks {
+  // Applied to each drafted token before it is verified, to make the drafter
+  // wrong.
+  std::function<int(int)> draft;
+  // The times that the policy is told, in place of the measured ones.
+  double narrow_ms = 0;
+  double wide_ms = 0;
+};
+DraftTestHooks& GetDraftTestHooks();
 
 // The rounds of one reply, by width.
 struct DraftWidthStats {
@@ -77,6 +135,8 @@ struct DraftWidthStats {
   // Whether the last round was narrow, kept from reply to reply.
   bool last_narrow = false;
   std::string sequence;
+  // What the policy knew at the end of the reply, or empty.
+  std::string policy;
 };
 
 }  // namespace litert::lm

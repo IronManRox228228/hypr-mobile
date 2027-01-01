@@ -187,6 +187,7 @@ absl::Status LlmLiteRtMtpDrafter::AdoptRoundState(
   total_acceptance_ = std::move(previous.total_acceptance_);
   reply_acceptance_ = std::move(previous.reply_acceptance_);
   width_policy_ = previous.width_policy_;
+  width_policy_.NewModels();
   width_stats_ = std::move(previous.width_stats_);
   previous.width_stats_ = DraftWidthStats();
   // So that `previous` does not report the counters as its own.
@@ -341,6 +342,11 @@ DraftWidthStats LlmLiteRtMtpDrafter::TakeReplyWidthStats() {
   DraftWidthStats stats = std::move(width_stats_);
   width_stats_ = DraftWidthStats();
   width_stats_.last_narrow = stats.last_narrow;
+  stats.policy = absl::StrFormat(
+      "averages %.0f/%.0f ms, first draft %.2f, %.2f after a hit",
+      width_policy_.narrow_ms(), width_policy_.wide_ms(),
+      width_policy_.first_draft_acceptance(),
+      width_policy_.drafts_after_a_hit());
   return stats;
 }
 
@@ -435,6 +441,11 @@ absl::StatusOr<std::vector<std::vector<int>>> LlmLiteRtMtpDrafter::Draft(
                             .max_drafts = verifier.width() - 1,
                         }));
   const absl::Duration drafting_time = absl::Now() - draft_start;
+  if (GetDraftTestHooks().draft) {
+    for (int& token : drafted_tokens) {
+      token = GetDraftTestHooks().draft(token);
+    }
+  }
   const int num_drafted_tokens = static_cast<int>(drafted_tokens.size());
   // The verify pass has room for the pending token and `width - 1` drafts. It
   // would accept a further draft without decoding the bonus token.
@@ -460,9 +471,13 @@ absl::StatusOr<std::vector<std::vector<int>>> LlmLiteRtMtpDrafter::Draft(
   const int bonus_token = *pass.outcome.next_token;
   last_verified_token_id_idx_ = num_correct_tokens;
   last_verifier_ = &verifier;
-  width_policy_.Observe(num_drafted_tokens, num_correct_tokens);
-  width_stats_.Add(verifier.width(), num_correct_tokens,
-                   absl::ToDoubleMilliseconds(drafting_time + verify_time));
+  const double round_ms =
+      absl::ToDoubleMilliseconds(drafting_time + verify_time);
+  const double told_ms = narrow ? GetDraftTestHooks().narrow_ms
+                                : GetDraftTestHooks().wide_ms;
+  width_policy_.Observe(narrow, num_drafted_tokens, num_correct_tokens,
+                        told_ms > 0 ? told_ms : round_ms);
+  width_stats_.Add(verifier.width(), num_correct_tokens, round_ms);
 
   // The decoder follows the accepted draft tokens. The bonus token is the new
   // pending token, which the next step feeds to it.

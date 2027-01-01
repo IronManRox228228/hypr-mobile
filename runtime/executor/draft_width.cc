@@ -14,6 +14,7 @@
 
 #include "runtime/executor/draft_width.h"
 
+#include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <string>
@@ -48,15 +49,73 @@ int GetDraftGuesses() {
   return g_draft_guesses;
 }
 
-void DraftWidthPolicy::Observe(int drafted, int accepted) {
+bool DraftWidthPolicy::narrow() const {
+  // Both widths have to be timed once.
+  if (narrow_time_.ms == 0 && rounds_ >= kCalibrateAfter) return true;
+  return narrow_ && narrow_in_a_row_ < kProbeEvery;
+}
+
+void DraftWidthPolicy::Time::Add(double round_ms) {
+  if (cold < kColdRounds) {
+    ++cold;
+    return;
+  }
+  if (ms == 0) {
+    ms = round_ms;
+    return;
+  }
+  // One round that something else slowed down doesn't move the average far.
+  const double sample = std::clamp(round_ms, 0.5 * ms, 1.5 * ms);
+  ms += (1 - std::pow(0.5, 1 / kTimeHalfLife)) * (sample - ms);
+}
+
+double DraftWidthPolicy::TimeRatio() const {
+  if (narrow_time_.ms == 0 || wide_time_.ms == 0) return kPriorTimeRatio;
+  return std::clamp(narrow_time_.ms / wide_time_.ms, kMinTimeRatio, 1.0);
+}
+
+void DraftWidthPolicy::Observe(bool narrow, int drafted, int accepted,
+                               double round_ms) {
   if (drafted < 1) return;
-  const double weight = 1 - std::pow(0.5, 1 / kHalfLifeRounds);
-  acceptance_ += weight * ((accepted > 0 ? 1.0 : 0.0) - acceptance_);
-  if (acceptance_ < kNarrowBelow) {
+  (narrow ? narrow_time_ : wide_time_).Add(round_ms);
+  narrow_in_a_row_ = narrow ? narrow_in_a_row_ + 1 : 0;
+  // A plain mean over the first rounds, and a running average after them.
+  const auto weight = [](double half_life, int count) {
+    return std::max(1 - std::pow(0.5, 1 / half_life),
+                    1.0 / (kStartWeight + count));
+  };
+  ++rounds_;
+  acceptance_ += weight(kAcceptanceHalfLife, rounds_) *
+                 ((accepted > 0 ? 1.0 : 0.0) - acceptance_);
+  if (!narrow && accepted > 0) {
+    ++hits_;
+    extra_ += weight(kHitHalfLife, hits_) * (accepted - extra_);
+  }
+  const double narrow_rate = (1 + acceptance_) / TimeRatio();
+  const double wide_rate = 1 + acceptance_ * extra_;
+  if (narrow_rate > wide_rate * (1 + kMargin)) {
     narrow_ = true;
-  } else if (acceptance_ > kWideAbove) {
+  } else if (wide_rate > narrow_rate * (1 + kMargin)) {
     narrow_ = false;
   }
+}
+
+void DraftWidthPolicy::NewChat() {
+  const Time narrow_time = narrow_time_;
+  const Time wide_time = wide_time_;
+  *this = DraftWidthPolicy();
+  narrow_time_ = narrow_time;
+  wide_time_ = wide_time;
+}
+
+void DraftWidthPolicy::NewModels() {
+  narrow_time_.cold = 0;
+  wide_time_.cold = 0;
+}
+
+DraftTestHooks& GetDraftTestHooks() {
+  static DraftTestHooks* hooks = new DraftTestHooks();
+  return *hooks;
 }
 
 void DraftWidthStats::Add(int width, int accepted, double round_ms) {
@@ -75,11 +134,13 @@ void DraftWidthStats::Add(int width, int accepted, double round_ms) {
 }
 
 std::string DraftWidthStats::Summary() const {
-  return absl::StrFormat(
+  std::string summary = absl::StrFormat(
       "MTP widths: width 2 %d rounds of %.1f ms, width 4 %d rounds of %.1f "
       "ms, %d changes",
       narrow_rounds, narrow_rounds > 0 ? narrow_ms / narrow_rounds : 0.0,
       wide_rounds, wide_rounds > 0 ? wide_ms / wide_rounds : 0.0, changes);
+  if (!policy.empty()) summary += ", " + policy;
+  return summary;
 }
 
 std::string DraftWidthStats::Sequence() const {
