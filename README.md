@@ -2,7 +2,7 @@
 
 **HYPR is an Android app for running language models on your phone, offline.**
 
-It is a modified [Google AI Edge Gallery](https://github.com/google-ai-edge/gallery) on a modified [LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM) engine. The stock app does not offer the NPU on this chip. This is an early preview, tested on one phone so far.
+It is a modified [Google AI Edge Gallery](https://github.com/google-ai-edge/gallery) on a modified [LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM) engine. The stock app does not offer the NPU on the Dimensity 7300. This is an early preview, tested on one phone so far.
 
 On a PC with an NVIDIA GPU? See its sibling, [hypr-cpp](https://github.com/IronManRox228228/hypr-cpp), a speed-focused fork of llama.cpp.
 
