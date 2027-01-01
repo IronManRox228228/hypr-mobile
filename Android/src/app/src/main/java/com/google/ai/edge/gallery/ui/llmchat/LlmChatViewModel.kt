@@ -21,6 +21,7 @@ import android.graphics.Bitmap
 import android.os.Build
 import android.util.Log
 import androidx.lifecycle.viewModelScope
+import com.google.ai.edge.gallery.agent.sessions.CompactionMemory
 import com.google.ai.edge.gallery.runtime.ReplyBuffer
 import com.google.ai.edge.gallery.runtime.readShowMode
 import com.google.ai.edge.gallery.ui.common.chat.ReplyPhase
@@ -68,10 +69,12 @@ import com.google.ai.edge.gallery.ui.common.chat.ContextCompactionStatus
 import com.google.ai.edge.gallery.ui.common.chat.ContextCompactionTriggerType
 import com.google.ai.edge.gallery.ui.common.chat.ProgressPanelIcon
 import com.google.ai.edge.gallery.ui.common.chat.convertToLitertMessage
+import com.google.ai.edge.gallery.ui.common.chat.estimatedContext
 import com.google.ai.edge.gallery.ui.modelmanager.ModelManagerViewModel
 import com.google.ai.edge.litertlm.ExperimentalApi
 import com.google.ai.edge.litertlm.Message
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.lang.ref.WeakReference
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
@@ -113,6 +116,9 @@ open class LlmChatViewModelBase(
   // Per-turn stop flag keyed by model name so stopResponse/resetSession only marks that turn
   // stopped without being cleared by a subsequent reset or newer turn.
   private val activeTurnStoppedByModel = ConcurrentHashMap<String, AtomicBoolean>()
+  // The loaded model whose conversation was last given each chat. A reload makes a new one, with
+  // an empty conversation.
+  private val chatHolderByModel = ConcurrentHashMap<String, WeakReference<Any>>()
   // Puts what the running turn still holds back on the screen, for a stop.
   private val showBufferedByModel = ConcurrentHashMap<String, () -> Unit>()
   private val sessionResetOptionsByModel = mutableMapOf<String, SessionResetOptions>()
@@ -265,53 +271,70 @@ open class LlmChatViewModelBase(
         val normalizedInput = normalizeInputForRequest(model = model, input = input)
         val needsRuntimeReset = prepareRuntimeForRequest(model = model, input = normalizedInput)
         val wasStopped = sessionStoppedByModel[model.name] == true
-        if (wasStopped || needsRuntimeReset) {
-          sessionStoppedByModel[model.name] = false
-          // The messages of the current turn (its attached files followed by its text, if any) have
-          // already been added to the chat, but they are sent with this request rather than seeded.
-          val currentTurnMessageCount = files.size + (if (normalizedInput.isNotEmpty()) 1 else 0)
-          val currentMessages = uiState.value.messagesByModel[model.name] ?: emptyList()
-          val isSeededMessage: (ChatMessage) -> Boolean = {
-            it is ChatMessageText || it is ChatMessageFile
-          }
-          val seededMessageCount =
-            if (currentTurnMessageCount > 0) {
-              val seededIndices =
-                currentMessages.indices.filter { isSeededMessage(currentMessages[it]) }
-              if (seededIndices.size >= currentTurnMessageCount) {
-                seededIndices[seededIndices.size - currentTurnMessageCount]
-              } else {
-                seededIndices.firstOrNull() ?: currentMessages.size
-              }
-            } else {
-              currentMessages.size
-            }
-          // Step back over the pending turn's media messages, appended before files/text in
-          // createMessagesToSend (image -> audio -> files -> text).
-          var turnStartIndex = seededMessageCount
-          var remainingAudio = audioMessages.size
-          while (
-            remainingAudio > 0 &&
-              turnStartIndex > 0 &&
-              currentMessages[turnStartIndex - 1] is ChatMessageAudioClip
-          ) {
-            turnStartIndex--
-            remainingAudio--
-          }
-          if (
-            images.isNotEmpty() &&
-              turnStartIndex > 0 &&
-              currentMessages[turnStartIndex - 1] is ChatMessageImage
-          ) {
-            turnStartIndex--
-          }
-          val initialMessages =
-            currentMessages.take(turnStartIndex).filter(isSeededMessage).mapNotNull {
-              convertToLitertMessage(it)
-            }
-          val resetOptions = sessionResetOptionsByModel[model.name]
+        // A model that is still loading is waited for, so that the chat can be given to it.
+        if (model.instance == null) {
           try {
-            val systemInstruction =
+            model.awaitInitialization()
+          } catch (e: CancellationException) {
+            throw e
+          } catch (e: Exception) {
+            // Sending reports it.
+            Log.w(TAG, "Model initialization await failed: ${e.message}")
+          }
+        }
+        // The messages of the current turn (its attached files followed by its text, if any) have
+        // already been added to the chat, but they are sent with this request rather than seeded.
+        val currentTurnMessageCount = files.size + (if (normalizedInput.isNotEmpty()) 1 else 0)
+        val currentMessages = uiState.value.messagesByModel[model.name] ?: emptyList()
+        val isSeededMessage: (ChatMessage) -> Boolean = {
+          it is ChatMessageText || it is ChatMessageFile
+        }
+        val seededMessageCount =
+          if (currentTurnMessageCount > 0) {
+            val seededIndices =
+              currentMessages.indices.filter { isSeededMessage(currentMessages[it]) }
+            if (seededIndices.size >= currentTurnMessageCount) {
+              seededIndices[seededIndices.size - currentTurnMessageCount]
+            } else {
+              seededIndices.firstOrNull() ?: currentMessages.size
+            }
+          } else {
+            currentMessages.size
+          }
+        // Step back over the pending turn's media messages, appended before files/text in
+        // createMessagesToSend (image -> audio -> files -> text).
+        var turnStartIndex = seededMessageCount
+        var remainingAudio = audioMessages.size
+        while (
+          remainingAudio > 0 &&
+            turnStartIndex > 0 &&
+            currentMessages[turnStartIndex - 1] is ChatMessageAudioClip
+        ) {
+          turnStartIndex--
+          remainingAudio--
+        }
+        if (
+          images.isNotEmpty() &&
+            turnStartIndex > 0 &&
+            currentMessages[turnStartIndex - 1] is ChatMessageImage
+        ) {
+          turnStartIndex--
+        }
+        val initialMessages =
+          currentMessages.take(turnStartIndex).filter(isSeededMessage).mapNotNull {
+            convertToLitertMessage(it)
+          }
+        // A reload, as a changed setting causes, leaves the chat on the screen but not in the model.
+        val wasReloaded =
+          initialMessages.isNotEmpty() &&
+            model.instance != null &&
+            chatHolderByModel[model.name]?.get() !== model.instance
+        if (wasStopped || needsRuntimeReset || wasReloaded) {
+          sessionStoppedByModel[model.name] = false
+          val resetOptions = sessionResetOptionsByModel[model.name]
+          val systemInstruction: String?
+          try {
+            systemInstruction =
               resolveSystemInstructionForReset(
                 model = model,
                 baseSystemInstruction = _uiSystemPrompt.value.ifEmpty { null },
@@ -348,7 +371,7 @@ open class LlmChatViewModelBase(
           }
           onRuntimeResetSucceeded(model)
           if (initialMessages.isNotEmpty()) {
-            if (wasStopped) {
+            if (wasStopped || wasReloaded) {
               // The stopped turn was never persisted, so persist the in-memory history first. Runs
               // before the loading message is added so that a compaction divider does not follow
               // it.
@@ -359,8 +382,28 @@ open class LlmChatViewModelBase(
               taskId = currentTaskId,
               dividerIndex = turnStartIndex,
             )
+            val tokens =
+              estimatedContext(
+                sessionId = currentSessionId,
+                modelName = model.name,
+                systemPrompt = systemInstruction.orEmpty(),
+                messages = currentMessages.take(turnStartIndex),
+              )
+            val compacted = CompactionMemory.state(currentSessionId) != null
+            val reason =
+              when {
+                wasReloaded -> "model reloaded"
+                wasStopped -> "stopped reply"
+                else -> "skills changed"
+              }
+            Log.i(
+              "HYPR",
+              "Reseeded: ${initialMessages.size} messages, about $tokens tokens, reason: $reason" +
+                if (compacted) ", compacted" else "",
+            )
           }
         }
+        noteChatHolder(model)
 
         if (turnStopped.get() || !isCurrentTurn()) {
           return@launch
@@ -719,6 +762,10 @@ open class LlmChatViewModelBase(
       }
   }
 
+  private fun noteChatHolder(model: Model) {
+    model.instance?.let { chatHolderByModel[model.name] = WeakReference(it) }
+  }
+
   /** Normalizes [input] before runtime preparation and model execution. */
   protected open suspend fun normalizeInputForRequest(model: Model, input: String): String = input
 
@@ -815,6 +862,7 @@ open class LlmChatViewModelBase(
           initialMessages = initialMessages,
         )
       runtimeExecutor.resetSession(config = config)
+      noteChatHolder(model)
       if (!clearHistory && initialMessages.isNotEmpty()) {
         // The seeded history comes from the persisted session (e.g. a restored session), so it is
         // not persisted again here; that would only bump the session's timestamp.

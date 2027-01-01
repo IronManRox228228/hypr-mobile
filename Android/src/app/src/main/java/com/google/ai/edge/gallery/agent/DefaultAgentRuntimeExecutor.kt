@@ -18,6 +18,7 @@ package com.google.ai.edge.gallery.agent
 
 import android.content.Context
 import android.util.Log
+import com.google.ai.edge.gallery.data.Model
 import com.google.ai.edge.gallery.runtime.ReplyBuffer
 import com.google.ai.edge.gallery.agent.sessions.LlmSessionManager
 import com.google.ai.edge.gallery.agent.sessions.SessionConfig
@@ -29,6 +30,7 @@ import com.google.ai.edge.gallery.tools.ToolDispatcher
 import com.google.ai.edge.gallery.tools.ToolExecutionContext
 import com.google.ai.edge.gallery.tools.ToolsProvider
 import com.google.ai.edge.litertlm.Contents
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
@@ -38,6 +40,8 @@ import kotlinx.coroutines.channels.onFailure
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 private const val TAG = "AGDefaultAgentRuntimeExecutor"
 
@@ -72,10 +76,19 @@ open class DefaultAgentRuntimeExecutor(
     val sessionId: String,
     val sessionConfig: SessionConfig,
     val toolExecutionContext: ToolExecutionContext,
+    /** Created by a load, with no history. The chat it belongs to may be seeded next. */
+    val isBlankFromLoad: Boolean = false,
   )
 
   /** Atomic reference to the active session. */
   private val activeSession = AtomicReference<ActiveSession?>(null)
+
+  // A load looks finished before its conversation exists, so one that is given a history then waits,
+  // or the load's empty conversation would replace it.
+  private val conversationMutexes = ConcurrentHashMap<String, Mutex>()
+
+  private fun conversationMutex(model: Model): Mutex =
+    conversationMutexes.getOrPut(model.name) { Mutex() }
 
   /** Serializes tool context attachment/detachment across turns and initialization. */
   private val toolAttachLock = Any()
@@ -101,7 +114,10 @@ open class DefaultAgentRuntimeExecutor(
   ): ToolExecutionContext {
     val previous = activeSession.get()
     val previousContext = previous?.toolExecutionContext
-    val isSameConversation = previous?.sessionId == sessionId
+    // A reloaded chat that is seeded again holds whatever it held before, like a restored one.
+    val isSameConversation =
+      previous?.sessionId == sessionId &&
+        !(previous.isBlankFromLoad && config.initialMessages.isNotEmpty())
     return ToolExecutionContext(
       taskId = config.taskId,
       actionChannel = config.actionChannel ?: previousContext?.actionChannel,
@@ -112,6 +128,12 @@ open class DefaultAgentRuntimeExecutor(
   }
 
   override suspend fun initialize(
+    context: Context,
+    config: AgentRuntimeConfig,
+    onDone: (String) -> Unit,
+  ) = conversationMutex(config.model).withLock { initializeLocked(context, config, onDone) }
+
+  private suspend fun initializeLocked(
     context: Context,
     config: AgentRuntimeConfig,
     onDone: (String) -> Unit,
@@ -139,6 +161,7 @@ open class DefaultAgentRuntimeExecutor(
         sessionId = effectiveSessionId,
         sessionConfig = sessionConfig,
         toolExecutionContext = executionContext,
+        isBlankFromLoad = config.initialMessages.isEmpty(),
       )
     )
 
@@ -355,7 +378,10 @@ open class DefaultAgentRuntimeExecutor(
     llmSessionManager.stopResponse(sessionId = sessionId, model = curModel)
   }
 
-  override suspend fun resetSession(config: AgentRuntimeConfig) {
+  override suspend fun resetSession(config: AgentRuntimeConfig) =
+    conversationMutex(config.model).withLock { resetSessionLocked(config) }
+
+  private suspend fun resetSessionLocked(config: AgentRuntimeConfig) {
     val effectiveSessionId =
       config.sessionId.ifEmpty { llmSessionManager.activeSessionId ?: generateSessionId() }
     val executionContext = toolExecutionContextFor(sessionId = effectiveSessionId, config = config)
