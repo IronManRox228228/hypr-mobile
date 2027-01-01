@@ -215,6 +215,7 @@ constructor(private val chatSessionRepository: ChatSessionRepository) : ContextC
       "Compacted: tokens $before to about ${after.contextTokens} of $limit, " +
         "${(System.nanoTime() - started) / 1_000_000} ms, " +
         "kept ${compacted.keptIds.size} units [${ranges(compacted.keptIds)}], " +
+        "filled ${compacted.filled} sentences, " +
         "dropped ${compacted.dropped.size} [${ranges(compacted.dropped.map { it.id })}], " +
         "newest turn cut: ${compacted.cut}",
     )

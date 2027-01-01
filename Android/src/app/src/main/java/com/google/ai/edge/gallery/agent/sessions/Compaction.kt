@@ -16,12 +16,14 @@ data class DroppedUnit(val id: Int, val user: Boolean, val text: String)
  * @property dropped What was left out, for [Lookup].
  * @property keptIds The pieces of older messages that stayed, by number.
  * @property cut Whether a newest turn was shortened.
+ * @property filled How many more sentences of older replies went into the room left over.
  */
 data class Compacted(
   val history: List<Entry>,
   val dropped: List<DroppedUnit>,
   val keptIds: List<Int>,
   val cut: Boolean,
+  val filled: Int = 0,
 ) {
   val changed: Boolean
     get() = cut || dropped.isNotEmpty()
@@ -116,7 +118,8 @@ object Compaction {
   /**
    * [entries] shortened to at most [budget] estimated tokens. The newest turns stay word for word,
    * within about half of it and at least the last message and its reply. Of an older list that keeps
-   * anything, the other items keep their headings as far as there is room.
+   * anything, the other items keep their headings as far as there is room. What is still free goes
+   * to further sentences of older replies.
    */
   fun compact(entries: List<Entry>, budget: Int, scorer: UnitScorer = RuleScorer): Compacted {
     val turns = turns(entries)
@@ -174,18 +177,20 @@ object Compaction {
     val sources = mutableListOf<Int>()
     val originals = mutableListOf<List<String>>()
     val items = mutableListOf<Item?>()
+    val slots = mutableListOf<Slot>()
     var message = 0
     for (i in 0 until start) {
       for (entry in listOf(turns[i].first, turns[i].second)) {
         for (part in parts(entry)) {
-          if (part.shown == null) {
-            dropped += part.full.map { entry.user to it }
-          } else {
-            units += ScoredUnit(units.size, entry.user, part.shown)
+          var unit: ScoredUnit? = null
+          if (part.shown != null) {
+            unit = ScoredUnit(units.size, entry.user, part.shown)
+            units += unit
             sources += message
             items += part.item
             originals += if (part.full == listOf(part.shown)) emptyList() else part.full
           }
+          slots += Slot(message, entry.user, unit, part)
         }
         message++
       }
@@ -203,38 +208,103 @@ object Compaction {
       used -= costs[unit.id]
     }
 
-    // Headings take only what the chosen sentences left over.
+    // Headings take only what the chosen sentences left over, and further sentences what the
+    // headings left. The user's own sentences come before any of that.
     val headed = headed(units, items, kept, room - used)
+    for (unit in units) {
+      if (headed[unit.id]) used += TokenEstimate.of(items[unit.id]!!.heading + "\n")
+    }
+    val filled =
+      if (units.any { it.user && !kept[it.id] }) emptySet()
+      else fill(slots, kept, headed, items, room - used)
 
     val lines = StringBuilder(HEADER)
     var last = -1
     val keptIds = mutableListOf<Int>()
-    fun write(unit: ScoredUnit, text: String) {
-      if (sources[unit.id] == last) lines.append(' ').append(text)
-      else lines.append('\n').append(line(unit.user, text))
-      last = sources[unit.id]
+    val droppedUnits = mutableListOf<Pair<Boolean, String>>()
+    fun write(slot: Slot, text: String) {
+      if (slot.source == last) lines.append(' ').append(text)
+      else lines.append('\n').append(line(slot.user, text))
+      last = slot.source
     }
-    for (unit in units) {
-      if (!kept[unit.id]) {
-        dropped += originals[unit.id].ifEmpty { listOf(unit.text) }.map { unit.user to it }
-        if (headed[unit.id]) write(unit, items[unit.id]!!.heading!!)
-        continue
+    for (slot in slots) {
+      val unit = slot.unit
+      when {
+        unit != null && kept[unit.id] -> {
+          write(slot, unit.text)
+          keptIds += unit.id
+          // Shown in a shorter form, so the whole can still be looked up.
+          droppedUnits += originals[unit.id].map { unit.user to it }
+        }
+        slot in filled -> {
+          write(slot, slot.sentence!!)
+          if (unit != null) droppedUnits += originals[unit.id].map { unit.user to it }
+        }
+        unit != null -> {
+          droppedUnits += originals[unit.id].ifEmpty { listOf(unit.text) }.map { unit.user to it }
+          if (headed[unit.id]) write(slot, items[unit.id]!!.heading!!)
+        }
+        else -> dropped += slot.part.full.map { slot.user to it }
       }
-      write(unit, unit.text)
-      keptIds += unit.id
-      // Shown in a shorter form, so the whole can still be looked up.
-      dropped += originals[unit.id].map { unit.user to it }
     }
+    dropped += droppedUnits
 
     val history =
-      if (keptIds.isEmpty()) tail
+      if (last == -1) tail
       else listOf(Entry(true, lines.toString()), Entry(false, ACKNOWLEDGEMENT)) + tail
     return Compacted(
       history,
       dropped.mapIndexed { i, (user, text) -> DroppedUnit(i, user, text) },
       keptIds,
       cut,
+      filled.size,
     )
+  }
+
+  /**
+   * One piece of an older message, in the order written. [unit] is null for a sentence that the
+   * selection never takes.
+   */
+  private class Slot(val source: Int, val user: Boolean, val unit: ScoredUnit?, val part: Part) {
+    /** The whole sentence, if this is one of a reply that may be filled in. */
+    val sentence: String?
+      get() = if (user) null else part.sentence
+  }
+
+  /**
+   * The further sentences of older replies that fit in [room]: the newest reply first, and of each
+   * reply from its start until one does not fit.
+   */
+  private fun fill(
+    slots: List<Slot>,
+    kept: BooleanArray,
+    headed: BooleanArray,
+    items: List<Item?>,
+    room: Int,
+  ): Set<Slot> {
+    val filled = mutableSetOf<Slot>()
+    var left = room
+    val replies = slots.filter { !it.user }.groupBy { it.source }
+    for (source in replies.keys.sortedDescending()) {
+      val reply = replies.getValue(source)
+      // Whether the reply already has a line to go on.
+      var started = reply.any { it.unit != null && (kept[it.unit.id] || headed[it.unit.id]) }
+      for (slot in reply) {
+        val unit = slot.unit
+        if (unit != null && kept[unit.id]) continue
+        val sentence = slot.sentence ?: continue
+        var cost = TokenEstimate.of((if (started) sentence else line(false, sentence)) + "\n")
+        // The heading of the item is already paid for.
+        if (unit != null && headed[unit.id]) {
+          cost -= TokenEstimate.of(items[unit.id]!!.heading + "\n")
+        }
+        if (cost > left) break
+        left -= cost
+        started = true
+        filled += slot
+      }
+    }
+    return filled
   }
 
   /**
@@ -395,8 +465,14 @@ object Compaction {
    * @property shown The form that may stay, or null for what only a lookup can bring back.
    * @property full The text in pieces small enough to look up.
    * @property item The list item it belongs to, if any.
+   * @property sentence The whole text, if it is a sentence; null for a heading or a note.
    */
-  private data class Part(val shown: String?, val full: List<String>, val item: Item? = null)
+  private data class Part(
+    val shown: String?,
+    val full: List<String>,
+    val item: Item? = null,
+    val sentence: String? = null,
+  )
 
   private val FENCE = Regex("^\\s*```\\s*([\\w+#.-]*)\\s*$")
   private val HEADING = Regex("^\\s*#{1,6}\\s+.*")
@@ -421,16 +497,17 @@ object Compaction {
     var replyHasOpening = false
     val lists = Lists()
 
-    fun sentence(text: String, item: Item? = null) {
+    fun sentence(text: String, item: Item? = null, whole: String? = text) {
       if (text.length > LONG) {
         parts +=
           Part(
             text.take(LONG_KEPT).trimEnd() + " [cut, ${text.length} characters]",
             text.chunked(LONG),
             item,
+            whole,
           )
       } else {
-        parts += Part(text, listOf(text), item)
+        parts += Part(text, listOf(text), item, whole)
       }
     }
 
@@ -453,7 +530,8 @@ object Compaction {
         val paragraph = StringBuilder()
         fun endParagraph() {
           for (s in sentences(paragraph.toString())) {
-            if (entry.user || !replyHasOpening) sentence(s) else parts += Part(null, listOf(s))
+            if (entry.user || !replyHasOpening) sentence(s)
+            else parts += Part(null, listOf(s), sentence = s)
             replyHasOpening = true
           }
           paragraph.clear()
@@ -465,7 +543,7 @@ object Compaction {
             HEADING.matches(line) -> {
               lists.end()
               endParagraph()
-              sentence(line.trim())
+              sentence(line.trim(), whole = null)
             }
             LIST_ITEM.matches(line) -> {
               endParagraph()
@@ -478,7 +556,7 @@ object Compaction {
               if (entry.user) item.forEach { sentence(it, entryItem) }
               else {
                 sentence(item.first(), entryItem)
-                item.drop(1).forEach { parts += Part(null, listOf(it)) }
+                item.drop(1).forEach { parts += Part(null, listOf(it), sentence = it) }
               }
             }
             else -> paragraph.append(line.trim()).append(' ')
