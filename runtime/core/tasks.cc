@@ -780,7 +780,8 @@ absl::StatusOr<Responses> Decode(
     const SpeculativeDecodingConfig& speculative_decoding_config,
     absl::Span<const int> draft_token_ids,
     const std::vector<int>& thinking_empty_body_end_token_ids,
-    DecodeReport* absl_nullable decode_report) {
+    DecodeReport* absl_nullable decode_report,
+    DecodeStepListener* absl_nullable step_listener) {
   const bool is_streaming = callback != nullptr;
   const bool is_custom_sampling = sampler != nullptr;
   if (!draft_token_ids.empty()) {
@@ -889,6 +890,7 @@ absl::StatusOr<Responses> Decode(
   // had produced. The clock is read again only when the decode ends.
   std::optional<absl::Time> first_step_time;
   int first_step_tokens = 0;
+  int listened_step = executor_step_before_decode;
   auto fill_decode_report = [&]() {
     if (decode_report == nullptr || !first_step_time.has_value()) return;
     const absl::Time end = absl::Now();
@@ -1000,6 +1002,10 @@ absl::StatusOr<Responses> Decode(
 
     ABSL_ASSIGN_OR_RETURN(int current_step, executor.GetCurrentStep());
     int num_decode_steps = current_step - executor_step_before_decode;
+    if (step_listener != nullptr) {
+      step_listener->OnDecodeStep(current_step - listened_step);
+      listened_step = current_step;
+    }
     if (ShouldStop(*all_done, benchmark_decode_token_count, num_decode_steps,
                    current_step, max_num_tokens, max_output_tokens)) {
       break;

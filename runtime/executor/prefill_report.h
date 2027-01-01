@@ -40,6 +40,14 @@ struct DecodeReport {
   double timed_ms = 0;
 };
 
+// Told about each step of a decode, on the thread that decodes.
+class DecodeStepListener {
+ public:
+  virtual ~DecodeStepListener() = default;
+  // `tokens` is how many the step produced.
+  virtual void OnDecodeStep(int tokens) = 0;
+};
+
 }  // namespace litert::lm
 
 #endif  // THIRD_PARTY_ODML_LITERT_LM_RUNTIME_EXECUTOR_PREFILL_REPORT_H_

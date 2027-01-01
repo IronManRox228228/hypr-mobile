@@ -29,6 +29,7 @@
 #include "absl/strings/str_cat.h"  // from @com_google_absl
 #include "absl/strings/string_view.h"  // from @com_google_absl
 #include "runtime/engine/cpu_affinity_utils.h"
+#include "runtime/engine/decode_hint.h"
 #include "runtime/engine/engine.h"
 #include "runtime/engine/engine_settings.h"
 #include "runtime/executor/executor_backend_registry.h"
@@ -153,13 +154,16 @@ class EngineFactory {
     // engine creates below stay there; the caller gets its own cores back when
     // this returns.
     std::unique_ptr<ScopedCpuAffinity> pin;
+    int cpu_threads = 0;
     const auto& executor_settings = settings.GetMainExecutorSettings();
-    if (!IsPixelTensorDevice() &&
-        executor_settings.GetBackend() == Backend::CPU) {
+    if (executor_settings.GetBackend() == Backend::CPU) {
       const auto cpu_config =
           executor_settings.GetBackendConfig<CpuConfig>();
       if (cpu_config.ok()) {
-        pin = PinToFastCores(cpu_config->number_of_threads);
+        cpu_threads = cpu_config->number_of_threads;
+        if (!IsPixelTensorDevice()) {
+          pin = PinToFastCores(cpu_threads);
+        }
       }
     }
 
@@ -169,7 +173,11 @@ class EngineFactory {
       return absl::NotFoundError(absl::StrCat("Engine type not found: ",
                                               EngineTypeToString(engine_type)));
     }
-    return it->second(std::move(settings), input_prompt_as_hint);
+    // For the performance hint, which needs to know the CPU kernels' threads.
+    ScopedWorkerDiscovery discovery(cpu_threads);
+    auto engine = it->second(std::move(settings), input_prompt_as_hint);
+    if (engine.ok()) discovery.Finish();
+    return engine;
   };
 
   // Returns the singleton instance of the EngineFactory.

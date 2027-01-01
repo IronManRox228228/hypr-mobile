@@ -95,6 +95,7 @@ cc_library(
     hdrs = ["engine_factory.h"],
     deps = [
         ":cpu_affinity_utils",
+        ":decode_hint",
         ":engine_interface",
         ":engine_settings",
         "@com_google_absl//absl/functional:any_invocable",
@@ -143,6 +144,37 @@ cc_test(
     srcs = ["cpu_affinity_utils_test.cc"],
     deps = [
         ":cpu_affinity_utils",
+        "@com_google_googletest//:gtest_main",
+    ],
+)
+
+cc_library(
+    name = "decode_hint",
+    srcs = ["decode_hint.cc"],
+    hdrs = ["decode_hint.h"],
+    linkopts = select({
+        "@platforms//os:android": [
+            "-ldl",
+            "-llog",
+        ],
+        "//conditions:default": [],
+    }),
+    deps = [
+        "@com_google_absl//absl/log:absl_log",
+        "@com_google_absl//absl/strings",
+        "@com_google_absl//absl/strings:str_format",
+        "@com_google_absl//absl/strings:string_view",
+        "@com_google_absl//absl/time",
+        "//runtime/executor:prefill_report",
+    ],
+)
+
+cc_test(
+    name = "decode_hint_test",
+    srcs = ["decode_hint_test.cc"],
+    deps = [
+        ":decode_hint",
+        "@com_google_absl//absl/time",
         "@com_google_googletest//:gtest_main",
     ],
 )

@@ -72,7 +72,8 @@ absl::StatusOr<Responses> Decode(
     const SpeculativeDecodingConfig& speculative_decoding_config = {},
     absl::Span<const int> draft_token_ids = {},
     const std::vector<int>& thinking_empty_body_end_token_ids = {},
-    DecodeReport* absl_nullable decode_report = nullptr);
+    DecodeReport* absl_nullable decode_report = nullptr,
+    DecodeStepListener* absl_nullable step_listener = nullptr);
 
 absl::StatusOr<Responses> Score(
     LlmExecutor& executor, Tokenizer& tokenizer,

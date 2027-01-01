@@ -377,6 +377,42 @@ TEST_F(TasksTest, DecodeReportOfACancelledDecodeHoldsWhatWasDecoded) {
   EXPECT_EQ(report.timed_tokens, report.tokens - 1);
 }
 
+class RecordingStepListener : public DecodeStepListener {
+ public:
+  void OnDecodeStep(int tokens) override { steps.push_back(tokens); }
+  std::vector<int> steps;
+};
+
+TEST_F(TasksTest, DecodeTellsTheListenerAboutEveryToken) {
+  std::optional<BenchmarkInfo> benchmark_info;
+  std::vector<int> prefill_token_ids = {2, 90, 547, 58, 735, 210, 466, 2294};
+  ASSERT_OK_AND_ASSIGN(auto token_ids_buffer,
+                       tokenizer_->TokenIdsToTensorBuffer(prefill_token_ids));
+  ExecutorTextData text_data(std::move(token_ids_buffer));
+  ExecutorInputs inputs(std::move(text_data), std::nullopt, std::nullopt);
+  ASSERT_OK(Tasks::Prefill(*executor_, inputs, /*wait_for_completion=*/true,
+                           benchmark_info, random_state_));
+  StopTokenDetector stop_token_detector(1);
+  ASSERT_OK(stop_token_detector.AddStopTokenSequence({2294}));
+  absl::AnyInvocable<void(absl::StatusOr<Responses>)> callback = nullptr;
+  RecordingStepListener listener;
+
+  ASSERT_OK(Tasks::Decode(
+      *executor_, *tokenizer_, stop_token_detector, 1, benchmark_info,
+      /*sampler=*/nullptr, random_state_, RepetitionPenaltyConfig::Default(),
+      NoRepeatNgramConfig::Default(), SuppressTokensConfig::Default(),
+      /*constraint=*/nullptr, /*decoded_ids=*/std::nullopt, callback,
+      /*cancelled=*/nullptr,
+      /*max_output_tokens=*/std::numeric_limits<int>::max(),
+      /*thinking_token_budget=*/std::nullopt,
+      /*thinking_end_token_ids=*/{}, /*thinking_start_token_ids=*/{},
+      /*speculative_decoding_config=*/{}, /*draft_token_ids=*/{},
+      /*thinking_empty_body_end_token_ids=*/{}, /*decode_report=*/nullptr,
+      &listener));
+
+  EXPECT_THAT(listener.steps, ElementsAre(1, 1, 1, 1, 1, 1, 1, 1));
+}
+
 TEST_F(TasksTest, DecodeSucceed) {
   std::optional<BenchmarkInfo> benchmark_info;
 

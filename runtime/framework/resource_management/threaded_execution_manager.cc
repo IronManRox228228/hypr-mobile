@@ -56,6 +56,7 @@
 #include "runtime/components/stop_token_detector.h"
 #include "runtime/core/tasks.h"
 #include "runtime/engine/cpu_affinity_utils.h"
+#include "runtime/engine/decode_hint.h"
 #include "runtime/engine/engine.h"
 #include "runtime/engine/engine_settings.h"
 #include "runtime/engine/io_types.h"
@@ -1353,6 +1354,8 @@ absl::Status ThreadedExecutionManager::AddDecodeTask(
         callback(std::move(responses));
       };
     }
+    // Lasts as long as the decode. Null unless debug.hypr.hint is 1.
+    std::unique_ptr<DecodeHintSession> hint = StartDecodeHint();
     auto responses = Tasks::Decode(
         *llm_executor.value(), *tokenizer_, *session_info->stop_token_detector,
         num_output_candidates, session_info->benchmark_info, external_sampler,
@@ -1362,7 +1365,9 @@ absl::Status ThreadedExecutionManager::AddDecodeTask(
         cancelled.get(), max_output_tokens, thinking_token_budget,
         thinking_end_token_ids, thinking_start_token_ids,
         session_info->session_config.GetSpeculativeDecodingConfig(),
-        draft_token_ids, thinking_empty_body_end_token_ids, &decode_report);
+        draft_token_ids, thinking_empty_body_end_token_ids, &decode_report,
+        hint.get());
+    hint.reset();
     if (decode_report.tokens > 0) {
       session_info->last_decode_report = decode_report;
     }
