@@ -4,7 +4,6 @@ import android.app.Application
 import android.content.ComponentName
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.os.Looper
 import android.provider.Settings
 import android.view.View
 import android.view.ViewGroup
@@ -25,11 +24,11 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import com.google.ai.edge.gallery.ui.TestFrames
 import com.google.ai.edge.gallery.ui.hypr.HyprSheetHost
 import com.google.ai.edge.gallery.ui.hypr.HyprSheetRoot
 import com.google.ai.edge.gallery.ui.theme.GalleryTheme
 import java.io.File
-import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -107,7 +106,7 @@ class HfTokenBoxTest {
       .addActivityIfNotPresent(ComponentName(app, ComponentActivity::class.java))
     val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
     val activity = controller.get()
-    activity.setContent {
+    activity.setContent(parent = frames.recomposer) {
       GalleryTheme {
         HyprSheetRoot(Modifier.fillMaxSize()) {
           HyprSheetHost(Modifier.fillMaxSize()) {
@@ -127,9 +126,12 @@ class HfTokenBoxTest {
     assertTrue(field(activity).size.height / density >= 48)
     check(activity)
     controller.pause().stop().destroy()
+    frames.close()
   }
 
-  private fun idle() = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+  private val frames = TestFrames()
+
+  private fun idle() = frames.run()
 
   private fun composeRoot(view: View): ViewRootForTest? =
     view as? ViewRootForTest

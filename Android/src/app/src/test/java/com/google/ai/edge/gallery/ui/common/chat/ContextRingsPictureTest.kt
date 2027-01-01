@@ -4,7 +4,6 @@ import android.app.Application
 import android.content.ComponentName
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.os.Looper
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -21,11 +20,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.google.ai.edge.gallery.ui.TestFrames
 import com.google.ai.edge.gallery.ui.hypr.HyprSheetHost
 import com.google.ai.edge.gallery.ui.hypr.HyprSheetRoot
 import com.google.ai.edge.gallery.ui.theme.GalleryTheme
 import java.io.File
-import java.time.Duration
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -96,7 +95,8 @@ class ContextRingsPictureTest {
       .addActivityIfNotPresent(ComponentName(app, ComponentActivity::class.java))
     val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
     val activity = controller.get()
-    activity.setContent {
+    val frames = TestFrames()
+    activity.setContent(parent = frames.recomposer) {
       GalleryTheme {
         HyprSheetRoot(Modifier.fillMaxSize()) {
           HyprSheetHost(Modifier.fillMaxSize()) {
@@ -112,7 +112,7 @@ class ContextRingsPictureTest {
     // The values are read off the main thread.
     repeat(5) {
       Thread.sleep(100)
-      shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500))
+      frames.run()
     }
 
     val view = activity.window.decorView
@@ -121,5 +121,6 @@ class ContextRingsPictureTest {
     val folder = File("build/test-results/pictures").apply { mkdirs() }
     File(folder, name).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     controller.pause().stop().destroy()
+    frames.close()
   }
 }

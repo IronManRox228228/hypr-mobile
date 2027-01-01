@@ -4,7 +4,6 @@ import android.app.Application
 import android.content.ComponentName
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.os.Looper
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -20,9 +19,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.google.ai.edge.gallery.ui.TestFrames
 import com.google.ai.edge.gallery.ui.theme.GalleryTheme
 import java.io.File
-import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -79,7 +78,8 @@ class ScreenDotsPictureTest {
     val activity = controller.get()
     var shown by mutableStateOf(true)
     var sheet: SheetHost? = null
-    activity.setContent {
+    val frames = TestFrames()
+    activity.setContent(parent = frames.recomposer) {
       GalleryTheme {
         HyprSheetRoot(Modifier.fillMaxSize()) {
           HyprSheetHost(Modifier.fillMaxSize()) {
@@ -92,7 +92,7 @@ class ScreenDotsPictureTest {
         }
       }
     }
-    fun idle() = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2))
+    fun idle() = frames.run()
     fun tints(): Set<Int> {
       val host = sheet!!
       return List(host.sim.rows * host.sim.columns) {
@@ -114,5 +114,6 @@ class ScreenDotsPictureTest {
 
     assertEquals(setOf(-1), tints())
     controller.pause().stop().destroy()
+    frames.close()
   }
 }
