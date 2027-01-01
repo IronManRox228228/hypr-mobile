@@ -39,6 +39,8 @@ internal class FakeRuntime : LlmModelHelper {
   var seeded: List<Message> = listOf()
   var input = ""
   var reply = "Noted."
+  /** What loading an engine does. */
+  var onLoad: suspend (Model) -> Unit = {}
 
   override fun initialize(
     context: Context,
@@ -62,7 +64,10 @@ internal class FakeRuntime : LlmModelHelper {
     supportImage: Boolean,
     supportAudio: Boolean,
     onProgress: (String) -> Unit,
-  ): String? = null
+  ): String? {
+    onLoad(model)
+    return null
+  }
 
   override fun resetConversation(
     model: Model,
@@ -92,7 +97,10 @@ internal class FakeRuntime : LlmModelHelper {
     seeded = initialMessages
   }
 
-  override fun cleanUp(model: Model, onDone: () -> Unit) = onDone()
+  override fun cleanUp(model: Model, onDone: () -> Unit) {
+    model.instance = null
+    onDone()
+  }
 
   override fun runInference(
     model: Model,
@@ -123,7 +131,9 @@ internal class FakeSessions(var messages: List<ChatMessageProto> = listOf()) :
 
   override suspend fun getAllChatSessions(): List<ChatSessionProto> = all()
 
-  override suspend fun saveChatSession(session: ChatSessionProto) {}
+  override suspend fun saveChatSession(session: ChatSessionProto) {
+    if (session.sessionId == CHAT) messages = session.messagesList
+  }
 
   override suspend fun deleteChatSession(sessionId: String) {}
 
