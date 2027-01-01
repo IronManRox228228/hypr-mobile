@@ -1,0 +1,81 @@
+name: hypr-xnnpack
+
+# Runs third_party/xnnpack/fc4_check on an arm64 machine, against XNNPACK with
+# and without third_party/xnnpack/fc4.patch.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+    - npu-prefill
+    - npu-prefill-fc4
+    paths:
+    - 'third_party/xnnpack/**'
+    - 'WORKSPACE'
+    - '.github/workflows/hypr-xnnpack.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  fc4-check:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Fetch XNNPACK as WORKSPACE pins it
+        run: |
+          grep -q 'XNNPACK-3d9b1d60035b59d6808abe82ca1ae5bfc05df5a0' WORKSPACE
+          curl -sSfL -o xnnpack.zip \
+            https://github.com/google/XNNPACK/archive/3d9b1d60035b59d6808abe82ca1ae5bfc05df5a0.zip
+          echo "0624bd9f4546f9cceb6aea8bb90079dcac0a00cad2610725a68847aa5d907cec  xnnpack.zip" \
+            | sha256sum -c
+          for tree in original patched; do
+            mkdir "$tree"
+            unzip -q xnnpack.zip -d "$tree"
+            mv "$tree"/XNNPACK-* "$tree/src"
+            patch -d "$tree/src" -p1 --fuzz=0 < third_party/xnnpack/windows_arm64.patch
+          done
+          patch -d patched/src -p1 --fuzz=0 < third_party/xnnpack/fc4.patch
+
+      - name: Build
+        run: |
+          grep -q asimddp /proc/cpuinfo
+          # i8mm, SVE and SME are off so that the dot product kernels are
+          # chosen, as on a Cortex-A78.
+          for tree in original patched; do
+            cmake -S third_party/xnnpack/fc4_check -B "$tree/build" \
+              -DCMAKE_BUILD_TYPE=Release \
+              -DXNNPACK_SOURCE_DIR="$PWD/$tree/src" \
+              -DXNNPACK_ENABLE_ARM_I8MM=OFF \
+              -DXNNPACK_ENABLE_ARM_SVE=OFF \
+              -DXNNPACK_ENABLE_ARM_SVE2=OFF \
+              -DXNNPACK_ENABLE_ARM_SME=OFF \
+              -DXNNPACK_ENABLE_ARM_SME2=OFF \
+              -DXNNPACK_ENABLE_KLEIDIAI=OFF \
+              -DXNNPACK_BUILD_TESTS=OFF \
+              -DXNNPACK_BUILD_BENCHMARKS=OFF
+            cmake --build "$tree/build" --target fc4_check --parallel "$(nproc)"
+          done
+
+      - name: Check and compare
+        run: |
+          set -o pipefail
+          for tree in original patched; do
+            "$tree/build/fc4_check" "$tree" | tee "$tree.txt"
+          done
+          # Outputs, fingerprints, cache seeds and packed weights must not
+          # change. Only the chosen kernel rows may.
+          for tree in original patched; do
+            grep -E '^(fingerprint|pack|out) ' "$tree.txt" > "$tree.same"
+          done
+          diff original.same patched.same
+          for kind in fingerprint pack out; do
+            echo "$kind lines that match: $(grep -c "^$kind " patched.same)"
+          done
+          echo "Kernel rows that changed:"
+          diff <(grep '^rows ' original.txt) <(grep '^rows ' patched.txt) || true
