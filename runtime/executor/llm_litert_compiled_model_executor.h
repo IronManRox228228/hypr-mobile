@@ -493,12 +493,14 @@ class LlmLiteRtCompiledModelExecutorBase : public LlmExecutor {
       absl::string_view signature,
       absl::flat_hash_map<absl::string_view, TensorBuffer>& input_buffers,
       absl::flat_hash_map<absl::string_view, TensorBuffer>& output_buffers,
-      bool async);
+      bool async, CompiledModel* absl_nullable model = nullptr);
 
   // Returns a pass runner for the verifiers of the model (the draft
   // verifiers and the MTP drafter's) that starts their passes with
-  // `RunSignature()`.
-  LlmLiteRtVerifier::PassRunner CreateVerifyPassRunner();
+  // `RunSignature()`. The passes run on `model`, or without one on the model of
+  // the executor at that time.
+  LlmLiteRtVerifier::PassRunner CreateVerifyPassRunner(
+      CompiledModel* absl_nullable model = nullptr);
 
   // Binds zero-initialized LoRA weight buffers (and a populated
   // lora_param_tensor channel range) in `signature_name` when no LoRA is

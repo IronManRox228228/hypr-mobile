@@ -1314,7 +1314,9 @@ absl::Status LlmLiteRtCompiledModelExecutorBase::RunSignature(
     absl::string_view signature,
     absl::flat_hash_map<absl::string_view, TensorBuffer>& input_buffers,
     absl::flat_hash_map<absl::string_view, TensorBuffer>& output_buffers,
-    bool async) {
+    bool async, CompiledModel* absl_nullable model) {
+  CompiledModel& compiled_model =
+      model != nullptr ? *model : *compiled_model_;
   // Tracks whether the internal-only LoRA manager bound an active adapter so
   // OSS builds (where the block below is stripped) still bind zero buffers.
   bool bound_active_lora = false;
@@ -1335,11 +1337,11 @@ absl::Status LlmLiteRtCompiledModelExecutorBase::RunSignature(
     run_options.emplace(GetRunOptions());
   }
   if (async) {
-    LITERT_RETURN_IF_ERROR(compiled_model_->RunAsync(
+    LITERT_RETURN_IF_ERROR(compiled_model.RunAsync(
         signature, input_buffers, output_buffers, async, &*run_options));
   } else {
-    LITERT_RETURN_IF_ERROR(compiled_model_->Run(signature, input_buffers,
-                                                output_buffers, &*run_options));
+    LITERT_RETURN_IF_ERROR(compiled_model.Run(signature, input_buffers,
+                                              output_buffers, &*run_options));
   }
 
   if (post_graph_run_callback_) {
@@ -1354,12 +1356,13 @@ absl::Status LlmLiteRtCompiledModelExecutorBase::RunSignature(
 }
 
 LlmLiteRtVerifier::PassRunner
-LlmLiteRtCompiledModelExecutorBase::CreateVerifyPassRunner() {
+LlmLiteRtCompiledModelExecutorBase::CreateVerifyPassRunner(
+    CompiledModel* absl_nullable model) {
   using BufferMap = absl::flat_hash_map<absl::string_view, TensorBuffer>;
-  return [this](absl::string_view signature_key, BufferMap& input_buffers,
-                BufferMap& output_buffers) {
+  return [this, model](absl::string_view signature_key,
+                       BufferMap& input_buffers, BufferMap& output_buffers) {
     return RunSignature(signature_key, input_buffers, output_buffers,
-                        /*async=*/true);
+                        /*async=*/true, model);
   };
 }
 
@@ -1785,7 +1788,8 @@ void LlmLiteRtCompiledModelExecutorBase::SetUpNarrowVerify() {
             LlmLiteRtVerifier::Create(
                 env_, *narrow.model->model, "verify", executor_settings_,
                 embedding_lookup_.get(), per_layer_embedding_lookup_.get(),
-                executor_metadata_, CreateVerifyPassRunner()));
+                executor_metadata_,
+                CreateVerifyPassRunner(narrow.model->model.get())));
         return narrow;
       });
   // After the drafter and its width-4 verifier, so that those come first.
