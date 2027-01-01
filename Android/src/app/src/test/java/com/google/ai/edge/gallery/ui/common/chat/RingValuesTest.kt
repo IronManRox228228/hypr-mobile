@@ -29,6 +29,14 @@ class RingValuesTest {
   }
 
   @Test
+  fun anEstimateSaysAbout() {
+    val values = RingValues(tokens = 1210, tokenLimit = 2048, estimated = true)
+
+    assertEquals("about 1,210 of 2,048 tokens (59%)", values.contextText)
+    assertTrue("context about 59 percent" in values.spoken)
+  }
+
+  @Test
   fun unknownValuesStayUnknown() {
     val values = RingValues(memoryBytes = GB, tokens = 5)
 

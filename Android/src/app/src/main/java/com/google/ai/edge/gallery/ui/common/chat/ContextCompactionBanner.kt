@@ -49,7 +49,6 @@ import androidx.compose.material3.ButtonDefaults
 import com.google.ai.edge.gallery.ui.hypr.Card
 import androidx.compose.material3.CardDefaults
 import com.google.ai.edge.gallery.ui.hypr.Checkbox
-import com.google.ai.edge.gallery.ui.hypr.CircularProgressIndicator
 import com.google.ai.edge.gallery.ui.hypr.FilledTonalButton
 import androidx.compose.material3.Icon
 import com.google.ai.edge.gallery.ui.hypr.IconButton
@@ -293,12 +292,6 @@ fun ContextCompactionBanner(
               horizontalArrangement = Arrangement.Center,
               verticalAlignment = Alignment.CenterVertically,
             ) {
-              CircularProgressIndicator(
-                modifier = Modifier.size(18.dp),
-                strokeWidth = 2.dp,
-                color = MaterialTheme.colorScheme.primary,
-              )
-              Spacer(modifier = Modifier.width(10.dp))
               Text(
                 text = stringResource(R.string.compressing_context),
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),

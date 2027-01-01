@@ -1,5 +1,7 @@
 package com.google.ai.edge.gallery.ui.common.chat
 
+import com.google.ai.edge.gallery.agent.sessions.CompactionMemory
+import com.google.ai.edge.gallery.agent.sessions.TokenEstimate
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -16,6 +18,8 @@ data class RingValues(
   val tokens: Int? = null,
   val tokenLimit: Int? = null,
   val npuReads: Boolean = false,
+  /** Whether [tokens] is an estimate, as it is until the engine has read the chat. */
+  val estimated: Boolean = false,
 ) {
   val memory: Share?
     get() = share(memoryBytes, totalMemoryBytes)
@@ -45,19 +49,27 @@ data class RingValues(
   val contextText: String?
     get() =
       context?.let {
-        String.format(Locale.US, "%,d of %,d tokens (%d%%)", tokens, tokenLimit, it.percent)
+        String.format(
+          Locale.US,
+          "%s%,d of %,d tokens (%d%%)",
+          if (estimated) "about " else "",
+          tokens,
+          tokenLimit,
+          it.percent,
+        )
       }
 
   /** One sentence for screen readers. */
   val spoken: String
     get() {
-      fun of(share: Share?) =
+      fun of(share: Share?, about: String = "") =
         when {
           share == null -> "not available"
-          share.isHigh -> "${share.percent} percent, high"
-          else -> "${share.percent} percent"
+          share.isHigh -> "$about${share.percent} percent, high"
+          else -> "$about${share.percent} percent"
         }
-      return "Memory ${of(memory)}, context ${of(context)}. Opens details."
+      val about = if (estimated) "about " else ""
+      return "Memory ${of(memory)}, context ${of(context, about)}. Opens details."
     }
 
   /** [part] of [whole]. */
@@ -107,4 +119,29 @@ internal suspend fun readRings(
     show(read())
     if (repeat) delay(1000)
   } while (repeat)
+}
+
+/**
+ * The tokens the model is given while the engine cannot say: after a compaction what that left, and
+ * otherwise an estimate of the system prompt and the whole chat.
+ */
+internal fun estimatedContext(
+  sessionId: String?,
+  modelName: String,
+  systemPrompt: String,
+  messages: List<ChatMessage>,
+): Int {
+  sessionId?.let { CompactionMemory.state(it) }?.let { return it.contextTokens }
+  val texts =
+    listOf(systemPrompt) +
+      messages.mapNotNull {
+        when {
+          it.side == ChatSide.SYSTEM -> null
+          it is ChatMessageText -> it.content
+          it is ChatMessageFile -> it.content
+          else -> null
+        }
+      }
+  val tokens = texts.filter { it.isNotBlank() }.sumOf { TokenEstimate.message(it) }
+  return kotlin.math.ceil(tokens * CompactionMemory.scale(modelName)).toInt()
 }

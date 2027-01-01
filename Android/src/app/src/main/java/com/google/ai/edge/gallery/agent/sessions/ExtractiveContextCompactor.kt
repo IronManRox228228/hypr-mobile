@@ -1,0 +1,201 @@
+package com.google.ai.edge.gallery.agent.sessions
+
+import android.util.Log
+import com.google.ai.edge.gallery.data.ChatSessionRepository
+import com.google.ai.edge.gallery.data.ConfigKeys
+import com.google.ai.edge.gallery.data.DEFAULT_MAX_TOKEN
+import com.google.ai.edge.gallery.data.Model
+import com.google.ai.edge.gallery.proto.ChatMessageProto
+import com.google.ai.edge.gallery.proto.ChatSideProto
+import com.google.ai.edge.gallery.runtime.LlmConversationInstance
+import com.google.ai.edge.gallery.runtime.runtimeHelper
+import com.google.ai.edge.litertlm.Contents
+import com.google.ai.edge.litertlm.Message
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+
+private const val TAG = "HYPR"
+private const val TRIGGER_RATIO = 0.75
+private const val TARGET_RATIO = 0.45
+private const val TOKENS_PER_TOOL = 64
+
+/** A stored message as text, or null for one the model never saw. */
+internal fun toEntry(message: ChatMessageProto): Entry? {
+  val user =
+    when (message.side) {
+      ChatSideProto.CHAT_SIDE_USER -> true
+      ChatSideProto.CHAT_SIDE_MODEL -> false
+      else -> return null
+    }
+  return when (message.messageType) {
+    "TEXT",
+    "FILE" -> Entry(user, message.seededContent)
+    "IMAGE" -> Entry(user, "[image]")
+    "AUDIO_CLIP" -> Entry(user, "[audio clip]")
+    else -> null
+  }
+}
+
+/**
+ * Compacts and gives the conversation the result, unless cancelled on the way. Returns null when
+ * there is nothing to shorten.
+ */
+internal suspend fun compactAndReset(
+  entries: List<Entry>,
+  budget: Int,
+  onStart: () -> Unit,
+  reset: (List<Entry>) -> Unit,
+): Compacted? {
+  val compacted = Compaction.compact(entries, budget)
+  if (!compacted.changed) return null
+  onStart()
+  currentCoroutineContext().ensureActive()
+  reset(compacted.history)
+  return compacted
+}
+
+/** Numbers as ranges, such as "0-3,7", to keep a log line short. */
+internal fun ranges(ids: List<Int>): String {
+  val parts = mutableListOf<String>()
+  var i = 0
+  while (i < ids.size) {
+    var j = i
+    while (j + 1 < ids.size && ids[j + 1] == ids[j] + 1) j++
+    parts += if (i == j) "${ids[i]}" else "${ids[i]}-${ids[j]}"
+    i = j + 1
+  }
+  return parts.joinToString(",")
+}
+
+/**
+ * [ContextCompactor] that shortens the stored chat by rules alone, with no call to the model. Only
+ * what the model is given shrinks. It starts from the whole stored chat every time.
+ */
+@Singleton
+class ExtractiveContextCompactor
+@Inject
+constructor(private val chatSessionRepository: ChatSessionRepository) : ContextCompactor {
+
+  override val algorithm: ContextCompactionAlgorithm = ContextCompactionAlgorithm.EXTRACTIVE
+
+  override val estimatesUnprefilled: Boolean = true
+
+  override suspend fun compactContextIfNeeded(
+    sessionId: String,
+    model: Model,
+    sessionConfig: SessionConfig?,
+    onCompactionStart: (() -> Unit)?,
+    force: Boolean,
+  ): CompactionResult =
+    compactContextReportingSize(sessionId, model, sessionConfig, onCompactionStart, force).result
+
+  override suspend fun compactContextReportingSize(
+    sessionId: String,
+    model: Model,
+    sessionConfig: SessionConfig?,
+    onCompactionStart: (() -> Unit)?,
+    force: Boolean,
+  ): CompactionReport {
+    val started = System.nanoTime()
+    val notNeeded = CompactionReport(CompactionResult.NOT_NEEDED)
+    val instance = model.instance as? LlmConversationInstance ?: return notNeeded
+    val limit = limit(model, instance)
+    if (limit <= 0) return notNeeded
+
+    val entries =
+      chatSessionRepository
+        .getAllChatSessions()
+        .firstOrNull { it.sessionId == sessionId }
+        ?.messagesList
+        .orEmpty()
+        .mapNotNull(::toEntry)
+    val systemInstruction = sessionConfig?.systemInstruction
+    val tools = sessionConfig?.tools ?: emptyList()
+    val systemText = systemInstruction?.toString().orEmpty()
+    val overhead =
+      (if (systemText.isEmpty()) 0 else TokenEstimate.message(systemText)) +
+        tools.size * TOKENS_PER_TOOL
+
+    // What the engine holds now, to see how far the estimate is out.
+    val count = tokenCount(instance)
+    val state = CompactionMemory.state(sessionId)
+    val held =
+      if (state == null) overhead + Compaction.cost(entries)
+      else state.contextEstimate + Compaction.cost(entries.drop(state.entryCount))
+    if (count > 0) CompactionMemory.noteScale(model.name, count, held)
+    val scale = CompactionMemory.scale(model.name)
+    val before =
+      if (count > 0) count else ceil((overhead + Compaction.cost(entries)) * scale).toInt()
+    if (!force && before <= limit * TRIGGER_RATIO) return notNeeded
+
+    val budget = floor(limit * TARGET_RATIO / scale).toInt() - overhead
+    val compacted =
+      compactAndReset(entries, budget, { onCompactionStart?.invoke() }) { history ->
+        model.runtimeHelper.resetConversationOrThrow(
+          model = model,
+          supportImage = sessionConfig?.supportImage ?: false,
+          supportAudio = sessionConfig?.supportAudio ?: false,
+          systemInstruction = systemInstruction,
+          tools = tools,
+          enableConversationConstrainedDecoding =
+            sessionConfig?.enableConversationConstrainedDecoding ?: false,
+          initialMessages =
+            history.map {
+              if (it.user) Message.user(Contents.of(it.text))
+              else Message.model(Contents.of(it.text))
+            },
+        )
+      } ?: return notNeeded
+
+    val after =
+      CompactionMemory.State(
+        dropped = compacted.dropped,
+        contextEstimate = overhead + Compaction.cost(compacted.history),
+        entryCount = entries.size,
+        scale = scale,
+      )
+    CompactionMemory.put(sessionId, after)
+    Log.i(
+      TAG,
+      "Compacted: tokens $before to about ${after.contextTokens} of $limit, " +
+        "${(System.nanoTime() - started) / 1_000_000} ms, " +
+        "kept ${compacted.keptIds.size} units [${ranges(compacted.keptIds)}], " +
+        "dropped ${compacted.dropped.size} [${ranges(compacted.dropped.map { it.id })}], " +
+        "newest turn cut: ${compacted.cut}",
+    )
+    return CompactionReport(
+      result = CompactionResult.COMPACTED,
+      compactedCharCount = compacted.history.sumOf { it.text.length },
+      tokensBefore = before,
+      tokensAfter = after.contextTokens,
+    )
+  }
+
+  override fun isTokenLimitReached(
+    sessionId: String,
+    model: Model,
+    sessionConfig: SessionConfig?,
+  ): Boolean {
+    val instance = model.instance as? LlmConversationInstance ?: return false
+    val limit = limit(model, instance)
+    return limit > 0 && tokenCount(instance) > limit * TRIGGER_RATIO
+  }
+
+  private fun limit(model: Model, instance: LlmConversationInstance): Int =
+    instance.contextLimit
+      ?: model.getIntConfigValue(key = ConfigKeys.MAX_TOKENS, defaultValue = DEFAULT_MAX_TOKEN)
+
+  private fun tokenCount(instance: LlmConversationInstance): Int =
+    try {
+      instance.getTokenCount()
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      0
+    }
+}

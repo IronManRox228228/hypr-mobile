@@ -36,14 +36,14 @@ internal object SessionsModule {
   fun provideLlmSessionManager(
     @ApplicationContext context: Context,
     chatSessionRepository: ChatSessionRepository,
-    summarizationContextCompactor: SummarizationContextCompactor,
+    extractiveContextCompactor: ExtractiveContextCompactor,
     truncationContextCompactor: TruncationContextCompactor,
     @IoDispatcher ioDispatcher: CoroutineDispatcher,
   ): LlmSessionManager {
     return DefaultLlmSessionManager(
       context = context,
       chatSessionRepository = chatSessionRepository,
-      contextCompactor = summarizationContextCompactor,
+      contextCompactor = extractiveContextCompactor,
       ioDispatcher = ioDispatcher,
       fallbackContextCompactor = truncationContextCompactor,
     )

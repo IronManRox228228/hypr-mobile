@@ -36,6 +36,7 @@ enum class CompactionResult {
 enum class ContextCompactionAlgorithm(val value: String) {
   SUMMARIZATION("summarization"),
   TRUNCATION("truncation"),
+  EXTRACTIVE("extractive"),
 }
 
 /** Source reason that triggered conversation context compaction. */
@@ -53,7 +54,13 @@ enum class ContextCompactionSource(val value: String) {
  *   with (e.g. the generated summary, or the kept messages), or `null` if the conversation was not
  *   compacted or the compactor does not report it.
  */
-data class CompactionReport(val result: CompactionResult, val compactedCharCount: Int? = null)
+data class CompactionReport(
+  val result: CompactionResult,
+  val compactedCharCount: Int? = null,
+  /** Tokens in the model's context before, and about how many after, where known. */
+  val tokensBefore: Int? = null,
+  val tokensAfter: Int? = null,
+)
 
 /**
  * Sizes of the conversation context before and after a context compaction.
@@ -82,6 +89,8 @@ data class ContextCompactionOutcome(
   val algorithm: ContextCompactionAlgorithm,
   val source: ContextCompactionSource,
   val sizes: ContextCompactionSizes? = null,
+  val tokensBefore: Int? = null,
+  val tokensAfter: Int? = null,
 )
 
 /** Name used in the attached file prompt when the file has no name. */

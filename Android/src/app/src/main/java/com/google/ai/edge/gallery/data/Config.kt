@@ -177,8 +177,11 @@ open class Config(
   open val needReinitialization: Boolean = true,
 ) {
   companion object {
-    /** Returns whether the context compaction feature is enabled via feature flags. */
-    fun isContextCompactEnabled(): Boolean = false
+    /**
+     * Returns whether the context compaction feature is enabled via feature flags. Models run by
+     * AICore are left out where this is used.
+     */
+    fun isContextCompactEnabled(): Boolean = true
 
     /** Creates the configuration setting for automatic context compaction. */
     fun createAutoContextCompactConfig(): Config =

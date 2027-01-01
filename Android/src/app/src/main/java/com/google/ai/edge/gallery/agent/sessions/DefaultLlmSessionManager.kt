@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.agent.sessions
 
+import com.google.ai.edge.gallery.runtime.LlmConversationInstance
 import android.content.Context
 import android.graphics.Bitmap
 import android.util.Log
@@ -186,6 +187,8 @@ constructor(
       sessionMutex(sessionId).withLock {
         activeSessionIdRef.set(sessionId)
         Log.d(TAG, "Resetting session $sessionId on model ${config.model.name}")
+        // The conversation starts again from what it is given here.
+        CompactionMemory.forget(sessionId)
 
         ensureModelInitialized(config.model, "resetSession")
 
@@ -227,6 +230,7 @@ constructor(
       Log.d(TAG, "Deleting session $sessionId")
       sessionConfigs.remove(sessionId)
       sessionMutexes.remove(sessionId)
+      CompactionMemory.forget(sessionId)
       chatSessionRepository.deleteChatSession(sessionId)
       feedbackLinks.remove(sessionId)
 
@@ -250,6 +254,7 @@ constructor(
       sessionConfigs.clear()
       sessionMutexes.clear()
       feedbackLinks.clear()
+      CompactionMemory.clear()
 
       val files = context.cacheDir.listFiles()
       files?.forEach { file ->
@@ -391,16 +396,61 @@ constructor(
       onError("Model not initialized.")
       return
     }
+    // In a compacted chat, what was dropped and is asked about goes ahead of the new message.
+    var addedTokens = 0
+    val sent =
+      CompactionMemory.withLookup(sessionId, input) { added ->
+        addedTokens = added.sumOf { TokenEstimate.of(it.text) }
+        Log.i(
+          "HYPR",
+          "Lookup added ${added.size} units [${added.joinToString(",") { it.id.toString() }}], " +
+            "about $addedTokens tokens",
+        )
+      }
     model.runtimeHelper.runInference(
       model = model,
-      input = input,
+      input = sent,
       images = images,
       audioClips = audioClips,
       extraContext = extraContext,
-      resultListener = resultListener,
+      resultListener = checkingEstimate(sessionId, model, sent, resultListener),
       cleanUpListener = cleanUpListener,
       onError = onError,
     )
+  }
+
+  /**
+   * For the first reply after a compaction, [listener] with a look at how far the estimate of the
+   * context was from the engine's count.
+   */
+  private fun checkingEstimate(
+    sessionId: String,
+    model: Model,
+    sent: String,
+    listener: ResultListener,
+  ): ResultListener {
+    val state = CompactionMemory.state(sessionId)
+    if (state == null || state.checked) return listener
+    val reply = StringBuilder()
+    return { partialResult, done, partialThinking ->
+      reply.append(partialResult)
+      if (done && !state.checked) {
+        state.checked = true
+        val estimate =
+          state.contextEstimate +
+            TokenEstimate.message(sent) +
+            TokenEstimate.message(reply.toString())
+        val count =
+          try {
+            (model.instance as? LlmConversationInstance)?.getTokenCount() ?: 0
+          } catch (e: Exception) {
+            0
+          }
+        CompactionMemory.noteScale(model.name, count, estimate)
+        Log.i("HYPR", "Estimate check: estimated $estimate tokens, the engine counts $count")
+      }
+      listener(partialResult, done, partialThinking)
+    }
   }
 
   private data class InternalCompactionResult(
@@ -488,12 +538,17 @@ constructor(
                     contextCompactor?.algorithm ?: ContextCompactionAlgorithm.SUMMARIZATION,
                   source = source,
                   sizes = compactionSizes(sessionId, primaryReport.compactedCharCount),
+                  tokensBefore = primaryReport.tokensBefore,
+                  tokensAfter = primaryReport.tokensAfter,
                 ),
             )
           }
           // Let the fallback compactor evaluate its own threshold, e.g. by estimating the token
           // usage of a session that has not been prefilled yet.
           CompactionResult.NOT_NEEDED -> {
+            if (contextCompactor?.estimatesUnprefilled == true) {
+              return@withLock InternalCompactionResult(CompactionResult.NOT_NEEDED)
+            }
             val fallbackReport =
               runCompactor(
                 compactor = fallbackContextCompactor,
@@ -522,6 +577,7 @@ constructor(
           // fallback compactor to compact even if usage is below the fallback's own threshold.
           CompactionResult.FAILED -> {
             Log.w(TAG, "Primary context compaction failed for session $sessionId; falling back.")
+            CompactionMemory.forget(sessionId)
             val fallbackReport =
               runCompactor(
                 compactor = fallbackContextCompactor,

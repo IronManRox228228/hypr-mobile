@@ -116,6 +116,9 @@ data class LlmModelInstance(
 
   override fun getTokenCount(): Int = conversation?.getTokenCount() ?: 0
 
+  override val contextLimit: Int?
+    get() = maxTokens
+
   override fun sendMessage(prompt: String, maxOutputTokens: Int?): Message =
     requireConversation().sendMessage(prompt, maxOutputToken = maxOutputTokens)
 }

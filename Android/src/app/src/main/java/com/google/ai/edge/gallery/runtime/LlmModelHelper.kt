@@ -52,6 +52,10 @@ interface LlmConversationInstance {
   /** Returns the current token count in the active conversation's KV cache. */
   fun getTokenCount(): Int
 
+  /** The most tokens the loaded engine's context holds, or null if not known. */
+  val contextLimit: Int?
+    get() = null
+
   /**
    * Sends a synchronous prompt to the active conversation and returns the generated [Message].
    *

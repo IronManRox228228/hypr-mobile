@@ -28,6 +28,13 @@ interface ContextCompactor {
     get() = ContextCompactionAlgorithm.SUMMARIZATION
 
   /**
+   * Whether this compactor also judges a conversation that the engine has not read yet. If it does,
+   * its [CompactionResult.NOT_NEEDED] stands and no fallback is asked.
+   */
+  val estimatesUnprefilled: Boolean
+    get() = false
+
+  /**
    * Inspects the model's active conversation token count and compacts context if token budget
    * thresholds are exceeded.
    *

@@ -321,13 +321,25 @@ fun ChatView(
                         isAutoCompactEnabled && task.isContextCompactSupported(selectedModel),
                       read = {
                         val reading = LlmChatModelHelper.contextReading(selectedModel)
+                        val counted =
+                          knownTokens(
+                            reading?.tokens,
+                            hasText || curSystemPrompt.isNotBlank(),
+                          )
+                        // The engine has read nothing yet, so the size is estimated.
+                        val estimate =
+                          if (counted != null || reading == null) null
+                          else
+                            estimatedContext(
+                              sessionId = runCatching { viewModel.currentSessionId }.getOrNull(),
+                              modelName = selectedModel.name,
+                              systemPrompt = curSystemPrompt,
+                              messages = messages.orEmpty(),
+                            )
                         readMemory(context)
                           .copy(
-                            tokens =
-                              knownTokens(
-                                reading?.tokens,
-                                hasText || curSystemPrompt.isNotBlank(),
-                              ),
+                            tokens = counted ?: estimate,
+                            estimated = estimate != null,
                             tokenLimit = reading?.limit,
                             npuReads = reading?.npuReads == true,
                           )

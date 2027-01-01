@@ -577,7 +577,8 @@ class DefaultDataStoreRepository(
   override fun readAutoContextCompact(taskId: String): Boolean {
     return runBlocking {
       val settings = dataStore.data.first()
-      settings.autoContextCompactByTaskMap[taskId] ?: false
+      // On unless the user turned it off.
+      settings.autoContextCompactByTaskMap[taskId] ?: true
     }
   }
 

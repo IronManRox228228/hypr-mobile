@@ -16,6 +16,7 @@
 
 package com.google.ai.edge.gallery.ui.common.chat
 
+import java.util.Locale
 import android.os.Bundle
 import android.util.Log
 import androidx.annotation.VisibleForTesting
@@ -68,6 +69,13 @@ enum class ContextCompactionTriggerType(val value: String) {
 enum class AutoCompactionEnableSource(val value: String) {
   BANNER("banner"),
   SETTINGS("settings"),
+}
+
+/** What the chat says after a compaction, or null when the token counts are not known. */
+internal fun compactionNote(outcome: ContextCompactionOutcome): String? {
+  val before = outcome.tokensBefore ?: return null
+  val after = outcome.tokensAfter ?: return null
+  return String.format(Locale.US, "Compressed: %,d to about %,d tokens", before, after)
 }
 
 /**
@@ -702,6 +710,7 @@ abstract class ChatViewModel(
           model = model,
           index = dividerIndex,
           algorithm = outcome.algorithm,
+          tokens = compactionNote(outcome),
         )
         setContextCompactionStatus(model, ContextCompactionStatus.IDLE)
         onSuccess()
@@ -775,10 +784,12 @@ abstract class ChatViewModel(
     model: Model,
     index: Int?,
     algorithm: ContextCompactionAlgorithm,
+    tokens: String? = null,
   ) {
     val divider =
       ChatMessageDivider(
-        textResId = R.string.context_compressed_success,
+        textResId = if (tokens == null) R.string.context_compressed_success else 0,
+        text = tokens.orEmpty(),
         compactionAlgorithm = algorithm,
       )
     if (index == null) {
