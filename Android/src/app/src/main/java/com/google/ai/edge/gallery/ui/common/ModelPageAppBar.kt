@@ -67,6 +67,7 @@ import com.google.ai.edge.gallery.customtasks.xrlanguageteacher.models.xrTeacher
 import com.google.ai.edge.gallery.data.BuiltInTaskId
 import com.google.ai.edge.gallery.data.Config
 import com.google.ai.edge.gallery.data.ConfigKeys
+import com.google.ai.edge.gallery.data.DraftGuesses
 import com.google.ai.edge.gallery.data.Model
 import com.google.ai.edge.gallery.data.SpeculativeDecodingSwitch
 import com.google.ai.edge.gallery.data.ModelCapability
@@ -422,7 +423,9 @@ fun TaskConfigDialog(
           !supportsSpeculativeDecoding ||
             !task.allowCapability(ModelCapability.SPECULATIVE_DECODING, model)
         ) {
-          removeIf { it.key == ConfigKeys.ENABLE_SPECULATIVE_DECODING }
+          removeIf {
+            it.key == ConfigKeys.ENABLE_SPECULATIVE_DECODING || it.key == ConfigKeys.DRAFT_GUESSES
+          }
         }
         if (task.isContextCompactSupported(model)) {
           if (none { it.key == ConfigKeys.ENABLE_AUTO_CONTEXT_COMPACT }) {
@@ -464,37 +467,14 @@ fun TaskConfigDialog(
       // Hide config dialog.
       onDismissed()
       speculativeSwitch.save(curConfigValues)
+      DraftGuesses.save(model.name, curConfigValues)
 
       // Check if the configs are changed or not. Also check if the model needs to be
       // re-initialized.
-      var same = true
-      var modelConfigChanged = false
-      var needReinitialization = false
-      for (config in modelConfigs) {
-        val key = config.key.label
-        val oldValue =
-          convertValueToTargetType(
-            value = dialogInitialValues[key] ?: config.defaultValue,
-            valueType = config.valueType,
-          )
-        val newValue =
-          convertValueToTargetType(
-            value = curConfigValues[key] ?: config.defaultValue,
-            valueType = config.valueType,
-          )
-        if (oldValue != newValue) {
-          same = false
-          if (config.key != ConfigKeys.ENABLE_AUTO_CONTEXT_COMPACT) {
-            modelConfigChanged = true
-          }
-          if (config.needReinitialization) {
-            needReinitialization = true
-          }
-          if (modelConfigChanged && needReinitialization) {
-            break
-          }
-        }
-      }
+      val change = compareConfigValues(modelConfigs, dialogInitialValues, curConfigValues)
+      val same = change.same
+      val modelConfigChanged = change.modelConfigChanged
+      val needReinitialization = change.needReinitialization
       val systemPromptChanged = newSystemPrompt != oldSystemPrompt
 
       if (modelConfigChanged || systemPromptChanged) {
@@ -560,5 +540,36 @@ fun TaskConfigDialog(
     audioUiState = audioUiState,
     audioActions = audioActions,
     initialTab = initialTab,
+  )
+}
+
+/** What confirming the settings dialog changes. */
+internal data class ConfigChange(
+  val same: Boolean,
+  val modelConfigChanged: Boolean,
+  val needReinitialization: Boolean,
+)
+
+internal fun compareConfigValues(
+  configs: List<Config>,
+  oldValues: Map<String, Any>,
+  newValues: Map<String, Any>,
+): ConfigChange {
+  val changed =
+    configs.filter { config ->
+      val key = config.key.label
+      convertValueToTargetType(
+        value = oldValues[key] ?: config.defaultValue,
+        valueType = config.valueType,
+      ) !=
+        convertValueToTargetType(
+          value = newValues[key] ?: config.defaultValue,
+          valueType = config.valueType,
+        )
+    }
+  return ConfigChange(
+    same = changed.isEmpty(),
+    modelConfigChanged = changed.any { it.key != ConfigKeys.ENABLE_AUTO_CONTEXT_COMPACT },
+    needReinitialization = changed.any { it.needReinitialization },
   )
 }

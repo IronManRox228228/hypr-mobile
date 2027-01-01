@@ -106,6 +106,8 @@ object ConfigKeys {
       "Enable speculative decoding",
       R.string.config_label_enable_speculative_decoding,
     )
+  val DRAFT_GUESSES =
+    ConfigKey("draft_guesses", "Guesses per round", R.string.config_label_draft_guesses)
   val ENABLE_AUTO_CONTEXT_COMPACT =
     ConfigKey(
       "enable_auto_context_compact",
@@ -293,11 +295,15 @@ class SegmentedButtonConfig(
   override val defaultValue: String,
   val options: List<String>,
   val allowMultiple: Boolean = false,
+  override val needReinitialization: Boolean = true,
+  /** Whether the row can be used, given the values the dialog shows. */
+  val enabledWhen: (Map<String, Any>) -> Boolean = { true },
 ) :
   Config(
     type = ConfigEditorType.SEGMENTED_BUTTON,
     key = key,
     defaultValue = defaultValue,
+    needReinitialization = needReinitialization,
     // The emitted value will be comma-separated labels when allowMultiple=true.
     valueType = ValueType.STRING,
   )
@@ -472,6 +478,15 @@ fun createLlmChatConfigs(
   if (supportSpeculativeDecoding) {
     configs.add(
       BooleanSwitchConfig(key = ConfigKeys.ENABLE_SPECULATIVE_DECODING, defaultValue = false)
+    )
+    configs.add(
+      SegmentedButtonConfig(
+        key = ConfigKeys.DRAFT_GUESSES,
+        defaultValue = DraftGuesses.AUTO,
+        options = DraftGuesses.OPTIONS,
+        needReinitialization = false,
+        enabledWhen = DraftGuesses::applies,
+      )
     )
   }
   return configs

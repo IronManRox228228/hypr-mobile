@@ -312,6 +312,10 @@ data class Model(
     for (config in this.configs) {
       configValues[config.key.label] = config.defaultValue
     }
+    val guesses = ConfigKeys.DRAFT_GUESSES.label
+    if (guesses in configValues) {
+      configValues[guesses] = DraftGuesses.choice(name)
+    }
     this.configValues = configValues
     val speculative = ConfigKeys.ENABLE_SPECULATIVE_DECODING.label
     if (speculative in configValues) {

@@ -816,9 +816,14 @@ fun SegmentedButtonRow(
   // Read from the values every time, so that "Restore default" shows.
   val selectedOptions = (values[config.key.label] as String).split(",")
   val selectionStates = config.options.map { it in selectedOptions }
+  val enabled = config.enabledWhen(values)
 
   Column(modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
-    Text(stringResource(config.key.labelRes), style = MaterialTheme.typography.titleSmall)
+    Text(
+      stringResource(config.key.labelRes),
+      style = MaterialTheme.typography.titleSmall,
+      color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.38f),
+    )
     MultiChoiceSegmentedButtonRow {
       config.options.forEachIndexed { index, label ->
         SegmentedButton(
@@ -846,6 +851,7 @@ fun SegmentedButtonRow(
             onChanged(config.key)
           },
           checked = selectionStates[index],
+          enabled = enabled,
           label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false) },
         )
       }

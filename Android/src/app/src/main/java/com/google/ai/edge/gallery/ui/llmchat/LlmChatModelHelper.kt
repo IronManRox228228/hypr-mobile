@@ -29,6 +29,7 @@ import com.google.ai.edge.gallery.common.metrics.asSession
 import com.google.ai.edge.gallery.data.Accelerator
 import com.google.ai.edge.gallery.data.ConfigKeys
 import com.google.ai.edge.gallery.data.DEFAULT_MAX_TOKEN
+import com.google.ai.edge.gallery.data.DraftGuesses
 import com.google.ai.edge.gallery.data.DEFAULT_TEMPERATURE
 import com.google.ai.edge.gallery.data.DEFAULT_TOPK
 import com.google.ai.edge.gallery.data.DEFAULT_TOPP
@@ -322,14 +323,15 @@ object LlmChatModelHelper : LlmModelHelper {
           } catch (_: Exception) {}
           throw e
         }
-      model.markInitialized(
+      finishLoad(
+        model,
         LlmModelInstance(
           engine = engine,
           conversation = conversation,
           metricsTracker = metricsTracker,
           npuFiles = npuFiles,
           maxTokens = maxTokens,
-        )
+        ),
       )
     } catch (e: Exception) {
       val errorMsg = cleanUpMediapipeTaskErrorMessage(e.message ?: "Unknown error")
@@ -339,6 +341,12 @@ object LlmChatModelHelper : LlmModelHelper {
     }
     metricsTracker.onModelInitialized()
     return null
+  }
+
+  /** Marks [model] loaded and gives the engine the settings that a load does not carry. */
+  internal fun finishLoad(model: Model, instance: LlmModelInstance) {
+    model.markInitialized(instance)
+    DraftGuesses.sendFor(model)
   }
 
   override fun resetConversation(
@@ -635,6 +643,8 @@ object LlmChatModelHelper : LlmModelHelper {
       onError("LlmModelInstance is not initialized.")
       return
     }
+    // Another model may have been given its own value since this one loaded.
+    DraftGuesses.sendFor(model)
 
     // Set listener.
     if (!cleanUpListeners.containsKey(model.name)) {
