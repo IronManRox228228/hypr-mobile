@@ -32,6 +32,7 @@
 #include "absl/status/status_macros.h"  // from @com_google_absl
 #include "absl/status/statusor.h"  // from @com_google_absl
 #include "absl/strings/str_cat.h"  // from @com_google_absl
+#include "absl/strings/str_format.h"  // from @com_google_absl
 #include "absl/strings/string_view.h"  // from @com_google_absl
 #include "absl/time/clock.h"  // from @com_google_absl
 #include "absl/time/time.h"  // from @com_google_absl
@@ -70,8 +71,37 @@
 #include "support/tokenizer/buffered_streaming_detokenizer.h"
 #include "tflite/types/half.h"  // from @litert
 
+#if defined(__ANDROID__)
+#include <android/log.h>
+#endif  // defined(__ANDROID__)
+
 namespace litert::lm::Tasks {
 namespace {
+
+// Adds per-round averages of one decode's speculative rounds to the decode
+// report in the log. `before` holds the executor's stats when the decode
+// started. Does nothing if the decode ran no speculative round.
+void LogSpeculativeRounds(const ExecutorStats& before,
+                          const ExecutorStats& after) {
+  const int64_t rounds = after.mtp_rounds() - before.mtp_rounds();
+  if (rounds <= 0) return;
+  const double draft_ms = absl::ToDoubleMilliseconds(
+      after.mtp_drafting_time() - before.mtp_drafting_time());
+  const double verify_ms = absl::ToDoubleMilliseconds(
+      after.mtp_verify_time() - before.mtp_verify_time());
+  const std::string message = absl::StrFormat(
+      "Decode report: %d speculative rounds, %d of %d drafts accepted, per "
+      "round draft %.2f ms and verify %.2f ms",
+      rounds,
+      after.mtp_num_accepted_tokens() - before.mtp_num_accepted_tokens(),
+      after.mtp_num_draft_tokens() - before.mtp_num_draft_tokens(),
+      draft_ms / rounds, verify_ms / rounds);
+  ABSL_LOG(INFO) << message;
+#if defined(__ANDROID__)
+  // The app's native log level hides the line above.
+  __android_log_write(ANDROID_LOG_INFO, "HYPR", message.c_str());
+#endif  // defined(__ANDROID__)
+}
 
 // Converts a span of fp16 values to a vector of fp32 values.
 // TODO: b/499304966 - move this to a common util file and add tests.
@@ -891,6 +921,10 @@ absl::StatusOr<Responses> Decode(
   std::optional<absl::Time> first_step_time;
   int first_step_tokens = 0;
   int listened_step = executor_step_before_decode;
+  const ExecutorStats stats_before_decode =
+      decode_report != nullptr
+          ? executor.GetExecutorStats().value_or(ExecutorStats())
+          : ExecutorStats();
   auto fill_decode_report = [&]() {
     if (decode_report == nullptr || !first_step_time.has_value()) return;
     const absl::Time end = absl::Now();
@@ -900,6 +934,8 @@ absl::StatusOr<Responses> Decode(
     decode_report->timed_tokens = decode_report->tokens - first_step_tokens;
     decode_report->timed_ms =
         absl::ToDoubleMilliseconds(end - *first_step_time);
+    LogSpeculativeRounds(stats_before_decode,
+                         executor.GetExecutorStats().value_or(ExecutorStats()));
   };
   while (true) {
     if (cancelled != nullptr && cancelled->load()) {
