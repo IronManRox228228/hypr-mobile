@@ -109,6 +109,7 @@ const char* Name(Kind kind) {
 size_t ExpectedRows(Kind kind, size_t batch, bool patched) {
   const size_t full = kind == Kind::kQs8Qc4w ? 5 : 8;
   if (batch == 1) return 1;
+  if (patched && batch == 2) return 2;
   if (patched && batch <= 4) return 4;
   return full;
 }
