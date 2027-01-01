@@ -30,6 +30,8 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.sp
@@ -132,6 +134,7 @@ fun MarkdownText(
         modifier = modifier,
         style =
           RichTextStyle(
+            headingStyle = { level, _ -> headingStyle(level) },
             codeBlockStyle =
               CodeBlockStyle(
                 textStyle =
@@ -154,6 +157,20 @@ fun MarkdownText(
     }
   }
 }
+
+/**
+ * The library's heading sizes without its colours, which fade some levels to grey. A heading takes
+ * the colour of the body text.
+ */
+private fun headingStyle(level: Int): TextStyle =
+  when (level) {
+    0 -> TextStyle(fontSize = 36.sp, fontWeight = FontWeight.Bold)
+    1 -> TextStyle(fontSize = 26.sp, fontWeight = FontWeight.Bold)
+    2 -> TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold)
+    3 -> TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic)
+    4 -> TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold)
+    else -> TextStyle(fontWeight = FontWeight.Bold)
+  }
 
 private val NO_AUTOLINK_PARSE_OPTIONS = CommonMarkdownParseOptions(autolink = false)
 
