@@ -38,6 +38,7 @@
 #include "absl/debugging/symbolize.h"  // from @com_google_absl
 #include "absl/memory/memory.h"  // from @com_google_absl
 #include "absl/status/status.h"  // from @com_google_absl
+#include "absl/status/status_macros.h"  // from @com_google_absl
 #include "absl/status/statusor.h"  // from @com_google_absl
 #include "absl/strings/match.h"  // from @com_google_absl
 #include "absl/strings/str_cat.h"  // from @com_google_absl
@@ -46,6 +47,7 @@
 #include "absl/time/clock.h"  // from @com_google_absl
 #include "absl/time/time.h"  // from @com_google_absl
 #include "absl/types/span.h"  // from @com_google_absl
+#include "litert/cc/litert_buffer_ref.h"  // from @litert
 #include "litert/cc/litert_environment.h"  // from @litert
 #include "litert/cc/litert_environment_options.h"  // from @litert
 #include "litert/cc/litert_macros.h"  // from @litert
@@ -152,15 +154,12 @@ class MagicFakeLmResources : public ModelResources {
         WriteMagicModel("checksum_fake_lm_embedder.tflite");
     resources->drafter_path_ =
         WriteMagicModel("checksum_fake_lm_mtp_drafter.tflite");
-    LITERT_ASSIGN_OR_RETURN(auto base,
-                            Model::CreateFromFile(resources->base_path_));
-    LITERT_ASSIGN_OR_RETURN(auto embedder,
-                            Model::CreateFromFile(resources->embedder_path_));
-    LITERT_ASSIGN_OR_RETURN(auto drafter,
-                            Model::CreateFromFile(resources->drafter_path_));
-    resources->base_.emplace(std::move(base));
-    resources->embedder_.emplace(std::move(embedder));
-    resources->drafter_.emplace(std::move(drafter));
+    ABSL_RETURN_IF_ERROR(resources->Load(resources->base_path_,
+                                         resources->base_));
+    ABSL_RETURN_IF_ERROR(resources->Load(resources->embedder_path_,
+                                         resources->embedder_));
+    ABSL_RETURN_IF_ERROR(resources->Load(resources->drafter_path_,
+                                         resources->drafter_));
     return resources;
   }
 
@@ -199,6 +198,22 @@ class MagicFakeLmResources : public ModelResources {
 
  private:
   MagicFakeLmResources() = default;
+
+  // Loads a model from bytes that compiling it can write the context length
+  // into, as the bytes of a bundle are loaded.
+  absl::Status Load(const std::string& path, std::optional<Model>& model) {
+    ABSL_ASSIGN_OR_RETURN(auto file, MemoryMappedFile::Create(path));
+    LITERT_ASSIGN_OR_RETURN(
+        auto loaded,
+        Model::CreateFromBuffer(litert::BufferRef<uint8_t>(
+            static_cast<uint8_t*>(file->data()), file->length())));
+    model.emplace(std::move(loaded));
+    files_.push_back(std::move(file));
+    return absl::OkStatus();
+  }
+
+  // Declared before the models, which refer to the mapped bytes.
+  std::vector<std::unique_ptr<MemoryMappedFile>> files_;
 
   std::string base_path_;
   std::string embedder_path_;
