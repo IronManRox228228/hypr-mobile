@@ -16,6 +16,8 @@
 
 package com.google.ai.edge.gallery.ui.common
 
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.layout.widthIn
 import android.os.Bundle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -117,6 +119,8 @@ fun ModelPageAppBar(
   actionsDisabled: Boolean = false,
   // The height of the app bar, for example a shorter one for a screen that needs the room.
   expandedHeight: Dp = TopAppBarDefaults.TopAppBarExpandedHeight,
+  // Shown right after the back button.
+  besideBack: (@Composable () -> Unit)? = null,
 ) {
   var showConfigDialog by remember { mutableStateOf(false) }
   val modelManagerUiState by modelManagerViewModel.uiState.collectAsStateWithLifecycle()
@@ -152,7 +156,12 @@ fun ModelPageAppBar(
   CenterAlignedTopAppBar(
     expandedHeight = expandedHeight,
     title = {
+      // With a second button on the left, a long title is cut short rather than run into the
+      // buttons on either side.
+      val screenWidth = LocalConfiguration.current.screenWidthDp.dp
       Column(
+        modifier =
+          if (besideBack == null) Modifier else Modifier.widthIn(max = screenWidth - 200.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
       ) {
@@ -193,11 +202,14 @@ fun ModelPageAppBar(
     navigationIcon = {
       val enableBackButton =
         (task.id == BuiltInTaskId.LLM_XR_LANGUAGE_TEACHER || !isModelInitializing) && !inProgress
-      IconButton(onClick = onBackClicked, enabled = enableBackButton) {
-        Icon(
-          imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-          contentDescription = stringResource(R.string.cd_navigate_back_icon),
-        )
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onBackClicked, enabled = enableBackButton) {
+          Icon(
+            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+            contentDescription = stringResource(R.string.cd_navigate_back_icon),
+          )
+        }
+        besideBack?.invoke()
       }
     },
     // The config button for the model (if existed).

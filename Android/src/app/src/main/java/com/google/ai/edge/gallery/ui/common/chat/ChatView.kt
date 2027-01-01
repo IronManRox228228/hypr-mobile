@@ -21,6 +21,7 @@ package com.google.ai.edge.gallery.ui.common.chat
 // import com.google.ai.edge.gallery.ui.preview.TASK_TEST1
 // import com.google.ai.edge.gallery.ui.theme.GalleryTheme
 
+import com.google.ai.edge.gallery.ui.llmchat.LlmChatModelHelper
 import com.google.ai.edge.gallery.ui.hypr.ScreenDots
 import com.google.ai.edge.gallery.ui.common.ReloadWhenNpuFilesArrive
 import com.google.ai.edge.gallery.ui.hypr.StillWhile
@@ -297,6 +298,45 @@ fun ChatView(
             LaunchedEffect(task.id) { viewModel.loadAutoCompact(task.id) }
             val isAutoCompactEnabled = uiState.autoCompactByTask[task.id] ?: false
             ModelPageAppBar(
+              besideBack =
+                if (selectedModel.isLlm && !selectedModel.isAiCore) {
+                  {
+                    val context = LocalContext.current
+                    val initStatus by selectedModel.initStatusFlow.collectAsState()
+                    val messages = uiState.messagesByModel[selectedModel.name]
+                    val hasText =
+                      messages.orEmpty().any {
+                        it.side == ChatSide.USER || it.side == ChatSide.AGENT
+                      }
+                    val compaction = uiState.contextCompactionStatusByModel[selectedModel.name]
+                    ContextRings(
+                      replying =
+                        uiState.inProgress ||
+                          uiState.preparing ||
+                          uiState.isResettingSession ||
+                          compaction == ContextCompactionStatus.COMPACTING,
+                      changed =
+                        listOf(selectedModel.name, initStatus, messages?.size, hasText, compaction),
+                      compacts =
+                        isAutoCompactEnabled && task.isContextCompactSupported(selectedModel),
+                      read = {
+                        val reading = LlmChatModelHelper.contextReading(selectedModel)
+                        readMemory(context)
+                          .copy(
+                            tokens =
+                              knownTokens(
+                                reading?.tokens,
+                                hasText || curSystemPrompt.isNotBlank(),
+                              ),
+                            tokenLimit = reading?.limit,
+                            npuReads = reading?.npuReads == true,
+                          )
+                      },
+                    )
+                  }
+                } else {
+                  null
+                },
               task = task,
               model = selectedModel,
               modelManagerViewModel = modelManagerViewModel,

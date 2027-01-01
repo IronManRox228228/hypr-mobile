@@ -97,6 +97,8 @@ data class LlmModelInstance(
   val metricsTracker: MetricsTracker? = null,
   /** The NPU files found for "CPU + NPU", or null for every other accelerator. */
   val npuFiles: NpuPrefillFiles.Result? = null,
+  /** The context limit the engine was created with. The setting can have changed since. */
+  val maxTokens: Int? = null,
 ) : LlmConversationInstance {
   val activeEphemeralConversations: MutableSet<Conversation> =
     Collections.synchronizedSet(mutableSetOf())
@@ -323,6 +325,7 @@ object LlmChatModelHelper : LlmModelHelper {
           conversation = conversation,
           metricsTracker = metricsTracker,
           npuFiles = npuFiles,
+          maxTokens = maxTokens,
         )
       )
     } catch (e: Exception) {
@@ -458,6 +461,28 @@ object LlmChatModelHelper : LlmModelHelper {
   /** True if [model] is loaded for "CPU + NPU" but found no NPU files then. */
   fun lacksNpuFiles(model: Model): Boolean =
     (model.instance as? LlmModelInstance)?.npuFiles is NpuPrefillFiles.Result.Missing
+
+  /**
+   * What [model]'s conversation holds now and what it can hold, or null if it is not loaded. Not
+   * for use while a reply is being written.
+   */
+  fun contextReading(model: Model): ContextReading? {
+    val instance = model.instance as? LlmModelInstance ?: return null
+    val tokens =
+      synchronized(instance.conversationLock) {
+        try {
+          instance.conversation?.getTokenCount()
+        } catch (e: Exception) {
+          Log.w(TAG, "Failed to get the token count", e)
+          null
+        }
+      }
+    return ContextReading(
+      tokens = tokens,
+      limit = instance.maxTokens,
+      npuReads = instance.npuFiles is NpuPrefillFiles.Result.Ready,
+    )
+  }
 
   /**
    * Which processor read the latest prompt of [model]'s conversation, as a line for the user, or
