@@ -2403,7 +2403,6 @@ cc_library(
         "//runtime/components:model_resources",
         "//runtime/proto:llm_metadata_cc_proto",
         "//runtime/util:memory_mapped_file",
-        "//runtime/util:status_macros",
     ],
 )
 

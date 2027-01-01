@@ -39,7 +39,6 @@
 #include "runtime/executor/verify_width_patch.h"
 #include "runtime/proto/llm_metadata.pb.h"
 #include "runtime/util/memory_mapped_file.h"
-#include "runtime/util/status_macros.h"  // IWYU pragma: keep
 
 namespace litert::lm {
 namespace {
