@@ -23,6 +23,7 @@ import android.util.Log
 import androidx.lifecycle.viewModelScope
 import com.google.ai.edge.gallery.runtime.ReplyBuffer
 import com.google.ai.edge.gallery.runtime.readShowMode
+import com.google.ai.edge.gallery.ui.common.chat.ReplyPhase
 import com.google.ai.edge.gallery.data.BuiltInTaskId
 import com.google.ai.edge.gallery.agent.AgentEvent
 import com.google.ai.edge.gallery.agent.AgentExecutionContext
@@ -365,8 +366,9 @@ open class LlmChatViewModelBase(
           return@launch
         }
 
-        // Only AI Chat holds tokens back.
+        // Only AI Chat holds tokens back and shows status words.
         val isAiChat = currentTaskId == BuiltInTaskId.LLM_CHAT
+        if (isAiChat) setReplyPhase(ReplyPhase.READING)
 
         // Loading.
         addMessage(model = model, message = ChatMessageLoading(accelerator = accelerator))
@@ -410,6 +412,7 @@ open class LlmChatViewModelBase(
               mode = showMode,
               onFirstToken = {
                 if (isCurrentTurn() && !turnStopped.get()) {
+                  setReplyPhase(ReplyPhase.WRITING)
                   // The reply can be stopped from here on, shown or not.
                   setPreparing(false)
                 }
@@ -491,6 +494,7 @@ open class LlmChatViewModelBase(
               )
             }
             if (done) {
+              setReplyPhase(null)
               LlmChatModelHelper.lastPrefillLine(model)?.let {
                 updateLastTextMessagePrefillLine(model, it)
               }

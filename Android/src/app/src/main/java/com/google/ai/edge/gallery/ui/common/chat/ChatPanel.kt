@@ -302,6 +302,7 @@ fun ChatPanel(
 
   // Stores the heights of the items in the list, indexed by the item index.
   val itemHeights = remember { mutableStateMapOf<Int, Int>() }
+  var statusHeightPx by remember { mutableIntStateOf(0) }
 
   // Turn messages into a derived state to trigger updates when the list is updated.
   val currentMessages by rememberUpdatedState(messages)
@@ -368,7 +369,7 @@ fun ChatPanel(
       //
       // If the message immediately preceding the last user message is an image or audio,
       // include it in the height calculation by starting one index earlier.
-      var bottomContentHeight = 0
+      var bottomContentHeight = statusHeightPx
       var startIndex = lastUserMessageIndex
       if (startIndex > 0) {
         val prevMessage = currentMessages.getOrNull(startIndex - 1)
@@ -614,7 +615,11 @@ fun ChatPanel(
               // Message body.
               when (message) {
                 // Loading.
-                is ChatMessageLoading -> MessageBodyLoading(message = message)
+                // A reply with a status word needs no spinner.
+                is ChatMessageLoading ->
+                  if (uiState.replyStatus == null || message.extraProgressLabel.isNotEmpty()) {
+                    MessageBodyLoading(message = message)
+                  }
 
                 // Info.
                 is ChatMessageInfo -> MessageBodyInfo(message = message)
@@ -789,6 +794,11 @@ fun ChatPanel(
               }
             }
           }
+
+          ReplyStatusLine(
+            status = uiState.replyStatus,
+            modifier = Modifier.onSizeChanged { statusHeightPx = it.height },
+          )
 
           // The spacer at the bottom to push the content up so that the last user message will be
           // positioned at the top edge of the view when the list is scrolled to the bottom.

@@ -130,6 +130,8 @@ data class ChatUiState(
    */
   val showLiveMetricsPrompt: Boolean = false,
 
+  /** The status word of the reply being generated, or null when none is shown. */
+  val replyStatus: ReplyStatus? = null,
 )
 
 /**
@@ -1023,7 +1025,13 @@ abstract class ChatViewModel(
   }
 
   fun setInProgress(inProgress: Boolean) {
-    _uiState.update { it.copy(inProgress = inProgress) }
+    _uiState.update {
+      it.copy(inProgress = inProgress, replyStatus = it.replyStatus.takeIf { _ -> inProgress })
+    }
+  }
+
+  fun setReplyPhase(phase: ReplyPhase?) {
+    _uiState.update { it.copy(replyStatus = nextReplyStatus(it.replyStatus, phase)) }
   }
 
   fun setIsResettingSession(isResettingSession: Boolean) {
