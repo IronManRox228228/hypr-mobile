@@ -10,6 +10,7 @@ on:
   push:
     branches:
     - npu-prefill
+    - npu-prefill-fc4
 
 permissions:
   contents: read
@@ -75,7 +76,8 @@ jobs:
             --experimental_disk_cache_gc_max_size=4G \
             --repository_cache="$HOME/.cache/hypr-bazel/repos" \
             //kotlin/java/com/google/ai/edge/litertlm/jni:litertlm_jni \
-            @litert//litert/vendors/mediatek/dispatch:dispatch_api_so
+            @litert//litert/vendors/mediatek/dispatch:dispatch_api_so \
+            //runtime/engine:litert_lm_advanced_main
 
       - name: Collect libraries
         env:
@@ -99,6 +101,42 @@ jobs:
               | awk '$7 == "UND" && $8 ~ /^LiteRt/ {print "  " $8}'
           done
           (cd out && sha256sum *.so > SHA256SUMS && cat SHA256SUMS)
+
+      - name: Collect the command-line program
+        env:
+          NDK: ${{ steps.ndk.outputs.ndk-path }}
+        run: |
+          tools="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          mkdir out-cli
+          bin=out-cli/litert_lm_advanced_main
+          cp bazel-bin/runtime/engine/litert_lm_advanced_main "$bin"
+          chmod u+w "$bin"
+          # The 4-row kernels of third_party/xnnpack/fc4.patch must be linked in.
+          "$tools/llvm-nm" "$bin" > symbols.txt
+          for kernel in \
+            xnn_qs8_qc2w_gemm_minmax_fp32_ukernel_4x8c4__neondot \
+            xnn_qd8_f32_qc2w_gemm_minmax_ukernel_4x8c4__neondot \
+            xnn_qs8_qc4w_gemm_minmax_fp32_ukernel_4x16c4__asm_aarch64_neondot_ld128_2
+          do
+            grep -w "$kernel" symbols.txt
+          done
+          "$tools/llvm-strip" --strip-unneeded "$bin"
+          file "$bin" | grep 'ELF 64-bit.*ARM aarch64'
+          "$tools/llvm-readelf" -d "$bin" | grep NEEDED
+          for lib in $("$tools/llvm-readelf" -d "$bin" | sed -n 's/.*NEEDED.*\[\(.*\)\]/\1/p'); do
+            if [ -f "prebuilt/android_arm64/$lib" ]; then
+              cp "prebuilt/android_arm64/$lib" out-cli/
+            fi
+          done
+          (cd out-cli && sha256sum * > SHA256SUMS && cat SHA256SUMS)
+
+      - name: Upload the command-line program
+        uses: actions/upload-artifact@50769540e7f4bd5e21e526ee35c689e35e0d6874 # v4.4.0
+        with:
+          name: hypr-cli-arm64
+          path: out-cli/
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Upload libraries
         uses: actions/upload-artifact@50769540e7f4bd5e21e526ee35c689e35e0d6874 # v4.4.0
