@@ -131,7 +131,8 @@ fun ResponsePanel(
     val decodeLine =
       uiState.decodeLinesByModel[curPageModel.name]?.get(selectedPromptTemplateType.name).orEmpty()
 
-    if (initializing) {
+    // A reply that is not on the screen yet still counts as being waited for.
+    if (initializing || (inProgress && response.isEmpty())) {
       Box(
         contentAlignment = Alignment.TopStart,
         modifier = modifier.fillMaxSize().padding(horizontal = 16.dp),

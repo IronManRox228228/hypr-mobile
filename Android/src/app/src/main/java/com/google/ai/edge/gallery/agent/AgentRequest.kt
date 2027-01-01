@@ -31,5 +31,7 @@ data class AgentRequest(
   companion object {
     const val LITERTLM_EXTRA_CONTEXT = "litertlm_extra_context"
     const val SESSION_ID = "sessionId"
+    /** A ReplyBuffer that takes the tokens, so that events only say when it is due. */
+    const val REPLY_BUFFER = "reply_buffer"
   }
 }

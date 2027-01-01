@@ -21,6 +21,9 @@ import android.graphics.Bitmap
 import android.os.Build
 import android.util.Log
 import androidx.lifecycle.viewModelScope
+import com.google.ai.edge.gallery.runtime.ReplyBuffer
+import com.google.ai.edge.gallery.runtime.readShowMode
+import com.google.ai.edge.gallery.data.BuiltInTaskId
 import com.google.ai.edge.gallery.agent.AgentEvent
 import com.google.ai.edge.gallery.agent.AgentExecutionContext
 import com.google.ai.edge.gallery.agent.AgentRequest
@@ -109,6 +112,8 @@ open class LlmChatViewModelBase(
   // Per-turn stop flag keyed by model name so stopResponse/resetSession only marks that turn
   // stopped without being cleared by a subsequent reset or newer turn.
   private val activeTurnStoppedByModel = ConcurrentHashMap<String, AtomicBoolean>()
+  // Puts what the running turn still holds back on the screen, for a stop.
+  private val showBufferedByModel = ConcurrentHashMap<String, () -> Unit>()
   private val sessionResetOptionsByModel = mutableMapOf<String, SessionResetOptions>()
   // Active session transition job to ensure transitions (restore, new session, reset) do not race.
   private var sessionTransitionJob: Job? = null
@@ -360,6 +365,9 @@ open class LlmChatViewModelBase(
           return@launch
         }
 
+        // Only AI Chat holds tokens back.
+        val isAiChat = currentTaskId == BuiltInTaskId.LLM_CHAT
+
         // Loading.
         addMessage(model = model, message = ChatMessageLoading(accelerator = accelerator))
 
@@ -393,13 +401,117 @@ open class LlmChatViewModelBase(
             }
           }
 
+        var replyBuffer: ReplyBuffer? = null
+        if (isAiChat) {
+          val showMode = readShowMode()
+          Log.i("HYPR", "Reply shown by ${showMode.name.lowercase()}")
+          replyBuffer =
+            ReplyBuffer(
+              mode = showMode,
+              onFirstToken = {
+                if (isCurrentTurn() && !turnStopped.get()) {
+                  // The reply can be stopped from here on, shown or not.
+                  setPreparing(false)
+                }
+              },
+            )
+        }
+        val requestMetadata =
+          if (replyBuffer == null) metadata
+          else metadata + (AgentRequest.REPLY_BUFFER to replyBuffer)
+
         val request =
-          AgentRequest(query = finalQuery, attachments = attachments, metadata = metadata)
+          AgentRequest(query = finalQuery, attachments = attachments, metadata = requestMetadata)
 
         val executionContext = AgentExecutionContext()
 
         var firstRun = true
         val start = System.currentTimeMillis()
+
+        // Puts a part of the reply on the screen.
+        fun show(token: String, thinking: String?, done: Boolean) {
+          // Remove the trailing "loading" message if present.
+          // This will only be done once.
+          val wasLoading = removeTrailingLoadingMessage(model = model)
+
+          val thinkingText = thinking
+          val isThinking = !thinkingText.isNullOrEmpty()
+          var currentLastMessage = getLastMessage(model = model)
+
+          // If thinking is enabled, add a thinking message.
+          if (isThinking) {
+            if (currentLastMessage?.type != ChatMessageType.THINKING) {
+              addMessage(
+                model = model,
+                message =
+                  ChatMessageThinking(
+                    content = "",
+                    inProgress = true,
+                    side = ChatSide.AGENT,
+                    accelerator = accelerator,
+                    hideSenderLabel =
+                      currentLastMessage?.type == ChatMessageType.COLLAPSABLE_PROGRESS_PANEL,
+                  ),
+              )
+            }
+            updateLastThinkingMessageContentIncrementally(
+              model = model,
+              partialContent = thinkingText,
+            )
+          } else {
+            finalizeActiveThinkingMessage(model = model)
+            currentLastMessage = getLastMessage(model = model)
+            if (
+              currentLastMessage?.type != ChatMessageType.TEXT ||
+                currentLastMessage.side != ChatSide.AGENT
+            ) {
+              // Add an empty message that will receive streaming results.
+              addMessage(
+                model = model,
+                message =
+                  ChatMessageText(
+                    content = "",
+                    side = ChatSide.AGENT,
+                    accelerator = accelerator,
+                    hideSenderLabel =
+                      currentLastMessage?.type ==
+                        ChatMessageType.COLLAPSABLE_PROGRESS_PANEL ||
+                        currentLastMessage?.type == ChatMessageType.THINKING,
+                  ),
+              )
+            }
+
+            // Incrementally update the streamed partial results.
+            val latencyMs: Long = if (done) System.currentTimeMillis() - start else -1
+            if (token.isNotEmpty() || wasLoading || done) {
+              updateLastTextMessageContentIncrementally(
+                model = model,
+                partialContent = token,
+                latencyMs = latencyMs.toFloat(),
+              )
+            }
+            if (done) {
+              LlmChatModelHelper.lastPrefillLine(model)?.let {
+                updateLastTextMessagePrefillLine(model, it)
+              }
+              LlmChatModelHelper.lastDecodeLine(model)?.let {
+                updateLastTextMessageDecodeLine(model, it)
+              }
+            }
+          }
+
+          if (firstRun) {
+            firstRun = false
+            setPreparing(false)
+            onFirstToken(model)
+          }
+        }
+
+        // Shows what is held back, when the reply ends early.
+        fun showBuffered() {
+          replyBuffer?.drain { show(it.text, it.thinking, done = false) }
+        }
+        showBufferedByModel[model.name] = ::showBuffered
 
         // Run inference.
         try {
@@ -443,80 +555,12 @@ open class LlmChatViewModelBase(
                   }
                   return@collect
                 }
-                // Remove the trailing "loading" message if present.
-                // This will only be done once.
-                val wasLoading = removeTrailingLoadingMessage(model = model)
-
-                val thinkingText = event.thinking
-                val isThinking = !thinkingText.isNullOrEmpty()
-                var currentLastMessage = getLastMessage(model = model)
-
-                // If thinking is enabled, add a thinking message.
-                if (isThinking) {
-                  if (currentLastMessage?.type != ChatMessageType.THINKING) {
-                    addMessage(
-                      model = model,
-                      message =
-                        ChatMessageThinking(
-                          content = "",
-                          inProgress = true,
-                          side = ChatSide.AGENT,
-                          accelerator = accelerator,
-                          hideSenderLabel =
-                            currentLastMessage?.type == ChatMessageType.COLLAPSABLE_PROGRESS_PANEL,
-                        ),
-                    )
-                  }
-                  updateLastThinkingMessageContentIncrementally(
-                    model = model,
-                    partialContent = thinkingText,
-                  )
+                val buffer = replyBuffer
+                if (buffer == null) {
+                  show(event.token, event.thinking, event.done)
                 } else {
-                  finalizeActiveThinkingMessage(model = model)
-                  currentLastMessage = getLastMessage(model = model)
-                  if (
-                    currentLastMessage?.type != ChatMessageType.TEXT ||
-                      currentLastMessage.side != ChatSide.AGENT
-                  ) {
-                    // Add an empty message that will receive streaming results.
-                    addMessage(
-                      model = model,
-                      message =
-                        ChatMessageText(
-                          content = "",
-                          side = ChatSide.AGENT,
-                          accelerator = accelerator,
-                          hideSenderLabel =
-                            currentLastMessage?.type ==
-                              ChatMessageType.COLLAPSABLE_PROGRESS_PANEL ||
-                              currentLastMessage?.type == ChatMessageType.THINKING,
-                        ),
-                    )
-                  }
-
-                  // Incrementally update the streamed partial results.
-                  val latencyMs: Long = if (event.done) System.currentTimeMillis() - start else -1
-                  if (event.token.isNotEmpty() || wasLoading || event.done) {
-                    updateLastTextMessageContentIncrementally(
-                      model = model,
-                      partialContent = event.token,
-                      latencyMs = latencyMs.toFloat(),
-                    )
-                  }
-                  if (event.done) {
-                    LlmChatModelHelper.lastPrefillLine(model)?.let {
-                      updateLastTextMessagePrefillLine(model, it)
-                    }
-                    LlmChatModelHelper.lastDecodeLine(model)?.let {
-                      updateLastTextMessageDecodeLine(model, it)
-                    }
-                  }
-                }
-
-                if (firstRun) {
-                  firstRun = false
-                  setPreparing(false)
-                  onFirstToken(model)
+                  buffer.drain { show(it.text, it.thinking, done = false) }
+                  if (event.done) show("", null, done = true)
                 }
               }
               is AgentEvent.LoopTerminated -> {
@@ -560,6 +604,7 @@ open class LlmChatViewModelBase(
               is AgentEvent.Error -> {
                 Log.e(TAG, "Error occurred while running inference: ${event.errorMessage}")
                 if (isCurrentTurn()) {
+                  if (!turnStopped.get()) showBuffered()
                   finishTurn(
                     model = model,
                     terminalStatus = ProgressPanelStatus.FAILED,
@@ -572,6 +617,7 @@ open class LlmChatViewModelBase(
               }
               is AgentEvent.LoopCancelled -> {
                 if (isCurrentTurn()) {
+                  if (!turnStopped.get()) showBuffered()
                   finishTurn(
                     model = model,
                     terminalStatus = ProgressPanelStatus.CANCELLED,
@@ -593,6 +639,7 @@ open class LlmChatViewModelBase(
         }
       } finally {
         if (activeTurnStoppedByModel.remove(model.name, turnStopped)) {
+          showBufferedByModel.remove(model.name)
           finishTurn(
             model = model,
             terminalStatus = ProgressPanelStatus.FAILED,
@@ -618,6 +665,8 @@ open class LlmChatViewModelBase(
   fun stopResponse(model: Model) {
     Log.d(TAG, "Stopping response for model ${model.name}...")
     activeTurnStoppedByModel[model.name]?.set(true)
+    // Everything written so far, before the reply is closed off.
+    showBufferedByModel.remove(model.name)?.invoke()
     cancelCompaction()
     if (getContextCompactionStatus(model) == ContextCompactionStatus.COMPACTING) {
       setContextCompactionStatus(model, ContextCompactionStatus.IDLE)

@@ -19,6 +19,8 @@ package com.google.ai.edge.gallery.ui.llmsingleturn
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.google.ai.edge.gallery.runtime.ReplyBuffer
+import com.google.ai.edge.gallery.runtime.readShowMode
 import com.google.ai.edge.gallery.common.processLlmResponse
 import com.google.ai.edge.gallery.data.Model
 import com.google.ai.edge.gallery.data.Task
@@ -94,36 +96,46 @@ class LlmSingleTurnViewModel @Inject constructor() : ViewModel() {
       // Run inference.
       var firstRun = true
       var response = ""
+      val showMode = readShowMode()
+      Log.i("HYPR", "Reply shown by ${showMode.name.lowercase()}")
+      // Lets the reply be stopped from the first token on, shown or not.
+      val buffer = ReplyBuffer(showMode, onFirstToken = { setPreparing(false) })
+      fun show(done: Boolean) {
+        var held = ""
+        buffer.drain { held += it.text }
+        if (firstRun) {
+          setPreparing(false)
+          firstRun = false
+        }
+
+        // Incrementally update the streamed partial results.
+        response = processLlmResponse(response = "$response$held")
+
+        // Update response.
+        updateResponse(
+          model = model,
+          promptTemplateType = uiState.value.selectedPromptTemplateType,
+          response = response,
+          prefillLine = if (done) LlmChatModelHelper.lastPrefillLine(model).orEmpty() else "",
+          decodeLine = if (done) LlmChatModelHelper.lastDecodeLine(model).orEmpty() else "",
+        )
+
+        if (done) {
+          setInProgress(false)
+        }
+      }
       model.runtimeHelper.runInference(
         model = model,
         input = input,
-        resultListener = { partialResult: String, done: Boolean, partialThinkingResult: String? ->
-          if (firstRun) {
-            setPreparing(false)
-            firstRun = false
-          }
-
-          // Incrementally update the streamed partial results.
-          response = processLlmResponse(response = "$response$partialResult")
-
-          // Update response.
-          updateResponse(
-            model = model,
-            promptTemplateType = uiState.value.selectedPromptTemplateType,
-            response = response,
-            prefillLine = if (done) LlmChatModelHelper.lastPrefillLine(model).orEmpty() else "",
-            decodeLine = if (done) LlmChatModelHelper.lastDecodeLine(model).orEmpty() else "",
-          )
-
-          if (done) {
-            setInProgress(false)
-          }
+        resultListener = { partialResult: String, done: Boolean, _: String? ->
+          if (buffer.add(partialResult, null) || done) show(done)
         },
         cleanUpListener = {
           setPreparing(false)
           setInProgress(false)
         },
         onError = { _: String ->
+          show(done = false)
           setPreparing(false)
           setInProgress(false)
         },

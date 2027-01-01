@@ -18,6 +18,7 @@ package com.google.ai.edge.gallery.agent
 
 import android.content.Context
 import android.util.Log
+import com.google.ai.edge.gallery.runtime.ReplyBuffer
 import com.google.ai.edge.gallery.agent.sessions.LlmSessionManager
 import com.google.ai.edge.gallery.agent.sessions.SessionConfig
 import com.google.ai.edge.gallery.agent.sessions.generateSessionId
@@ -249,12 +250,20 @@ open class DefaultAgentRuntimeExecutor(
           }
 
           val finalResponse = StringBuilder()
+          val replyBuffer = request.metadata[AgentRequest.REPLY_BUFFER] as? ReplyBuffer
 
           val resultListener = { partialResult: String, done: Boolean, partialThinking: String? ->
             synchronized(streamLock) {
               if (streamOpen) {
                 if (!partialResult.startsWith("<ctrl")) {
-                  if (partialResult.isNotEmpty() || !partialThinking.isNullOrEmpty() || done) {
+                  if (replyBuffer != null) {
+                    // The buffer keeps the token. The event only says that it is time.
+                    if (replyBuffer.add(partialResult, partialThinking) || done) {
+                      emitEvent(AgentEvent.StreamToken(token = "", thinking = null, done = done))
+                    }
+                  } else if (
+                    partialResult.isNotEmpty() || !partialThinking.isNullOrEmpty() || done
+                  ) {
                     emitEvent(
                       AgentEvent.StreamToken(
                         token = partialResult,
