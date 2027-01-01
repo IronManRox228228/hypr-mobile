@@ -16,6 +16,8 @@
 
 package com.google.ai.edge.gallery.ui.llmsingleturn
 
+import com.google.ai.edge.gallery.ui.common.KeepAtBottomWhenReplyEnds
+import com.google.ai.edge.gallery.ui.common.ReplyEnd
 import com.google.ai.edge.gallery.ui.common.chat.MessageBodyLoading
 import androidx.compose.foundation.background
 import android.content.ClipData
@@ -174,6 +176,11 @@ fun ResponsePanel(
               isAtBottom = rawAtBottom
             }
         }
+
+        KeepAtBottomWhenReplyEnds(
+          end = ReplyEnd(inProgress, prefillLine, decodeLine),
+          scroll = responseScrollState,
+        )
 
         Column(modifier = modifier.padding(horizontal = 16.dp).padding(bottom = 4.dp)) {
           if (selectedOptionIndex == 0) {

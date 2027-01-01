@@ -16,7 +16,9 @@
 
 package com.google.ai.edge.gallery.ui.common.chat
 
+import com.google.ai.edge.gallery.ui.common.KeepAtBottomWhenReplyEnds
 import com.google.ai.edge.gallery.ui.common.ModelLoadingLine
+import com.google.ai.edge.gallery.ui.common.ReplyEnd
 import com.google.ai.edge.gallery.ui.hypr.SheetStill
 import com.google.ai.edge.gallery.ui.hypr.sheetPanel
 import com.google.ai.edge.gallery.ui.theme.HyprShape
@@ -350,6 +352,17 @@ fun ChatPanel(
         isAtBottom = rawAtBottom
       }
   }
+
+  val lastReply = messages.lastOrNull() as? ChatMessageText
+  KeepAtBottomWhenReplyEnds(
+    end =
+      ReplyEnd(
+        inProgress = uiState.inProgress,
+        prefillLine = lastReply?.prefillLine.orEmpty(),
+        decodeLine = lastReply?.decodeLine.orEmpty(),
+      ),
+    scroll = listState,
+  )
 
   // Stores the index of the last user message as a derived state.
   val lastUserMessageIndex by
