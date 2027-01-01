@@ -1,5 +1,6 @@
 package com.google.ai.edge.gallery.agent.sessions
 
+import android.app.Application
 import com.google.ai.edge.gallery.proto.ChatSideProto
 import com.google.ai.edge.gallery.runtime.testingModelHelper
 import com.google.ai.edge.litertlm.Message
@@ -15,10 +16,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
 private const val LIMIT = 1000
 
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class)
 class SessionManagerCompactionTest {
   private val runtime = FakeRuntime()
   private val conversation = FakeConversation(LIMIT)
