@@ -14,6 +14,13 @@
 
 #include "runtime/components/embedding_lookup/embedding_prefetch.h"
 
+#if defined(__linux__)
+#include <fcntl.h>
+#include <sys/mman.h>
+#include <unistd.h>
+#endif
+
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <utility>
@@ -55,6 +62,63 @@ TEST(EmbeddingPageRangesTest, IsEmptyWithoutTokensOrTables) {
   EXPECT_THAT(EmbeddingPageRanges({}, {1}), IsEmpty());
 }
 
+TEST(EmbeddingTableRangesTest, LeavesOutPagesSharedWithOtherData) {
+  // Bytes 100 to 10100: only the second page holds nothing else.
+  EXPECT_THAT(EmbeddingTableRanges({{100, 8, 10000}}, 4096),
+              ElementsAre(Pair(4096, 4096)));
+  EXPECT_THAT(EmbeddingTableRanges({{8192, 8, 8192}}, 4096),
+              ElementsAre(Pair(8192, 8192)));
+  EXPECT_THAT(EmbeddingTableRanges({{100, 8, 8000}}, 4096), IsEmpty());
+}
+
+TEST(EmbeddingTableRangesTest, JoinsTablesThatFollowEachOther) {
+  // The page at 4096 holds the end of one table and the start of the next.
+  EXPECT_THAT(EmbeddingTableRanges({{6000, 8, 6288}, {0, 8, 6000}}, 4096),
+              ElementsAre(Pair(0, 12288)));
+  // With a gap between them it holds other data too.
+  EXPECT_THAT(EmbeddingTableRanges({{0, 8, 6000}, {6001, 8, 6287}}, 4096),
+              ElementsAre(Pair(0, 4096), Pair(8192, 4096)));
+}
+
+TEST(EmbeddingTableRangesTest, FollowsThePageSize) {
+  EXPECT_THAT(EmbeddingTableRanges({{4096, 8, 32768}}, 16384),
+              ElementsAre(Pair(16384, 16384)));
+}
+
+#if defined(__linux__)
+// `MADV_RANDOM` must not take `MADV_WILLNEED` away from a range.
+TEST(PrefetchPagesTest, ReadsAheadInARangeAdvisedRandom) {
+  const uint64_t page = sysconf(_SC_PAGESIZE);
+  const size_t size = 64 * page;
+  const std::string path = ::testing::TempDir() + "/embedding_prefetch_pages";
+  const int fd = open(path.c_str(), O_CREAT | O_TRUNC | O_RDWR, 0600);
+  ASSERT_GE(fd, 0);
+  const std::string data(size, 'x');
+  ASSERT_EQ(write(fd, data.data(), size), static_cast<ssize_t>(size));
+  ASSERT_EQ(fsync(fd), 0);
+  ASSERT_EQ(posix_fadvise(fd, 0, 0, POSIX_FADV_DONTNEED), 0);
+  void* map = mmap(nullptr, size, PROT_READ, MAP_PRIVATE, fd, 0);
+  ASSERT_NE(map, MAP_FAILED);
+  const uint64_t begin = reinterpret_cast<uint64_t>(map);
+  ASSERT_TRUE(AdviseRandomAccess({{begin, size}}, /*random=*/true));
+
+  PrefetchPages({{begin + 8 * page, 4 * page}});
+
+  std::vector<unsigned char> resident(64);
+  bool read = false;
+  for (int i = 0; i < 500 && !read; ++i) {
+    ASSERT_EQ(mincore(map, size, resident.data()), 0);
+    read = (resident[8] & resident[9] & resident[10] & resident[11] & 1) != 0;
+    if (!read) usleep(10000);
+  }
+  EXPECT_TRUE(read);
+  EXPECT_TRUE(AdviseRandomAccess({{begin, size}}, /*random=*/false));
+  munmap(map, size);
+  close(fd);
+  unlink(path.c_str());
+}
+#endif  // defined(__linux__)
+
 // A model with one EMBEDDING_LOOKUP on a table of 4 rows of 8 bytes, whose data
 // is in the flatbuffer, or at `outside` bytes from its start.
 std::string Model(uint64_t outside) {
@@ -92,6 +156,7 @@ TEST(FindEmbeddingTablesTest, FindsATableInTheFlatbuffer) {
   const std::vector<EmbeddingTable> tables = FindEmbeddingTables(model);
   ASSERT_EQ(tables.size(), 1);
   EXPECT_EQ(tables[0].row_bytes, 8);
+  EXPECT_EQ(tables[0].bytes, 32);
   EXPECT_EQ(absl::string_view(model).substr(tables[0].offset, 32),
             std::string(32, 7));
 }

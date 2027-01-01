@@ -31,6 +31,8 @@ struct EmbeddingTable {
   // Where the first row is, as an offset in a model or as an address.
   uint64_t offset;
   uint32_t row_bytes;
+  // Bytes of all rows together.
+  uint64_t bytes = 0;
 };
 
 // The pages of 4096 bytes that hold the rows of `token_ids` in `tables`, as
@@ -38,6 +40,20 @@ struct EmbeddingTable {
 // which stand for images and audio, have no row.
 std::vector<std::pair<uint64_t, uint64_t>> EmbeddingPageRanges(
     absl::Span<const EmbeddingTable> tables, absl::Span<const int> token_ids);
+
+// The pages of `page_bytes` bytes that hold nothing but rows of `tables`, as
+// sorted (offset, length) ranges. Pages that a table shares with other data are
+// left out; tables that follow each other without a gap count as one.
+std::vector<std::pair<uint64_t, uint64_t>> EmbeddingTableRanges(
+    absl::Span<const EmbeddingTable> tables, uint64_t page_bytes);
+
+// With `random`, tells the OS that the pages of `ranges` are read in no order,
+// so that a page fault reads one page and none around it; otherwise restores
+// the default. `ranges` are whole pages at addresses in memory mapped files.
+// `PrefetchPages()` still reads such pages ahead. Returns false if the OS
+// refused a range or does not support this.
+bool AdviseRandomAccess(absl::Span<const std::pair<uint64_t, uint64_t>> ranges,
+                        bool random);
 
 // The constant tables of the EMBEDDING_LOOKUP ops of a TFLite model, with
 // offsets from the start of `model`. Empty if there are none or if `model` is

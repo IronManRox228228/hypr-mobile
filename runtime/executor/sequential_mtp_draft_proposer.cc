@@ -288,6 +288,7 @@ absl::StatusOr<std::vector<int>> SequentialMtpDraftProposer::Propose(
     RET_CHECK_EQ(id_vector.size(), 1);
     const int drafted_token = id_vector[0];
     drafted_tokens.push_back(drafted_token);
+    if (request.on_drafted) request.on_drafted(drafted_token);
 
     if (request.constraint_states != nullptr) {
       ABSL_RETURN_IF_ERROR(request.constraint_states->Append(drafted_token));

@@ -1384,6 +1384,7 @@ LlmLiteRtCompiledModelExecutorBase::GetTokenToDecode(
   const auto& pending_tokens = processed_tokens.GetNextUnprocessedToken().token;
   for (size_t i = 0; i < pending_tokens.size(); ++i) {
     const auto& token = pending_tokens[i];
+    embedding_io_.PrefetchNewToken(token->id());
     // If the token has no embedding, we will look up the embedding for the
     // token here. This reduces the complexity for internal or external
     // sampling.
@@ -1775,6 +1776,24 @@ absl::Status LlmLiteRtCompiledModelExecutorBase::CheckRandomState(
   return absl::OkStatus();
 }
 
+void LlmLiteRtCompiledModelExecutorBase::BeginReply() {
+  embedding_io_.BeginReply(
+      embedding_lookup_ != nullptr ? embedding_lookup_->lookup_time()
+                                   : absl::ZeroDuration(),
+      per_layer_embedding_lookup_ != nullptr
+          ? per_layer_embedding_lookup_->lookup_time()
+          : absl::ZeroDuration());
+}
+
+void LlmLiteRtCompiledModelExecutorBase::EndReply() {
+  embedding_io_.EndReply(
+      embedding_lookup_ != nullptr ? embedding_lookup_->lookup_time()
+                                   : absl::ZeroDuration(),
+      per_layer_embedding_lookup_ != nullptr
+          ? per_layer_embedding_lookup_->lookup_time()
+          : absl::ZeroDuration());
+}
+
 absl::StatusOr<std::vector<std::vector<int>>>
 LlmLiteRtCompiledModelExecutorBase::Decode() {
   return Decode(ExecutorDecodeParams());
@@ -1863,6 +1882,8 @@ LlmLiteRtCompiledModelExecutorBase::Decode(
     absl::Duration priming_time = absl::ZeroDuration();
 
     ABSL_RETURN_IF_ERROR(mtp_drafter_->SetLenience(lenience));
+    mtp_drafter_->SetDraftObserver(
+        [this](int token) { embedding_io_.PrefetchNewToken(token); });
 
     // MTP keeps an internal state of the last time it was called and will
     // use those projected activations to kick off the next draft steps. As
@@ -1986,6 +2007,8 @@ LlmLiteRtCompiledModelExecutorBase::Decode(
     for (int i = 0; i < output_head_tokens.size(); ++i) {
       // Last token is reserved as pending input token.
       if (i == output_head_tokens.size() - 1) {
+        // Its embedding is looked up at the start of the next step.
+        embedding_io_.PrefetchNewToken(output_head_tokens[i]);
         pending_tokens.push_back(
             std::make_shared<TokenData>(output_head_tokens[i]));
       } else {
@@ -2864,12 +2887,7 @@ std::vector<EmbeddingTable> FindEmbeddingTableAddresses(
       tables.push_back(table);
     }
   }
-  if (tables.empty()) {
-    ABSL_LOG(WARNING) << "No embedding tables found to prefetch.";
-  } else {
-    ABSL_LOG(INFO) << "Prefetching from " << tables.size()
-                   << " embedding tables.";
-  }
+  ABSL_LOG(INFO) << "Found " << tables.size() << " embedding tables.";
   return tables;
 }
 
@@ -2933,8 +2951,9 @@ absl::Status LlmLiteRtCompiledModelExecutorStatic::Prefill(
       if (!npu_signature_map.empty()) signature_map = &npu_signature_map;
     }
   }
-  if (!embedding_tables_.empty()) {
-    PrefetchPages(EmbeddingPageRanges(embedding_tables_, ids));
+  embedding_io_.ReadSettings();
+  if (npu_prefill_ != nullptr || embedding_io_.PrefetchesPrompts()) {
+    embedding_io_.Prefetch(ids);
   }
   ABSL_ASSIGN_OR_RETURN(auto work_groups, GetOptimizedPrefillWorkGroups(
                                               *signature_map, ids.size(),
@@ -3251,8 +3270,8 @@ LlmLiteRtCompiledModelExecutorStatic::Create(
       SamplerDataType(output_logits_buffer_tensor_type.ElementType()),
       executor_metadata, resources));
   executor->npu_prefill_ = std::move(npu_prefill);
-  if (executor->npu_prefill_ != nullptr && resources != nullptr) {
-    executor->embedding_tables_ = FindEmbeddingTableAddresses(*resources);
+  if (resources != nullptr) {
+    executor->embedding_io_.SetTables(FindEmbeddingTableAddresses(*resources));
   }
   ABSL_ASSIGN_OR_RETURN(
       executor->draft_verifier_,

@@ -30,6 +30,8 @@
 #include "absl/status/status_macros.h"  // from @com_google_absl
 #include "absl/status/statusor.h"  // from @com_google_absl
 #include "absl/strings/string_view.h"  // from @com_google_absl
+#include "absl/time/clock.h"  // from @com_google_absl
+#include "absl/time/time.h"  // from @com_google_absl
 #include "absl/types/span.h"  // from @com_google_absl
 #include "litert/cc/litert_environment.h"  // from @litert
 #include "litert/cc/litert_macros.h"  // from @litert
@@ -44,6 +46,21 @@
 #include "runtime/util/status_macros.h"  //NOLINT
 
 namespace litert::lm {
+namespace {
+
+// Adds the time that this object lives to `total`.
+class ScopedTimer {
+ public:
+  explicit ScopedTimer(absl::Duration& total)
+      : total_(total), start_(absl::Now()) {}
+  ~ScopedTimer() { total_ += absl::Now() - start_; }
+
+ private:
+  absl::Duration& total_;
+  const absl::Time start_;
+};
+
+}  // namespace
 
 absl::StatusOr<std::unique_ptr<EmbeddingLookupManager>>
 EmbeddingLookupManager::Create(
@@ -163,6 +180,7 @@ absl::Status EmbeddingLookupManager::LookupDecode(
 
 absl::Status EmbeddingLookupManager::LookupDecode(
     absl::Span<const int> tokens, std::vector<float>& output_vector) {
+  ScopedTimer timer(lookup_time_);
   if (text_embedding_lookup_ == nullptr) {
     return absl::InternalError(
         "Text embedding lookup is null. Please ensure that the "
@@ -184,6 +202,7 @@ absl::Status EmbeddingLookupManager::LookupDecode(
 
 absl::Status EmbeddingLookupManager::LookupDecode(
     int token, litert::TensorBuffer* output_tensor) {
+  ScopedTimer timer(lookup_time_);
   if (text_embedding_lookup_ == nullptr) {
     return absl::InternalError(
         "Text embedding lookup is null. Please ensure that the "
@@ -205,6 +224,7 @@ absl::Status EmbeddingLookupManager::LookupPrefill(
 
 absl::Status EmbeddingLookupManager::LookupPrefill(
     absl::Span<const int> tokens, std::vector<float>& output_vector) {
+  ScopedTimer timer(lookup_time_);
   if (text_embedding_lookup_ == nullptr) {
     return absl::InternalError(
         "Text embedding lookup is null. Please ensure that the "
@@ -251,6 +271,7 @@ absl::Status EmbeddingLookupManager::LookupPrefill(
 absl::Status EmbeddingLookupManager::LookupPrefill(
     absl::Span<const int> tokens, litert::TensorBuffer* output_tensor,
     size_t token_offset, absl::Span<const int> preceding_tokens) {
+  ScopedTimer timer(lookup_time_);
   if (text_embedding_lookup_ == nullptr) {
     return absl::InternalError(
         "Text embedding lookup is null. Please ensure that the "

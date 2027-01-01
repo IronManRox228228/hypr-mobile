@@ -15,6 +15,7 @@
 #ifndef THIRD_PARTY_ODML_LITERT_LM_RUNTIME_EXECUTOR_MTP_DRAFT_PROPOSER_H_
 #define THIRD_PARTY_ODML_LITERT_LM_RUNTIME_EXECUTOR_MTP_DRAFT_PROPOSER_H_
 
+#include <functional>
 #include <vector>
 
 #include "absl/base/nullability.h"  // from @com_google_absl
@@ -54,6 +55,9 @@ struct MtpDraftRequest {
   // The factory of the LiteRT options of the drafter runs, or null to use the
   // compile-time options.
   const RunOptionsFactory* absl_nullable run_options_factory = nullptr;
+
+  // Called with each drafted token as soon as it is sampled. May be empty.
+  std::function<void(int)> on_drafted = nullptr;
 };
 
 // Drafts the tokens of a speculative round with an MTP drafter model. There is

@@ -142,6 +142,12 @@ class LlmLiteRtMtpDrafter {
   // with probability c. c = 0 (the default) is exact.
   // This is a quality/speed trade-off chosen by the caller.
   absl::Status SetLenience(float lenience);
+
+  // `observer` is called with each token that a round drafts, as soon as it is
+  // drafted and so before the verify pass.
+  void SetDraftObserver(std::function<void(int)> observer) {
+    draft_observer_ = std::move(observer);
+  }
   float lenience() const { return lenience_; }
 
   const MtpRoundStats& last_round_stats() const { return last_round_stats_; }
@@ -203,6 +209,8 @@ class LlmLiteRtMtpDrafter {
   int64_t num_verified_tokens_ = 0;
 
   MtpRoundStats last_round_stats_;
+
+  std::function<void(int)> draft_observer_;
 };
 
 // Updates existing LiteRT compilation options for the MTP drafter model with

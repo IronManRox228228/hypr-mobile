@@ -26,6 +26,7 @@
 #include <vector>
 
 #include "absl/base/nullability.h"  // from @com_google_absl
+#include "absl/cleanup/cleanup.h"  // from @com_google_absl
 #include "absl/functional/any_invocable.h"  // from @com_google_absl
 #include "absl/log/absl_log.h"  // from @com_google_absl
 #include "absl/status/status.h"  // from @com_google_absl
@@ -921,6 +922,9 @@ absl::StatusOr<Responses> Decode(
   std::optional<absl::Time> first_step_time;
   int first_step_tokens = 0;
   int listened_step = executor_step_before_decode;
+  // Logs the reply's counters however it ends.
+  executor.BeginReply();
+  absl::Cleanup end_reply = [&executor] { executor.EndReply(); };
   const ExecutorStats stats_before_decode =
       decode_report != nullptr
           ? executor.GetExecutorStats().value_or(ExecutorStats())

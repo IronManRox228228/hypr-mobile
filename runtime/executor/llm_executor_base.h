@@ -314,6 +314,11 @@ class LlmExecutorBase {
     return std::nullopt;
   }
 
+  // Called around the decoding of one reply, for counters that are logged once
+  // per reply.
+  virtual void BeginReply() {}
+  virtual void EndReply() {}
+
   // Which processor read the latest prompt and why, if the executor records it.
   virtual std::optional<PrefillReport> GetLastPrefillReport() const {
     return std::nullopt;

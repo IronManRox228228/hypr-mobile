@@ -551,6 +551,7 @@ cc_library(
     hdrs = ["llm_litert_compiled_model_executor.h"],
     deps = [
         "//runtime/components/embedding_lookup:embedding_prefetch",
+        "//runtime/components/embedding_lookup:embedding_reply_io",
         ":common_utils",
         ":executor_settings_base",
         ":executor_stats",

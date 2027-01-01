@@ -134,6 +134,7 @@ cc_library(
     srcs = ["embedding_lookup_manager.cc"],
     hdrs = ["embedding_lookup_manager.h"],
     deps = [
+        "@com_google_absl//absl/time",
         ":embedding_lookup_end_of_multi_modal",
         ":embedding_lookup_multi_modal",
         ":embedding_lookup_text",
@@ -169,6 +170,24 @@ cc_library(
         "@com_google_absl//absl/types:span",
         "@flatbuffers//:runtime_cc",
         "@litert//tflite/schema:schema_fbs",
+    ],
+)
+
+cc_library(
+    name = "embedding_reply_io",
+    srcs = ["embedding_reply_io.cc"],
+    hdrs = ["embedding_reply_io.h"],
+    linkopts = select({
+        "@platforms//os:android": ["-llog"],
+        "//conditions:default": [],
+    }),
+    deps = [
+        ":embedding_prefetch",
+        "@com_google_absl//absl/log:absl_log",
+        "@com_google_absl//absl/strings",
+        "@com_google_absl//absl/strings:str_format",
+        "@com_google_absl//absl/time",
+        "@com_google_absl//absl/types:span",
     ],
 )
 

@@ -286,6 +286,7 @@ absl::StatusOr<std::vector<std::vector<int>>> LlmLiteRtMtpDrafter::Draft(
                             .state = *litert_state,
                             .constraint_states = constraint_states_ptr,
                             .run_options_factory = run_options_factory_,
+                            .on_drafted = draft_observer_,
                         }));
   const absl::Duration drafting_time = absl::Now() - draft_start;
   const int num_drafted_tokens = static_cast<int>(drafted_tokens.size());

@@ -65,6 +65,46 @@ std::vector<std::pair<uint64_t, uint64_t>> EmbeddingPageRanges(
   return ranges;
 }
 
+std::vector<std::pair<uint64_t, uint64_t>> EmbeddingTableRanges(
+    absl::Span<const EmbeddingTable> tables, uint64_t page_bytes) {
+  std::vector<std::pair<uint64_t, uint64_t>> spans;  // (begin, end)
+  for (const EmbeddingTable& table : tables) {
+    if (table.bytes > 0) {
+      spans.emplace_back(table.offset, table.offset + table.bytes);
+    }
+  }
+  std::sort(spans.begin(), spans.end());
+  std::vector<std::pair<uint64_t, uint64_t>> merged;  // (begin, end)
+  for (const auto& [begin, end] : spans) {
+    if (!merged.empty() && begin <= merged.back().second) {
+      merged.back().second = std::max(merged.back().second, end);
+    } else {
+      merged.emplace_back(begin, end);
+    }
+  }
+  std::vector<std::pair<uint64_t, uint64_t>> ranges;  // (offset, length)
+  for (const auto& [begin, end] : merged) {
+    const uint64_t first = (begin + page_bytes - 1) / page_bytes * page_bytes;
+    const uint64_t last = end / page_bytes * page_bytes;
+    if (first < last) ranges.emplace_back(first, last - first);
+  }
+  return ranges;
+}
+
+bool AdviseRandomAccess(absl::Span<const std::pair<uint64_t, uint64_t>> ranges,
+                        bool random) {
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
+  bool ok = true;
+  for (const auto& [offset, length] : ranges) {
+    ok &= madvise(reinterpret_cast<void*>(offset), length,
+                  random ? MADV_RANDOM : MADV_NORMAL) == 0;
+  }
+  return ok;
+#else
+  return false;
+#endif
+}
+
 std::vector<EmbeddingTable> FindEmbeddingTables(absl::string_view model) {
   std::vector<EmbeddingTable> tables;
   const auto* data = reinterpret_cast<const uint8_t*>(model.data());
@@ -120,7 +160,7 @@ std::vector<EmbeddingTable> FindEmbeddingTables(absl::string_view model) {
           size > model.size() - offset) {
         continue;
       }
-      tables.push_back({offset, static_cast<uint32_t>(size / rows)});
+      tables.push_back({offset, static_cast<uint32_t>(size / rows), size});
     }
   }
   return tables;

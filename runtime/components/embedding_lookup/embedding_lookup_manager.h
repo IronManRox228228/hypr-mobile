@@ -25,6 +25,7 @@
 #include "absl/container/flat_hash_map.h"  // from @com_google_absl
 #include "absl/status/status.h"  // from @com_google_absl
 #include "absl/status/statusor.h"  // from @com_google_absl
+#include "absl/time/time.h"  // from @com_google_absl
 #include "absl/types/span.h"  // from @com_google_absl
 #include "litert/cc/litert_environment.h"  // from @litert
 #include "litert/cc/litert_model.h"  // from @litert
@@ -153,6 +154,9 @@ class EmbeddingLookupManager {
                              size_t token_offset,
                              absl::Span<const int> preceding_tokens);
 
+  // The total time spent in the lookups of this manager.
+  absl::Duration lookup_time() const { return lookup_time_; }
+
   EmbeddingLookupText* GetTextEmbeddingLookup() const {
     return text_embedding_lookup_.get();
   }
@@ -188,6 +192,8 @@ class EmbeddingLookupManager {
   // Otherwise, it will default any multimodal tokens to the text embedding
   // value of entry 0.
   bool fully_supports_multi_modal_;
+
+  absl::Duration lookup_time_ = absl::ZeroDuration();
 };
 
 }  // namespace litert::lm

@@ -23,6 +23,8 @@ env:
     //runtime/executor:npu_prefill_test
     //runtime/util:litert_util_test
     //runtime/components/embedding_lookup:embedding_prefetch_test
+    //runtime/executor:sequential_mtp_draft_proposer_test
+    //runtime/executor:llm_litert_mtp_drafter_test
     //runtime/engine:cpu_affinity_utils_test
     //runtime/core:tasks_test
     //runtime/engine:decode_hint_test
