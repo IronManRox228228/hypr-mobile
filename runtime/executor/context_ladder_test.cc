@@ -34,6 +34,8 @@
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
+#include "absl/debugging/failure_signal_handler.h"  // from @com_google_absl
+#include "absl/debugging/symbolize.h"  // from @com_google_absl
 #include "absl/memory/memory.h"  // from @com_google_absl
 #include "absl/status/status.h"  // from @com_google_absl
 #include "absl/status/statusor.h"  // from @com_google_absl
@@ -71,6 +73,13 @@ namespace {
 
 using ::testing::HasSubstr;
 using ::testing::status::StatusIs;
+
+// Prints where a crash happened.
+const bool kSignalHandlerInstalled = [] {
+  absl::InitializeSymbolizer("");
+  absl::InstallFailureSignalHandler(absl::FailureSignalHandlerOptions());
+  return true;
+}();
 
 constexpr char kTestdataDir[] = "litert_lm/runtime/testdata";
 constexpr int kVocabSize = 32;

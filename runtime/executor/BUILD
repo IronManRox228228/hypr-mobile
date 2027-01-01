@@ -797,6 +797,8 @@ cc_test(
         ":magic_number_configs_helper",
         ":speculative_decoding_mode",
         "@com_google_googletest//:gtest_main",
+        "@com_google_absl//absl/debugging:failure_signal_handler",
+        "@com_google_absl//absl/debugging:symbolize",
         "@com_google_absl//absl/memory",
         "@com_google_absl//absl/status",
         "@com_google_absl//absl/status:statusor",
