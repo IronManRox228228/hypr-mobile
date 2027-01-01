@@ -87,6 +87,13 @@ class ExtractiveContextCompactorTest {
   }
 
   @Test
+  fun thinningIsOnUnlessThePropertyIsZero() {
+    assertTrue(thinningFrom(""))
+    assertTrue(thinningFrom("1"))
+    assertTrue(!thinningFrom("0"))
+  }
+
+  @Test
   fun withTheSwitchOff_aRestoredChatThatDoesNotFitIsCompacted() {
     sessions.messages = chat(80)
     conversation.count = 0

@@ -61,6 +61,20 @@ internal fun toEntry(message: ChatMessageProto): Entry? {
   }
 }
 
+/** Whether debug.hypr.thin leaves thinning on, which it does unless it is "0". */
+internal fun thinningFrom(value: String): Boolean = value != "0"
+
+/** The setting in force now, from the system property debug.hypr.thin. */
+internal fun readThinning(): Boolean =
+  thinningFrom(
+    runCatching {
+        Class.forName("android.os.SystemProperties")
+          .getMethod("get", String::class.java)
+          .invoke(null, "debug.hypr.thin") as String
+      }
+      .getOrDefault("")
+  )
+
 /**
  * Compacts and gives the conversation the result, unless cancelled on the way. Returns null when
  * there is nothing to shorten.
@@ -69,9 +83,10 @@ internal suspend fun compactAndReset(
   entries: List<Entry>,
   budget: Int,
   onStart: () -> Unit,
+  thin: Boolean = true,
   reset: (List<Entry>) -> Unit,
 ): Compacted? {
-  val compacted = Compaction.compact(entries, budget)
+  val compacted = Compaction.compact(entries, budget, thin = thin)
   if (!compacted.changed) return null
   onStart()
   currentCoroutineContext().ensureActive()
@@ -184,8 +199,9 @@ constructor(private val chatSessionRepository: ChatSessionRepository) : ContextC
     }
 
     val budget = floor(limit * TARGET_RATIO / scale).toInt() - overhead
+    val thin = readThinning()
     val compacted =
-      compactAndReset(entries, budget, { onCompactionStart?.invoke() }) { history ->
+      compactAndReset(entries, budget, { onCompactionStart?.invoke() }, thin) { history ->
         model.runtimeHelper.resetConversationOrThrow(
           model = model,
           supportImage = sessionConfig?.supportImage ?: false,
@@ -216,6 +232,8 @@ constructor(private val chatSessionRepository: ChatSessionRepository) : ContextC
         "${(System.nanoTime() - started) / 1_000_000} ms, " +
         "kept ${compacted.keptIds.size} units [${ranges(compacted.keptIds)}], " +
         "filled ${compacted.filled} sentences, " +
+        "thinning ${if (thin) "on" else "off"}: ${compacted.wordsDropped} words dropped, " +
+        "about ${compacted.tokensSaved} tokens saved, " +
         "dropped ${compacted.dropped.size} [${ranges(compacted.dropped.map { it.id })}], " +
         "newest turn cut: ${compacted.cut}",
     )

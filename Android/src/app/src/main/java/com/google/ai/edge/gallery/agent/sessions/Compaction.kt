@@ -17,6 +17,8 @@ data class DroppedUnit(val id: Int, val user: Boolean, val text: String)
  * @property keptIds The pieces of older messages that stayed, by number.
  * @property cut Whether a newest turn was shortened.
  * @property filled How many more sentences of older replies went into the room left over.
+ * @property wordsDropped How many words thinning took out of what is shown.
+ * @property tokensSaved About how many tokens that saved.
  */
 data class Compacted(
   val history: List<Entry>,
@@ -24,9 +26,11 @@ data class Compacted(
   val keptIds: List<Int>,
   val cut: Boolean,
   val filled: Int = 0,
+  val wordsDropped: Int = 0,
+  val tokensSaved: Int = 0,
 ) {
   val changed: Boolean
-    get() = cut || dropped.isNotEmpty()
+    get() = cut || dropped.isNotEmpty() || wordsDropped > 0
 }
 
 /** A piece of an older message that may stay. */
@@ -119,9 +123,15 @@ object Compaction {
    * [entries] shortened to at most [budget] estimated tokens. The newest turns stay word for word,
    * within about half of it and at least the last message and its reply. Of an older list that keeps
    * anything, the other items keep their headings as far as there is room. What is still free goes
-   * to further sentences of older replies.
+   * to further sentences of older replies. With [thin], what is shown of an older reply loses the
+   * words that [Thinning] can do without.
    */
-  fun compact(entries: List<Entry>, budget: Int, scorer: UnitScorer = RuleScorer): Compacted {
+  fun compact(
+    entries: List<Entry>,
+    budget: Int,
+    scorer: UnitScorer = RuleScorer,
+    thin: Boolean = true,
+  ): Compacted {
     val turns = turns(entries)
     val all = turns.flatMap { listOf(it.first, it.second) }
     if (cost(all) <= budget) return Compacted(all, emptyList(), emptyList(), cut = false)
@@ -190,7 +200,15 @@ object Compaction {
             items += part.item
             originals += if (part.full == listOf(part.shown)) emptyList() else part.full
           }
-          slots += Slot(message, entry.user, unit, part)
+          slots +=
+            Slot(
+              message,
+              entry.user,
+              unit,
+              part,
+              // A note or a cut sentence stays as it is.
+              if (thin && part.thinnable) Thinning.thin(part.sentence!!) else null,
+            )
         }
         message++
       }
@@ -198,7 +216,9 @@ object Compaction {
 
     val room = budget - cost(tail)
     val fixed = TokenEstimate.message(HEADER + "\n") + TokenEstimate.message(ACKNOWLEDGEMENT)
-    val costs = units.map { TokenEstimate.of(line(it.user, it.text) + "\n") }
+    // What is shown of each unit, which the scorer does not see.
+    val shown = slots.filter { it.unit != null }.map { it.text }
+    val costs = units.map { TokenEstimate.of(line(it.user, shown[it.id]) + "\n") }
     var used = fixed + costs.sum()
     val context = ScoreContext(units.size)
     val kept = BooleanArray(units.size) { true }
@@ -222,7 +242,15 @@ object Compaction {
     var last = -1
     val keptIds = mutableListOf<Int>()
     val droppedUnits = mutableListOf<Pair<Boolean, String>>()
+    var wordsDropped = 0
+    var tokensSaved = 0
     fun write(slot: Slot, text: String) {
+      slot.thinned?.let {
+        if (text == it.text) {
+          wordsDropped += it.words
+          tokensSaved += TokenEstimate.of(slot.sentence!!) - TokenEstimate.of(text)
+        }
+      }
       if (slot.source == last) lines.append(' ').append(text)
       else lines.append('\n').append(line(slot.user, text))
       last = slot.source
@@ -231,13 +259,13 @@ object Compaction {
       val unit = slot.unit
       when {
         unit != null && kept[unit.id] -> {
-          write(slot, unit.text)
+          write(slot, slot.text)
           keptIds += unit.id
           // Shown in a shorter form, so the whole can still be looked up.
           droppedUnits += originals[unit.id].map { unit.user to it }
         }
         slot in filled -> {
-          write(slot, slot.sentence!!)
+          write(slot, slot.text)
           if (unit != null) droppedUnits += originals[unit.id].map { unit.user to it }
         }
         unit != null -> {
@@ -258,6 +286,8 @@ object Compaction {
       keptIds,
       cut,
       filled.size,
+      wordsDropped,
+      tokensSaved,
     )
   }
 
@@ -265,7 +295,17 @@ object Compaction {
    * One piece of an older message, in the order written. [unit] is null for a sentence that the
    * selection never takes.
    */
-  private class Slot(val source: Int, val user: Boolean, val unit: ScoredUnit?, val part: Part) {
+  private class Slot(
+    val source: Int,
+    val user: Boolean,
+    val unit: ScoredUnit?,
+    val part: Part,
+    val thinned: Thinning.Thinned?,
+  ) {
+    /** What is written if the piece is kept or filled in. */
+    val text: String
+      get() = thinned?.text ?: unit?.text ?: part.sentence!!
+
     /** The whole sentence, if this is one of a reply that may be filled in. */
     val sentence: String?
       get() = if (user) null else part.sentence
@@ -292,8 +332,9 @@ object Compaction {
       for (slot in reply) {
         val unit = slot.unit
         if (unit != null && kept[unit.id]) continue
-        val sentence = slot.sentence ?: continue
-        var cost = TokenEstimate.of((if (started) sentence else line(false, sentence)) + "\n")
+        if (slot.sentence == null) continue
+        val text = slot.text
+        var cost = TokenEstimate.of((if (started) text else line(false, text)) + "\n")
         // The heading of the item is already paid for.
         if (unit != null && headed[unit.id]) {
           cost -= TokenEstimate.of(items[unit.id]!!.heading + "\n")
@@ -466,12 +507,14 @@ object Compaction {
    * @property full The text in pieces small enough to look up.
    * @property item The list item it belongs to, if any.
    * @property sentence The whole text, if it is a sentence; null for a heading or a note.
+   * @property thinnable Whether it is a sentence of a reply that words may be dropped from.
    */
   private data class Part(
     val shown: String?,
     val full: List<String>,
     val item: Item? = null,
     val sentence: String? = null,
+    val thinnable: Boolean = false,
   )
 
   private val FENCE = Regex("^\\s*```\\s*([\\w+#.-]*)\\s*$")
@@ -497,7 +540,12 @@ object Compaction {
     var replyHasOpening = false
     val lists = Lists()
 
-    fun sentence(text: String, item: Item? = null, whole: String? = text) {
+    fun sentence(
+      text: String,
+      item: Item? = null,
+      whole: String? = text,
+      prose: Boolean = false,
+    ) {
       if (text.length > LONG) {
         parts +=
           Part(
@@ -507,7 +555,7 @@ object Compaction {
             whole,
           )
       } else {
-        parts += Part(text, listOf(text), item, whole)
+        parts += Part(text, listOf(text), item, whole, prose && !entry.user && whole != null)
       }
     }
 
@@ -528,10 +576,16 @@ object Compaction {
       } else {
         // Lines of one paragraph belong together, but headings and list items stand alone.
         val paragraph = StringBuilder()
+        // Four spaces in front of text that is no list item may be code.
+        val indented =
+          prose.any { (it.startsWith("    ") || it.startsWith("\t")) && !LIST_ITEM.matches(it) }
         fun endParagraph() {
-          for (s in sentences(paragraph.toString())) {
-            if (entry.user || !replyHasOpening) sentence(s)
-            else parts += Part(null, listOf(s), sentence = s)
+          val all = sentences(paragraph.toString())
+          val plain = outsideQuotes(all)
+          for ((n, s) in all.withIndex()) {
+            val thinnable = plain[n] && !indented
+            if (entry.user || !replyHasOpening) sentence(s, prose = thinnable)
+            else parts += Part(null, listOf(s), sentence = s, thinnable = thinnable)
             replyHasOpening = true
           }
           paragraph.clear()
@@ -555,8 +609,11 @@ object Compaction {
                 else all
               if (entry.user) item.forEach { sentence(it, entryItem) }
               else {
-                sentence(item.first(), entryItem)
-                item.drop(1).forEach { parts += Part(null, listOf(it), sentence = it) }
+                val plain = outsideQuotes(item)
+                sentence(item.first(), entryItem, prose = plain.first())
+                for ((n, s) in item.withIndex().drop(1)) {
+                  parts += Part(null, listOf(s), sentence = s, thinnable = plain[n])
+                }
               }
             }
             else -> paragraph.append(line.trim()).append(' ')

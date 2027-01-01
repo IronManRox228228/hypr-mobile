@@ -36,9 +36,9 @@ class CompactionHeadingTest {
         TokenEstimate.message(Compaction.ACKNOWLEDGEMENT) +
         kept.sumOf { TokenEstimate.of("$prefix$it\n") } +
         spare
-    val result = Compaction.compact(older + newest, budget, scorer)
+    val result = Compaction.compact(older + newest, budget, scorer, thin = false)
     assertTrue("${Compaction.cost(result.history)} > $budget", Compaction.cost(result.history) <= budget)
-    assertEquals(result, Compaction.compact(older + newest, budget, scorer))
+    assertEquals(result, Compaction.compact(older + newest, budget, scorer, thin = false))
     return result
   }
 
