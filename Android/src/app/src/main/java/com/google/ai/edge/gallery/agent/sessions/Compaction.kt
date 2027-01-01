@@ -109,12 +109,14 @@ object Compaction {
   private const val LONG = 400
   private const val LONG_KEPT = 100
   private const val CHUNK_LINES = 5
+  private const val HEADING_WORDS = 12
 
   fun cost(history: List<Entry>): Int = history.sumOf { TokenEstimate.message(it.text) }
 
   /**
    * [entries] shortened to at most [budget] estimated tokens. The newest turns stay word for word,
-   * within about half of it and at least the last message and its reply.
+   * within about half of it and at least the last message and its reply. Of an older list that keeps
+   * anything, the other items keep their headings as far as there is room.
    */
   fun compact(entries: List<Entry>, budget: Int, scorer: UnitScorer = RuleScorer): Compacted {
     val turns = turns(entries)
@@ -171,6 +173,7 @@ object Compaction {
     val units = mutableListOf<ScoredUnit>()
     val sources = mutableListOf<Int>()
     val originals = mutableListOf<List<String>>()
+    val items = mutableListOf<Item?>()
     var message = 0
     for (i in 0 until start) {
       for (entry in listOf(turns[i].first, turns[i].second)) {
@@ -180,6 +183,7 @@ object Compaction {
           } else {
             units += ScoredUnit(units.size, entry.user, part.shown)
             sources += message
+            items += part.item
             originals += if (part.full == listOf(part.shown)) emptyList() else part.full
           }
         }
@@ -199,17 +203,24 @@ object Compaction {
       used -= costs[unit.id]
     }
 
+    // Headings take only what the chosen sentences left over.
+    val headed = headed(units, items, kept, room - used)
+
     val lines = StringBuilder(HEADER)
     var last = -1
     val keptIds = mutableListOf<Int>()
+    fun write(unit: ScoredUnit, text: String) {
+      if (sources[unit.id] == last) lines.append(' ').append(text)
+      else lines.append('\n').append(line(unit.user, text))
+      last = sources[unit.id]
+    }
     for (unit in units) {
       if (!kept[unit.id]) {
         dropped += originals[unit.id].ifEmpty { listOf(unit.text) }.map { unit.user to it }
+        if (headed[unit.id]) write(unit, items[unit.id]!!.heading!!)
         continue
       }
-      if (sources[unit.id] == last) lines.append(' ').append(unit.text)
-      else lines.append('\n').append(line(unit.user, unit.text))
-      last = sources[unit.id]
+      write(unit, unit.text)
       keptIds += unit.id
       // Shown in a shorter form, so the whole can still be looked up.
       dropped += originals[unit.id].map { unit.user to it }
@@ -224,6 +235,128 @@ object Compaction {
       keptIds,
       cut,
     )
+  }
+
+  /**
+   * Which of the dropped [units] are still written as their heading: the openings of items in a list
+   * that keeps something, as far as [room] goes, the newest list first.
+   */
+  private fun headed(
+    units: List<ScoredUnit>,
+    items: List<Item?>,
+    kept: BooleanArray,
+    room: Int,
+  ): BooleanArray {
+    val headed = BooleanArray(units.size)
+    val alive = mutableSetOf<Item>()
+    for (unit in units) {
+      if (!kept[unit.id]) continue
+      // An item with something kept under it is kept too.
+      var item = items[unit.id]
+      while (item != null && alive.add(item)) item = item.parent
+    }
+    val lists = alive.mapTo(mutableSetOf()) { it.list }
+    // A list is as old as its first item.
+    val order = mutableMapOf<ListKey, Int>()
+    for (unit in units) items[unit.id]?.let { order.putIfAbsent(it.list, unit.id) }
+    val missing =
+      units
+        .filter { unit ->
+          val item = items[unit.id]
+          // The first unit of an item is the one that holds its heading.
+          item != null &&
+            item.heading != null &&
+            item.list in lists &&
+            !kept[unit.id] &&
+            (unit.id == 0 || items[unit.id - 1] !== item)
+        }
+        .sortedWith(
+          compareByDescending<ScoredUnit> { order.getValue(items[it.id]!!.list) }
+            .thenByDescending { it.id }
+        )
+    var left = room
+    for (unit in missing) {
+      val cost = TokenEstimate.of(items[unit.id]!!.heading + "\n")
+      if (cost > left) break
+      left -= cost
+      headed[unit.id] = true
+    }
+    return headed
+  }
+
+  private val MARKER = Regex("^(?:[-*+]|\\d+[.)])\\s+")
+  private val BOLD = Regex("^(\\*\\*|__)(?=\\S)(.+?)(?<=\\S)\\1:?")
+  private val COLON = Regex(":(?=\\s|$)")
+  private val WORD_BREAK = Regex("\\s+")
+
+  /**
+   * The marker and title of a list item: the bold text it starts with, or what comes up to its first
+   * colon, if that is a short title. Null for an item without one.
+   */
+  internal fun heading(line: String): String? {
+    val item = line.trim()
+    val marker = MARKER.find(item)?.value ?: return null
+    val body = item.substring(marker.length)
+    val title =
+      BOLD.find(body)?.value
+        ?: COLON.find(body)
+          ?.let { body.substring(0, it.range.last + 1) }
+          ?.takeUnless { SENTENCE_END.containsMatchIn(it) }
+        ?: return null
+    val words = title.split(WORD_BREAK).count { word -> word.any(Char::isLetterOrDigit) }
+    return if (words in 1..HEADING_WORDS) marker + title else null
+  }
+
+  private class ListKey
+
+  private class Item(val list: ListKey, val heading: String?, val parent: Item?)
+
+  /**
+   * Follows which list each item of one message belongs to. Each depth is a list of its own. A list
+   * goes on over blank lines, indented text and code, and ends at a heading or a new paragraph,
+   * except that a numbered list whose numbers go on afterwards is still the same one.
+   */
+  private class Lists {
+    private class Level(
+      val indent: Int,
+      val number: Int?,
+      val key: ListKey,
+      val item: Item,
+    )
+
+    private val open = mutableListOf<Level>()
+    private var interrupted: Level? = null
+
+    fun item(line: String): Item {
+      val depth = line.takeWhile { it == ' ' || it == '\t' }.replace("\t", "    ").length
+      val number = line.trim().takeWhile { it.isDigit() }.toIntOrNull()
+      while (open.isNotEmpty() && open.last().indent > depth + 1) open.removeAt(open.lastIndex)
+      val top = open.lastOrNull()
+      val sibling = top != null && depth <= top.indent + 1
+      val before = if (sibling) top else interrupted.takeIf { open.isEmpty() }
+      val sameList =
+        before != null &&
+          if (sibling) (before.number == null) == (number == null)
+          else number != null && before.number != null && number == before.number + 1
+      val key = if (sameList) before!!.key else ListKey()
+      if (sibling) open.removeAt(open.lastIndex)
+      val item = Item(key, heading(line), open.lastOrNull()?.item)
+      open += Level(depth, number, key, item)
+      interrupted = null
+      return item
+    }
+
+    /** A new paragraph that is not part of an item. */
+    fun paragraph() {
+      open.firstOrNull()?.let { if (it.number != null) interrupted = it }
+      open.clear()
+    }
+
+    /** A heading, after which no list goes on. */
+    fun end() {
+      open.clear()
+      interrupted = null
+    }
   }
 
   private fun line(user: Boolean, text: String) = (if (user) "User said: " else "You said: ") + text
@@ -261,8 +394,9 @@ object Compaction {
   /**
    * @property shown The form that may stay, or null for what only a lookup can bring back.
    * @property full The text in pieces small enough to look up.
+   * @property item The list item it belongs to, if any.
    */
-  private data class Part(val shown: String?, val full: List<String>)
+  private data class Part(val shown: String?, val full: List<String>, val item: Item? = null)
 
   private val FENCE = Regex("^\\s*```\\s*([\\w+#.-]*)\\s*$")
   private val HEADING = Regex("^\\s*#{1,6}\\s+.*")
@@ -285,16 +419,18 @@ object Compaction {
     val parts = mutableListOf<Part>()
     val prose = mutableListOf<String>()
     var replyHasOpening = false
+    val lists = Lists()
 
-    fun sentence(text: String) {
+    fun sentence(text: String, item: Item? = null) {
       if (text.length > LONG) {
         parts +=
           Part(
             text.take(LONG_KEPT).trimEnd() + " [cut, ${text.length} characters]",
             text.chunked(LONG),
+            item,
           )
       } else {
-        parts += Part(text, listOf(text))
+        parts += Part(text, listOf(text), item)
       }
     }
 
@@ -322,22 +458,26 @@ object Compaction {
           }
           paragraph.clear()
         }
-        for (line in prose) {
+        for ((i, line) in prose.withIndex()) {
+          // A block starts after a blank line or code, so an unindented one leaves the list.
+          if (i == 0 && !LIST_ITEM.matches(line) && !line[0].isWhitespace()) lists.paragraph()
           when {
             HEADING.matches(line) -> {
+              lists.end()
               endParagraph()
               sentence(line.trim())
             }
             LIST_ITEM.matches(line) -> {
               endParagraph()
+              val entryItem = lists.item(line)
               val all = sentences(line.trim())
               // "1." ends like a sentence does, so the number goes back on its item.
               val item =
                 if (all.size > 1 && all[0].length <= 3) listOf("${all[0]} ${all[1]}") + all.drop(2)
                 else all
-              if (entry.user) item.forEach(::sentence)
+              if (entry.user) item.forEach { sentence(it, entryItem) }
               else {
-                sentence(item.first())
+                sentence(item.first(), entryItem)
                 item.drop(1).forEach { parts += Part(null, listOf(it)) }
               }
             }
