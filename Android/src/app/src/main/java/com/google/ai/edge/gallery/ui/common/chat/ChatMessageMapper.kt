@@ -81,6 +81,7 @@ object ChatMessageMapper {
             accelerator = protoMsg.accelerator,
             hideSenderLabel = protoMsg.hideSenderLabel,
             prefillLine = protoMsg.prefillLine,
+            decodeLine = protoMsg.decodeLine,
           )
         "FILE" ->
           ChatMessageFile(
@@ -211,6 +212,7 @@ object ChatMessageMapper {
             .setHideSenderLabel(msg.hideSenderLabel)
             .setIsMarkdown(msg.isMarkdown)
             .setPrefillLine(msg.prefillLine)
+            .setDecodeLine(msg.decodeLine)
         }
         is ChatMessageThinking -> {
           builder

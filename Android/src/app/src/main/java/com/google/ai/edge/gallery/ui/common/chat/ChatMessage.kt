@@ -151,6 +151,8 @@ open class ChatMessageText(
   override val id: String = UUID.randomUUID().toString(),
   // Which processor read the prompt of this reply. Empty hides the line.
   var prefillLine: String = "",
+  // How fast this reply was written. Empty hides the line.
+  var decodeLine: String = "",
 ) :
   ChatMessage(
     type = ChatMessageType.TEXT,
@@ -173,6 +175,7 @@ open class ChatMessageText(
         data = data,
         id = id,
         prefillLine = prefillLine,
+        decodeLine = decodeLine,
       )
     return cloned
   }

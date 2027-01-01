@@ -435,6 +435,12 @@ open class LlmChatViewModelBase(
                 finalizeActiveProgress(ProgressPanelStatus.COMPLETED)
                 if (turnStopped.get()) {
                   val unused = removeTrailingLoadingMessage(model = model)
+                  // The engine has finished cancelling: show what was decoded until then.
+                  if (event.done) {
+                    LlmChatModelHelper.lastDecodeLine(model)?.let {
+                      updateLastTextMessageDecodeLine(model, it)
+                    }
+                  }
                   return@collect
                 }
                 // Remove the trailing "loading" message if present.
@@ -500,6 +506,9 @@ open class LlmChatViewModelBase(
                   if (event.done) {
                     LlmChatModelHelper.lastPrefillLine(model)?.let {
                       updateLastTextMessagePrefillLine(model, it)
+                    }
+                    LlmChatModelHelper.lastDecodeLine(model)?.let {
+                      updateLastTextMessageDecodeLine(model, it)
                     }
                   }
                 }

@@ -857,6 +857,7 @@ abstract class ChatViewModel(
           hideSenderLabel = lastMessage.hideSenderLabel,
           id = lastMessage.id,
           prefillLine = lastMessage.prefillLine,
+          decodeLine = lastMessage.decodeLine,
         )
       currentMessages.toMutableList().apply { this[lastIndex] = newLastMessage }
     }
@@ -869,6 +870,10 @@ abstract class ChatViewModel(
       val updatedMessage = lastMessage.clone().apply { this.prefillLine = prefillLine }
       currentMessages.toMutableList().apply { this[lastIndex] = updatedMessage }
     }
+  }
+
+  fun updateLastTextMessageDecodeLine(model: Model, decodeLine: String) {
+    updateMessages(model) { currentMessages -> withDecodeLine(currentMessages, decodeLine) }
   }
 
   fun updateLastTextMessageLlmBenchmarkResult(

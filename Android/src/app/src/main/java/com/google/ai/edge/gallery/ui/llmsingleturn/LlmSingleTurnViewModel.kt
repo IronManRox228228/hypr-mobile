@@ -51,6 +51,9 @@ data class LlmSingleTurnUiState(
   // model -> <template label -> which processor read the prompt>
   val prefillLinesByModel: Map<String, Map<String, String>> = mapOf(),
 
+  // model -> <template label -> how fast the response was written>
+  val decodeLinesByModel: Map<String, Map<String, String>> = mapOf(),
+
   /** Selected prompt template type. */
   val selectedPromptTemplateType: PromptTemplateType = PromptTemplateType.entries[0],
 )
@@ -109,6 +112,7 @@ class LlmSingleTurnViewModel @Inject constructor() : ViewModel() {
             promptTemplateType = uiState.value.selectedPromptTemplateType,
             response = response,
             prefillLine = if (done) LlmChatModelHelper.lastPrefillLine(model).orEmpty() else "",
+            decodeLine = if (done) LlmChatModelHelper.lastDecodeLine(model).orEmpty() else "",
           )
 
           if (done) {
@@ -152,6 +156,7 @@ class LlmSingleTurnViewModel @Inject constructor() : ViewModel() {
     promptTemplateType: PromptTemplateType,
     response: String,
     prefillLine: String = "",
+    decodeLine: String = "",
   ) {
     _uiState.update { currentState ->
       val currentResponses = currentState.responsesByModel
@@ -160,11 +165,15 @@ class LlmSingleTurnViewModel @Inject constructor() : ViewModel() {
       val newResponses = currentResponses.toMutableMap()
       newResponses[model.name] = modelResponses
       val lines = currentState.prefillLinesByModel[model.name].orEmpty()
+      val decodeLines = currentState.decodeLinesByModel[model.name].orEmpty()
       currentState.copy(
         responsesByModel = newResponses,
         prefillLinesByModel =
           currentState.prefillLinesByModel +
             (model.name to lines + (promptTemplateType.name to prefillLine)),
+        decodeLinesByModel =
+          currentState.decodeLinesByModel +
+            (model.name to decodeLines + (promptTemplateType.name to decodeLine)),
       )
     }
   }

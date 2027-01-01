@@ -47,6 +47,7 @@ import com.google.ai.edge.gallery.runtime.LlmModelHelper
 import com.google.ai.edge.gallery.runtime.NpuPrefillFiles
 import com.google.ai.edge.gallery.runtime.ResultListener
 import com.google.ai.edge.gallery.runtime.cpuPrefillLine
+import com.google.ai.edge.gallery.runtime.decodeLine
 import com.google.ai.edge.gallery.runtime.prefillLine
 import com.google.ai.edge.litertlm.Backend
 import com.google.ai.edge.litertlm.Content
@@ -486,6 +487,27 @@ object LlmChatModelHelper : LlmModelHelper {
           }
           ?.let(::prefillLine)
     }
+  }
+
+  /**
+   * How fast [model]'s conversation wrote its latest reply, as a line for the user, or null when
+   * there is no speed to give. Call it after a reply has finished or was stopped.
+   */
+  fun lastDecodeLine(model: Model): String? {
+    val instance = model.instance as? LlmModelInstance ?: return null
+    return synchronized(instance.conversationLock) {
+        try {
+          instance.conversation?.getLastDecodeReport()
+        } catch (e: Exception) {
+          Log.w(TAG, "Failed to get the decode report", e)
+          null
+        } catch (e: LinkageError) {
+          // A native library without the report only hides the line.
+          Log.w(TAG, "The native library has no decode report", e)
+          null
+        }
+      }
+      ?.let { decodeLine(it, model.currentAccelerator ?: Accelerator.GPU) }
   }
 
   @OptIn(ExperimentalApi::class) // opt-in experimental flags

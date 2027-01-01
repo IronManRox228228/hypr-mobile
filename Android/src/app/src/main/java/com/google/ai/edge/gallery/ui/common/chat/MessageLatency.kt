@@ -39,12 +39,12 @@ fun LatencyText(message: ChatMessage) {
   }
 }
 
-/** Which processor read the prompt of a reply. */
+/** A statistics line of a reply: which processor read the prompt, or how fast it was written. */
 @Composable
-fun PrefillText(line: String, modifier: Modifier = Modifier) {
+fun PrefillText(line: String, modifier: Modifier = Modifier, testTag: String = "prefill_label") {
   Text(
     line,
-    modifier = modifier.background(MaterialTheme.colorScheme.surface).testTag("prefill_label"),
+    modifier = modifier.background(MaterialTheme.colorScheme.surface).testTag(testTag),
     style = MaterialTheme.typography.labelSmall,
   )
 }

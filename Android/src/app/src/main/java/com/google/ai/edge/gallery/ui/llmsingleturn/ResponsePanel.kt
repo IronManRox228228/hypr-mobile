@@ -128,6 +128,9 @@ fun ResponsePanel(
     val prefillLine =
       uiState.prefillLinesByModel[curPageModel.name]?.get(selectedPromptTemplateType.name).orEmpty()
 
+    val decodeLine =
+      uiState.decodeLinesByModel[curPageModel.name]?.get(selectedPromptTemplateType.name).orEmpty()
+
     if (initializing) {
       Box(
         contentAlignment = Alignment.TopStart,
@@ -181,7 +184,7 @@ fun ResponsePanel(
                     Modifier.background(MaterialTheme.colorScheme.surface)
                       .padding(
                         top = 8.dp,
-                        bottom = if (prefillLine.isEmpty()) 40.dp else 4.dp,
+                        bottom = if (prefillLine.isEmpty() && decodeLine.isEmpty()) 40.dp else 4.dp,
                       )
                       .semantics {
                         // Only announce when message is complete.
@@ -191,7 +194,17 @@ fun ResponsePanel(
                       },
                 )
                 if (prefillLine.isNotEmpty()) {
-                  PrefillText(line = prefillLine, modifier = Modifier.padding(bottom = 40.dp))
+                  PrefillText(
+                    line = prefillLine,
+                    modifier = Modifier.padding(bottom = if (decodeLine.isEmpty()) 40.dp else 0.dp),
+                  )
+                }
+                if (decodeLine.isNotEmpty()) {
+                  PrefillText(
+                    line = decodeLine,
+                    modifier = Modifier.padding(bottom = 40.dp),
+                    testTag = "decode_label",
+                  )
                 }
               }
               // Copy button.

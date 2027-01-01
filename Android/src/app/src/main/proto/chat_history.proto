@@ -69,6 +69,8 @@ message ChatMessageProto {
 
   // For TEXT replies: which processor read the prompt.
   string prefill_line = 16;
+  // For TEXT replies: how fast the reply was written.
+  string decode_line = 17;
 }
 
 // Represents an audio recording associated with a chat session message.

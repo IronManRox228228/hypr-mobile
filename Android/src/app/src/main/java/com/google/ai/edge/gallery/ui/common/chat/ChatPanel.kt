@@ -735,6 +735,9 @@ fun ChatPanel(
                     if (message is ChatMessageText && message.prefillLine.isNotEmpty()) {
                       PrefillText(line = message.prefillLine)
                     }
+                    if (message is ChatMessageText && message.decodeLine.isNotEmpty()) {
+                      PrefillText(line = message.decodeLine, testTag = "decode_label")
+                    }
                     Row(
                       verticalAlignment = Alignment.CenterVertically,
                       horizontalArrangement = Arrangement.spacedBy(8.dp),
