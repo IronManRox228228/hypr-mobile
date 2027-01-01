@@ -410,6 +410,24 @@ std::vector<std::string> ModelResourcesLitertLm::GetGenericBinaryDataNames()
   return litert_lm_loader_->GetGenericBinaryDataNames();
 }
 
+absl::StatusOr<std::unique_ptr<MemoryMappedFile>>
+ModelResourcesLitertLm::MapTFLiteModelPrivately(
+    proto::LlmMetadata::TfLiteModelType model_type) {
+  const std::string key =
+      absl::AsciiStrToLower(TfLiteModelTypeToWireString(model_type));
+  ABSL_ASSIGN_OR_RETURN(auto scoped_file, litert_lm_loader_->GetScopedFile());
+  // The begin and the end offset of the section.
+  ABSL_ASSIGN_OR_RETURN(const auto location,
+                        litert_lm_loader_->GetSectionLocation(BufferKey(
+                            schema::AnySectionDataType_TFLiteModel, key)));
+  if (location.second <= location.first) {
+    return absl::NotFoundError(absl::StrCat(key, " not found in the model."));
+  }
+  return MemoryMappedFile::Create(scoped_file.get().file(), location.first,
+                                  location.second - location.first,
+                                  /*key=*/"");
+}
+
 absl::StatusOr<std::reference_wrapper<ScopedFile>>
 ModelResourcesLitertLm::GetScopedFile() {
   return litert_lm_loader_->GetScopedFile();

@@ -430,6 +430,7 @@ target_link_libraries(runtime_executor_llm_litert_compiled_model_executor_factor
 # ==============================================================================
 add_litertlm_library(runtime_executor_llm_litert_compiled_model_executor STATIC
   llm_litert_compiled_model_executor.cc
+  context_ladder.cc
 )
 add_library(LiteRTLM::Runtime::Executor::LlmLitertCompiledModelExecutor
   ALIAS runtime_executor_llm_litert_compiled_model_executor)
@@ -459,6 +460,7 @@ target_link_libraries(runtime_executor_llm_litert_compiled_model_executor
     LiteRTLM::Runtime::Executor::NvidiaTokenTableSupport
     LiteRTLM::Runtime::Executor::SpeculativeDecodingController
     LiteRTLM::Runtime::Executor::MagicNumberConfigsHelper
+    LiteRTLM::Runtime::Engine::CpuAffinityUtils
     LiteRTLM::Runtime::Components::ModelResourcesInterface
     LiteRTLM::Runtime::Components::ModelResourcesLitertLm
     LiteRTLM::Runtime::Components::ModelResourcesTask

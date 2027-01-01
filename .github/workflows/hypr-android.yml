@@ -28,6 +28,8 @@ env:
     //runtime/engine:cpu_affinity_utils_test
     //runtime/core:tasks_test
     //runtime/engine:decode_hint_test
+    //runtime/executor:context_ladder_test
+    //runtime/executor:llm_litert_compiled_model_executor_checksum_fake_lm_test
 
 jobs:
   android-arm64:

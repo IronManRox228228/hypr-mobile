@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <functional>
 #include <limits>
@@ -440,7 +441,43 @@ const TensorBuffer* FindBufferOrNull(
   return nullptr;
 }
 
+std::atomic<bool> g_print_logits_hashes = false;
+
+// Writes the hash of each row of the logits of `output_buffers`, if any.
+void PrintLogitsHashes(
+    absl::string_view signature, int step,
+    absl::flat_hash_map<absl::string_view, TensorBuffer>& output_buffers) {
+  for (auto& [name, buffer] : output_buffers) {
+    if (!absl::StrContains(name, "logits")) continue;
+    auto type = buffer.TensorType();
+    auto size = buffer.PackedSize();
+    if (!type || !size) continue;
+    auto dims = type->Layout().Dimensions();
+    if (dims.size() != 3 || dims[1] <= 0) continue;
+    auto lock =
+        TensorBufferScopedLock::Create(buffer, TensorBuffer::LockMode::kRead);
+    if (!lock) continue;
+    const auto* data = static_cast<const unsigned char*>(lock->second);
+    const int rows = dims[0] * dims[1];
+    const size_t row_size = *size / rows;
+    for (int row = 0; row < rows; ++row) {
+      // FNV-1a.
+      uint64_t hash = 0xcbf29ce484222325;
+      for (size_t i = 0; i < row_size; ++i) {
+        hash = (hash ^ data[row * row_size + i]) * 0x100000001b3;
+      }
+      const std::string line =
+          absl::StrCat("logits sig=", signature, " step=", step, " row=", row,
+                       " hash=", absl::Hex(hash, absl::kZeroPad16));
+      LogHypr(line);
+      std::printf("HYPR %s\n", line.c_str());
+    }
+  }
+}
+
 }  // namespace
+
+void SetPrintLogitsHashes(bool print) { g_print_logits_hashes = print; }
 
 absl::Status LlmLiteRtCompiledModelExecutorBase::CreatePrefillInputBuffers(
     absl::string_view prefill_signature, int sequence_length,
@@ -1304,6 +1341,10 @@ absl::Status LlmLiteRtCompiledModelExecutorBase::RunSignature(
   if (post_graph_run_callback_) {
     post_graph_run_callback_(signature, current_step, output_buffers);
   }
+  if (g_print_logits_hashes) {
+    // Locking the logits waits for an asynchronous run.
+    PrintLogitsHashes(signature, current_step, output_buffers);
+  }
 
   return absl::OkStatus();
 }
@@ -1732,13 +1773,20 @@ absl::Status LlmLiteRtCompiledModelExecutorBase::EnsureMtpDrafterLoaded() {
   }
   RET_CHECK_EQ(output_heads, 1)
       << "Speculative decoding (MTP) only supports a single output head.";
+  // With the context ladder, the drafter is compiled for the current length.
+  std::unique_ptr<CompiledModel> compiled_drafter;
+  if (ladder_ != nullptr) {
+    ABSL_ASSIGN_OR_RETURN(
+        compiled_drafter,
+        ladder_->CompileDrafter(*ladder_runtime_, state_->GetNumEntries()));
+  }
   ABSL_ASSIGN_OR_RETURN(
       mtp_drafter_,
       CreateMtpDrafter(env_, *resources_, executor_settings_, *compiled_model_,
                        embedding_lookup_.get(),
                        per_layer_embedding_lookup_.get(), executor_metadata_,
                        CreateVerifyPassRunner(),
-                       /*compiled_mtp_drafter_model=*/nullptr));
+                       std::move(compiled_drafter)));
   mtp_drafter_->SetRunOptionsFactory(&run_options_factory_);
   // Speculative rounds sample and verify on their own, so the sampler must no
   // longer start the next decode step by itself.
@@ -1792,6 +1840,7 @@ void LlmLiteRtCompiledModelExecutorBase::EndReply() {
       per_layer_embedding_lookup_ != nullptr
           ? per_layer_embedding_lookup_->lookup_time()
           : absl::ZeroDuration());
+  FinishContextAfterReply();
 }
 
 absl::StatusOr<std::vector<std::vector<int>>>
@@ -1806,6 +1855,10 @@ LlmLiteRtCompiledModelExecutorBase::Decode(
   if (executor_settings_.GetBackend() == Backend::NPU) {
     TellNvidiaDecodeBudget(env_, decode_params.GetMaxNumTokensToEmit());
   }
+
+  // Between two steps, so the context can move to a longer length here.
+  ABSL_RETURN_IF_ERROR(PrepareContextForStep(
+      mtp_drafter_ != nullptr ? mtp_drafter_->num_draft_steps() + 2 : 1));
 
   // The drafter can only continue from its own last verified state if the
   // previous step was a successful MTP round. Invalidate the flag up front so
@@ -2030,6 +2083,7 @@ LlmLiteRtCompiledModelExecutorBase::Decode(
 
 absl::Status LlmLiteRtCompiledModelExecutorBase::Decode(
     const ExecutorInputs& inputs, TensorBuffer& output_logits) {
+  ABSL_RETURN_IF_ERROR(PrepareContextForStep(1));
   const absl::Time start = absl::Now();
   mtp_primed_ = false;
   ABSL_RETURN_IF_ERROR(PrepareFirstDecode());
@@ -2048,6 +2102,7 @@ absl::StatusOr<TensorBuffer> LlmLiteRtCompiledModelExecutorBase::DecodeLogits(
 
 absl::StatusOr<TensorBuffer> LlmLiteRtCompiledModelExecutorBase::DecodeLogits(
     const ExecutorInputs& inputs, const ExecutorDecodeParams& decode_params) {
+  ABSL_RETURN_IF_ERROR(PrepareContextForStep(1));
   const absl::Time start = absl::Now();
   ABSL_ASSIGN_OR_RETURN(auto output_logits,
                         DecodeLogitsImpl(inputs, decode_params));
@@ -2179,6 +2234,16 @@ absl::Status LlmLiteRtCompiledModelExecutorBase::RestoreState(
   std::unique_ptr<StateInterface>& target =
       state->GetBatchSize() > 1 ? decode_state_ : state_;
 
+  // With the context ladder, the saved state may have another length than the
+  // one that the model is compiled for now.
+  if (ladder_ != nullptr) {
+    ABSL_RETURN_IF_ERROR(GrowContextForRestore(state->GetNumEntries()));
+    auto* current = dynamic_cast<LitertState*>(target.get());
+    auto* restored = dynamic_cast<LitertState*>(state.get());
+    RET_CHECK(current != nullptr && restored != nullptr);
+    return current->CopyResizedFrom(*restored);
+  }
+
   // Restore into the existing hardware state buffers in place instead of
   // swapping in the restored buffer objects:
   // - `CloneState()` snapshots shared NPU/DMA state buffers (`Ahwb`, `Ion`,
@@ -2242,6 +2307,13 @@ absl::Status LlmLiteRtCompiledModelExecutorBase::RestoreLocalOrRecurrentState(
   std::unique_ptr<StateInterface>& target =
       state->GetBatchSize() > 1 ? decode_state_ : state_;
   RET_CHECK(target != nullptr);
+  if (ladder_ != nullptr) {
+    ABSL_RETURN_IF_ERROR(GrowContextForRestore(state->GetNumEntries()));
+    auto* current = dynamic_cast<LitertState*>(target.get());
+    auto* restored = dynamic_cast<LitertState*>(state.get());
+    RET_CHECK(current != nullptr && restored != nullptr);
+    return current->CopyResizedFrom(*restored);
+  }
   return target->RestoreLocalOrRecurrentState(*state);
 }
 
@@ -2671,6 +2743,11 @@ absl::Status LlmLiteRtCompiledModelExecutorBase::Reset() {
   llm_context_->processed_context().processed_tokens() = ProcessedTokens();
   force_prepare_needed_ = false;
   mtp_primed_ = false;
+  // A context length built ahead of time for the chat that ends here is of no
+  // use to the next one. The context shrinks when its first prompt is read.
+  if (ladder_ != nullptr) {
+    ladder_->Drop();
+  }
   if (sampler_ != nullptr && sampler_->HandlesInput()) {
     ABSL_RETURN_IF_ERROR(SetSamplerInputHandling(/*reset=*/true));
   }
@@ -2927,11 +3004,41 @@ absl::Status LlmLiteRtCompiledModelExecutorStatic::Prefill(
   // Reduce the input ids only with one user selected.
   auto input_length = ids.size() / input_batch_size;
   ids = ids.subspan(kTokenIndexToReduce * input_length, input_length);
+  // A prompt is about to be read, the only time when the context moves to a
+  // shorter length. A long prompt goes straight to its length.
+  if (ladder_ != nullptr) {
+    ABSL_RETURN_IF_ERROR(RollBackProcessedTokens());
+    const int step = llm_context_->runtime_state().current_step;
+    const int64_t needed =
+        std::min<int64_t>(static_cast<int64_t>(step) + ids.size() +
+                              kLadderPromptRoom,
+                          ladder_->limit());
+    const int length = ladder_->LengthFor(needed);
+    step_times_.clear();
+    build_start_.reset();
+    ladder_->DropIfShrunk(state_->GetNumEntries(), step);
+    if (length != state_->GetNumEntries()) {
+      ABSL_RETURN_IF_ERROR(SwitchContextLength(length));
+    }
+  }
   int remaining_capacity =
       state_->GetNumEntries() - llm_context_->runtime_state().current_step;
 
   const bool is_cpu = executor_settings_.GetBackend() == Backend::CPU;
-  const SortedPrefillSignatureMap* signature_map = &prefill_signature_map_;
+  // A chunk needs a context that also holds the window of the local attention
+  // before it, so a short context leaves out the longest chunks.
+  constexpr int kLocalAttentionWindow = 512;
+  SortedPrefillSignatureMap fitting_signature_map;
+  if (ladder_ != nullptr) {
+    for (const auto& [size, name] : prefill_signature_map_) {
+      if (fitting_signature_map.empty() ||
+          size + kLocalAttentionWindow - 1 <= state_->GetNumEntries()) {
+        fitting_signature_map.emplace(size, name);
+      }
+    }
+  }
+  const SortedPrefillSignatureMap* signature_map =
+      ladder_ != nullptr ? &fitting_signature_map : &prefill_signature_map_;
   SortedPrefillSignatureMap npu_signature_map;
   if (npu_prefill_ != nullptr) {
     ABSL_RETURN_IF_ERROR(RollBackProcessedTokens());
@@ -3047,6 +3154,25 @@ LlmLiteRtCompiledModelExecutorStatic::Create(
   if (!litert_model || !*litert_model) {
     return absl::InternalError("Failed to build LiteRt model");
   }
+  // The ladder compiles its own copies of the model's bytes, and the bytes of
+  // `resources` stay as they are.
+  if (std::unique_ptr<ContextLadder> ladder =
+          ContextLadder::Create(executor_settings, &resources)) {
+    const int length = ladder->LengthFor(0);
+    ABSL_ASSIGN_OR_RETURN(
+        ContextLadder::Taken first,
+        ladder->Take(length, LoadsMtpDrafterAtCreation(executor_settings,
+                                                       &resources)));
+    LogHypr(absl::StrCat("context ladder: limit ", ladder->limit(),
+                         ", starts at ", length, ", built in ",
+                         static_cast<int>(first.instance->build_ms), " ms"));
+    return CreateInternal(
+        std::move(executor_settings), lrt_env,
+        std::move(first.instance->model), &resources,
+        /*embedding_lookup=*/nullptr, /*per_layer_embedding_lookup=*/nullptr,
+        std::move(first.instance->drafter), std::move(ladder),
+        first.instance->runtime);
+  }
   auto activation_data_type = ActivationDataType::FLOAT16;
   // TODO: b/433590109 - Some GPUs do not support FP16, so we need to check the
   // capabilities of the GPU and set the activation data type accordingly.
@@ -3091,6 +3217,28 @@ LlmLiteRtCompiledModelExecutorStatic::Create(
     std::unique_ptr<EmbeddingLookupManager> embedding_lookup,
     std::unique_ptr<EmbeddingLookupManager> per_layer_embedding_lookup,
     std::unique_ptr<CompiledModel> compiled_mtp_drafter_model) {
+  return CreateInternal(
+      std::move(executor_settings), lrt_env, std::move(compiled_model),
+      resources, std::move(embedding_lookup),
+      std::move(per_layer_embedding_lookup),
+      std::move(compiled_mtp_drafter_model), /*ladder=*/nullptr,
+      /*ladder_runtime=*/nullptr);
+}
+
+absl::StatusOr<std::unique_ptr<LlmLiteRtCompiledModelExecutorStatic>>
+LlmLiteRtCompiledModelExecutorStatic::CreateInternal(
+    LlmExecutorSettings executor_settings, Environment& lrt_env,
+    std::unique_ptr<CompiledModel> compiled_model, ModelResources* resources,
+    std::unique_ptr<EmbeddingLookupManager> embedding_lookup,
+    std::unique_ptr<EmbeddingLookupManager> per_layer_embedding_lookup,
+    std::unique_ptr<CompiledModel> compiled_mtp_drafter_model,
+    std::unique_ptr<ContextLadder> ladder,
+    std::shared_ptr<LadderRuntime> ladder_runtime) {
+  // Destroyed after the model if this function fails.
+  std::shared_ptr<LadderRuntime> runtime_of_model = ladder_runtime;
+  std::unique_ptr<CompiledModel> model_of_runtime = std::move(compiled_model);
+  std::unique_ptr<CompiledModel> drafter_of_runtime =
+      std::move(compiled_mtp_drafter_model);
   const proto::ExecutorMetadata* executor_metadata = nullptr;
   ABSL_RETURN_IF_ERROR(InitializeAuxiliaryExecutorComponents(
       lrt_env, resources, embedding_lookup, per_layer_embedding_lookup,
@@ -3108,7 +3256,7 @@ LlmLiteRtCompiledModelExecutorStatic::Create(
   std::string prefill_signature_key;
   const auto& selected = executor_settings.GetSelectedSignatures();
   LITERT_ASSIGN_OR_RETURN(auto signature_keys,
-                          compiled_model->GetSignatureKeys());
+                          model_of_runtime->GetSignatureKeys());
   for (absl::string_view key : signature_keys) {
     if (absl::StartsWith(key, kPrefillSignatureRunner) &&
         (selected.empty() || absl::c_find(selected, key) != selected.end())) {
@@ -3123,7 +3271,7 @@ LlmLiteRtCompiledModelExecutorStatic::Create(
         "Selected signatures must include decode and an available prefill.");
   }
 
-  LITERT_ASSIGN_OR_RETURN(auto decode_signature, compiled_model->FindSignature(
+  LITERT_ASSIGN_OR_RETURN(auto decode_signature, model_of_runtime->FindSignature(
                                                      kDecodeSignatureRunner));
   ABSL_ASSIGN_OR_RETURN(
       ModelSignatures signatures,
@@ -3146,10 +3294,14 @@ LlmLiteRtCompiledModelExecutorStatic::Create(
 
   LITERT_ASSIGN_OR_RETURN(
       auto state,
-      LitertState::Create(lrt_env, *compiled_model, prefill_signature_key,
+      LitertState::Create(lrt_env, *model_of_runtime, prefill_signature_key,
                           executor_metadata, allocation_policy,
                           /*batch_size=*/1, clear_kv_cache_before_prefill));
-  ClampMaxNumTokens(executor_settings, state->GetNumEntries());
+  // With the ladder, the limit of the user is what counts: the model moves to
+  // longer lengths up to it.
+  ClampMaxNumTokens(executor_settings, ladder != nullptr
+                                           ? ladder->limit()
+                                           : state->GetNumEntries());
 
   absl::flat_hash_map<absl::string_view, TensorBuffer> decode_input_buffers;
   absl::flat_hash_map<absl::string_view, TensorBuffer> decode_output_buffers;
@@ -3163,12 +3315,12 @@ LlmLiteRtCompiledModelExecutorStatic::Create(
     }
     LITERT_ASSIGN_OR_RETURN(
         auto input_buffer,
-        compiled_model->CreateInputBuffer(kDecodeSignatureRunner, input_name));
+        model_of_runtime->CreateInputBuffer(kDecodeSignatureRunner, input_name));
     decode_input_buffers.insert_or_assign(input_name, std::move(input_buffer));
   }
   LITERT_ASSIGN_OR_RETURN(
       size_t decode_signature_index,
-      compiled_model->GetSignatureIndex(kDecodeSignatureRunner));
+      model_of_runtime->GetSignatureIndex(kDecodeSignatureRunner));
   for (size_t i = 0; i < decode_signature.OutputNames().size(); ++i) {
     auto output_name = decode_signature.OutputNames()[i];
     if (state->Contains(output_name)) {
@@ -3185,15 +3337,15 @@ LlmLiteRtCompiledModelExecutorStatic::Create(
         sampler_backend.ok() && *sampler_backend == Backend::GPU) {
       LITERT_ASSIGN_OR_RETURN(
           size_t signature_index,
-          compiled_model->GetSignatureIndex(kDecodeSignatureRunner));
+          model_of_runtime->GetSignatureIndex(kDecodeSignatureRunner));
       LITERT_ASSIGN_OR_RETURN(
           auto output_buffer,
-          CreateFP16OutputBuffer(lrt_env, *compiled_model, signature_index,
+          CreateFP16OutputBuffer(lrt_env, *model_of_runtime, signature_index,
                                  output_name, i));
       decode_output_buffers.insert_or_assign(output_name,
                                              std::move(output_buffer));
     } else {
-      auto output_buffer_or = compiled_model->CreateOutputBuffer(
+      auto output_buffer_or = model_of_runtime->CreateOutputBuffer(
           kDecodeSignatureRunner, output_name);
       if (output_buffer_or) {
         decode_output_buffers.insert_or_assign(output_name,
@@ -3211,7 +3363,7 @@ LlmLiteRtCompiledModelExecutorStatic::Create(
                               decode_signature.OutputTensorType(i));
       ABSL_ASSIGN_OR_RETURN(
           auto output_buffer,
-          CreateHostOutputBuffer(lrt_env, *compiled_model,
+          CreateHostOutputBuffer(lrt_env, *model_of_runtime,
                                  decode_signature_index, i,
                                  std::move(output_tensor_type)));
       decode_output_buffers.insert_or_assign(output_name,
@@ -3240,17 +3392,17 @@ LlmLiteRtCompiledModelExecutorStatic::Create(
                  << "only KV cache buffers.";
     LITERT_ASSIGN_OR_RETURN(
         decode_state,
-        LitertState::Create(lrt_env, *compiled_model, kDecodeSignatureRunner,
+        LitertState::Create(lrt_env, *model_of_runtime, kDecodeSignatureRunner,
                             executor_metadata, allocation_policy, batch_size,
                             clear_kv_cache_before_prefill));
   }
 
   const ModelSignatures prefill_signatures =
-      GetPrefillModelSignatures(compiled_model.get(), signatures);
+      GetPrefillModelSignatures(model_of_runtime.get(), signatures);
   ABSL_ASSIGN_OR_RETURN(
       auto prefill_runner_set,
       GetPrefillRunnerSetFromModel(
-          *compiled_model, kPrefillSignatureRunner,
+          *model_of_runtime, kPrefillSignatureRunner,
           /*input_positions_name=*/prefill_signatures.input_positions,
           executor_settings.GetSelectedSignatures()));
   RET_CHECK(!prefill_runner_set.empty()) << "No prefill runner available.";
@@ -3258,10 +3410,10 @@ LlmLiteRtCompiledModelExecutorStatic::Create(
       executor_settings.GetAdvancedSettings() &&
       executor_settings.GetAdvancedSettings()->enable_profiling;
   std::unique_ptr<NpuPrefillSession> npu_prefill = CreateNpuPrefillSession(
-      executor_settings, lrt_env, *compiled_model, resources,
+      executor_settings, lrt_env, *model_of_runtime, resources,
       prefill_signatures, prefill_runner_set, *state);
   auto executor = absl::WrapUnique(new LlmLiteRtCompiledModelExecutorStatic(
-      std::move(executor_settings), lrt_env, std::move(compiled_model),
+      std::move(executor_settings), lrt_env, std::move(model_of_runtime),
       std::move(decode_input_buffers), std::move(decode_output_buffers),
       std::move(state), std::move(decode_state), std::move(prefill_runner_set),
       signatures, batch_size, std::move(cache_path),
@@ -3270,6 +3422,10 @@ LlmLiteRtCompiledModelExecutorStatic::Create(
       SamplerDataType(output_logits_buffer_tensor_type.ElementType()),
       executor_metadata, resources));
   executor->npu_prefill_ = std::move(npu_prefill);
+  executor->ladder_ = std::move(ladder);
+  executor->ladder_runtime_ = std::move(ladder_runtime);
+  executor->prefill_signature_key_ = prefill_signature_key;
+  executor->clear_kv_cache_before_prefill_ = clear_kv_cache_before_prefill;
   if (resources != nullptr) {
     executor->embedding_io_.SetTables(FindEmbeddingTableAddresses(*resources));
   }
@@ -3291,7 +3447,7 @@ LlmLiteRtCompiledModelExecutorStatic::Create(
                          executor->embedding_lookup_.get(),
                          executor->per_layer_embedding_lookup_.get(),
                          executor_metadata, executor->CreateVerifyPassRunner(),
-                         std::move(compiled_mtp_drafter_model)));
+                         std::move(drafter_of_runtime)));
     executor->mtp_drafter_->SetRunOptionsFactory(
         &executor->run_options_factory_);
   }
@@ -3316,12 +3472,216 @@ LlmLiteRtCompiledModelExecutorStatic::Create(
   return executor;
 }
 
+absl::Status LlmLiteRtCompiledModelExecutorStatic::SwitchContextLength(
+    int length) {
+  const int from = state_->GetNumEntries();
+  const int step = llm_context_->runtime_state().current_step;
+  RET_CHECK(ladder_ != nullptr);
+  RET_CHECK(decode_state_ == nullptr);
+  // The build may still run here: the writing stops until it is done.
+  if (!step_times_.empty() && step_times_.back().first == step) {
+    LogBuildCost(step, step_times_.back().second);
+  }
+
+  // Everything that can fail comes first, and changes nothing.
+  ABSL_ASSIGN_OR_RETURN(ContextLadder::Taken taken,
+                        ladder_->Take(length, mtp_drafter_ != nullptr));
+  LadderInstance& next = *taken.instance;
+  LITERT_ASSIGN_OR_RETURN(
+      auto state,
+      LitertState::Create(env_, *next.model, prefill_signature_key_,
+                          executor_metadata_,
+                          LitertState::AllocationPolicy::kInplace,
+                          /*batch_size=*/1, clear_kv_cache_before_prefill_));
+  RET_CHECK_EQ(state->GetNumEntries(), length)
+      << "The model was not compiled for the length that was asked for.";
+  const absl::Time copy_start = absl::Now();
+  auto* current = dynamic_cast<LitertState*>(state_.get());
+  RET_CHECK(current != nullptr);
+  ABSL_RETURN_IF_ERROR(state->CopyResizedFrom(*current));
+  const double copy_ms = absl::ToDoubleMilliseconds(absl::Now() - copy_start);
+
+  LITERT_ASSIGN_OR_RETURN(auto decode_signature,
+                          next.model->FindSignature(kDecodeSignatureRunner));
+  absl::flat_hash_map<absl::string_view, TensorBuffer> input_buffers;
+  absl::flat_hash_map<absl::string_view, TensorBuffer> output_buffers;
+  // The buffers of the current model are keyed by its own names.
+  for (auto name : decode_signature.InputNames()) {
+    if (IsLoRABufferInputName(name) || state->Contains(name)) continue;
+    LITERT_ASSIGN_OR_RETURN(
+        auto buffer,
+        next.model->CreateInputBuffer(kDecodeSignatureRunner, name));
+    input_buffers.insert_or_assign(name, std::move(buffer));
+  }
+  for (auto name : decode_signature.OutputNames()) {
+    if (state->Contains(name)) continue;
+    LITERT_ASSIGN_OR_RETURN(
+        auto buffer,
+        next.model->CreateOutputBuffer(kDecodeSignatureRunner, name));
+    output_buffers.insert_or_assign(name, std::move(buffer));
+  }
+  // The signatures hold names that point into the model.
+  ABSL_ASSIGN_OR_RETURN(
+      ModelSignatures signatures,
+      GetModelSignaturesFromInputOutputNames(decode_signature.InputNames(),
+                                             decode_signature.OutputNames()));
+  const ModelSignatures prefill_signatures =
+      GetPrefillModelSignatures(next.model.get(), signatures);
+  ABSL_ASSIGN_OR_RETURN(
+      auto prefill_runner_set,
+      GetPrefillRunnerSetFromModel(
+          *next.model, kPrefillSignatureRunner,
+          /*input_positions_name=*/prefill_signatures.input_positions,
+          executor_settings_.GetSelectedSignatures()));
+  ABSL_ASSIGN_OR_RETURN(
+      auto draft_verifier,
+      LlmLiteRtDraftVerifier::Create(
+          env_, *next.model, kDecodeSignatureRunner, *state,
+          executor_settings_, embedding_lookup_.get(),
+          per_layer_embedding_lookup_.get(), executor_metadata_,
+          CreateVerifyPassRunner()));
+  std::unique_ptr<LlmLiteRtMtpDrafter> drafter;
+  if (mtp_drafter_ != nullptr) {
+    ABSL_ASSIGN_OR_RETURN(
+        drafter, CreateMtpDrafter(env_, *resources_, executor_settings_,
+                                  *next.model, embedding_lookup_.get(),
+                                  per_layer_embedding_lookup_.get(),
+                                  executor_metadata_, CreateVerifyPassRunner(),
+                                  std::move(next.drafter)));
+    ABSL_RETURN_IF_ERROR(drafter->AdoptRoundState(*mtp_drafter_));
+    drafter->SetRunOptionsFactory(&run_options_factory_);
+  }
+  const int64_t peak_rss_anon_kb =
+      std::max(next.rss_anon_kb, ReadRssAnonKb());
+
+  // Replaces what hangs on the current model, then the model, then what the
+  // model lives on.
+  if (drafter != nullptr) {
+    mtp_drafter_ = std::move(drafter);
+  }
+  draft_verifier_ = std::move(draft_verifier);
+  prefill_input_buffers_.clear();
+  prefill_output_buffers_.clear();
+  zero_lora_buffers_by_signature_.clear();
+  decode_input_buffers_ = std::move(input_buffers);
+  decode_output_buffers_ = std::move(output_buffers);
+  signatures_ = signatures;
+  prefill_signatures_ = prefill_signatures;
+  prefill_signature_map_ = std::move(prefill_runner_set);
+  state_ = std::move(state);
+  compiled_model_ = std::move(next.model);
+  ladder_runtime_ = next.runtime;
+  ABSL_RETURN_IF_ERROR(MaybeUpdateVerifierSamplerConfig());
+
+  last_switch_ = {.from = from,
+                  .to = length,
+                  .in_use = step,
+                  .prepared = taken.prepared,
+                  .build_ms = next.build_ms,
+                  .wait_ms = taken.wait_ms,
+                  .copy_ms = copy_ms,
+                  .peak_rss_anon_kb = peak_rss_anon_kb};
+  LogHypr(absl::StrCat(
+      "context switch: from ", from, " to ", length, ", ", step,
+      " tokens in use, prepared ", taken.prepared ? 1 : 0, ", build ",
+      static_cast<int>(next.build_ms), " ms, wait ",
+      static_cast<int>(taken.wait_ms), " ms, copy ",
+      static_cast<int>(copy_ms), " ms, peak RssAnon ",
+      peak_rss_anon_kb / 1024, " MB"));
+  return absl::OkStatus();
+}
+
+void LlmLiteRtCompiledModelExecutorStatic::LogBuildCost(int step,
+                                                        absl::Time time) {
+  if (!build_start_.has_value()) {
+    return;
+  }
+  const auto [start_step, start_time] = *build_start_;
+  build_start_.reset();
+  constexpr int kTokensBefore = 30;
+  std::string before = "unknown";
+  for (auto it = step_times_.rbegin(); it != step_times_.rend(); ++it) {
+    if (it->first <= start_step - kTokensBefore && start_time > it->second) {
+      before = absl::StrCat(
+          absl::SixDigits((start_step - it->first) /
+                          absl::ToDoubleSeconds(start_time - it->second)),
+          " tok/s over ", start_step - it->first, " tokens");
+      break;
+    }
+  }
+  std::string during = "unknown";
+  if (step > start_step && time > start_time) {
+    during = absl::StrCat(
+        absl::SixDigits((step - start_step) /
+                        absl::ToDoubleSeconds(time - start_time)),
+        " tok/s over ", step - start_step, " tokens");
+  }
+  LogHypr(absl::StrCat("writing speed before the context build: ", before,
+                       "; while it ran: ", during));
+}
+
+absl::Status LlmLiteRtCompiledModelExecutorStatic::PrepareContextForStep(
+    int tokens) {
+  if (ladder_ == nullptr) {
+    return absl::OkStatus();
+  }
+  const int length = state_->GetNumEntries();
+  const int step = llm_context_->runtime_state().current_step;
+  const absl::Time now = absl::Now();
+  step_times_.emplace_back(step, now);
+  ladder_->DropIfShrunk(length, step);
+  if (ladder_->pending_ready()) {
+    LogBuildCost(step, now);
+  }
+  const int needed = std::min(
+      step + std::max(tokens, kLadderStepHeadroom), ladder_->limit());
+  if (needed > length) {
+    return SwitchContextLength(ladder_->LengthFor(needed));
+  }
+  if (const int next = ladder_->EarlyLength(length, step);
+      next != 0 && ladder_->pending_length() == 0) {
+    LogHypr(absl::StrCat("context build of ", next, " starts, ", step,
+                         " tokens in use"));
+    ladder_->StartBuild(next, mtp_drafter_ != nullptr);
+    build_start_ = std::make_pair(step, absl::Now());
+  }
+  return absl::OkStatus();
+}
+
+void LlmLiteRtCompiledModelExecutorStatic::FinishContextAfterReply() {
+  // A build that still runs is taken before the next prompt is read.
+  if (ladder_ == nullptr || !ladder_->pending_ready()) {
+    return;
+  }
+  const int step = llm_context_->runtime_state().current_step;
+  ladder_->DropIfShrunk(state_->GetNumEntries(), step);
+  if (!step_times_.empty()) {
+    LogBuildCost(step_times_.back().first, step_times_.back().second);
+  }
+  if (const int length = ladder_->pending_length(); length != 0) {
+    if (auto status = SwitchContextLength(length); !status.ok()) {
+      LogHypr(absl::StrCat("context switch failed: ", status.message()));
+    }
+  }
+}
+
+absl::Status LlmLiteRtCompiledModelExecutorStatic::GrowContextForRestore(
+    int num_entries) {
+  if (num_entries <= state_->GetNumEntries()) {
+    return absl::OkStatus();
+  }
+  return SwitchContextLength(ladder_->LengthFor(num_entries));
+}
+
 absl::Status LlmLiteRtCompiledModelExecutorStatic::UpdateExecutorSettings(
     const LlmExecutorSettings& executor_settings) {
   ABSL_RETURN_IF_ERROR(
       LlmLiteRtCompiledModelExecutorBase::UpdateExecutorSettings(
           executor_settings));
-  if (state_ != nullptr) {
+  if (ladder_ != nullptr) {
+    ladder_->Drop();
+    ClampMaxNumTokens(executor_settings_, ladder_->limit());
+  } else if (state_ != nullptr) {
     ClampMaxNumTokens(executor_settings_, state_->GetNumEntries());
   }
   return absl::OkStatus();
@@ -3401,6 +3761,10 @@ LlmLiteRtCompiledModelExecutorStatic::VerifyDraft(
         " tokens leaves no room for the token after it in the context: ",
         current_step, " of ", max_num_tokens, " tokens are used."));
   }
+  // Between two steps, so the context can move to a longer length here.
+  ABSL_RETURN_IF_ERROR(
+      PrepareContextForStep(static_cast<int>(draft_token_ids.size()) +
+                            kLadderStepHeadroom));
   // Near the end of the KV cache, verifies as many passes as fit, as a decode
   // stops at the end of the context.
   const int kv_cache_size = state_->GetNumEntries();

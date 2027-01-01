@@ -15,6 +15,7 @@
 #include "runtime/executor/llm_litert_mtp_drafter.h"
 
 #include <functional>
+#include <cstring>
 #include <memory>
 #include <optional>
 #include <string>
@@ -112,14 +113,8 @@ LlmLiteRtMtpDrafter::~LlmLiteRtMtpDrafter() {
   }
 }
 
-absl::StatusOr<std::unique_ptr<LlmLiteRtMtpDrafter>>
-LlmLiteRtMtpDrafter::Create(
-    Environment& env, ModelResources& resources,
-    const LlmExecutorSettings& executor_settings, CompiledModel& base_model,
-    EmbeddingLookupManager& embedding_manager,
-    std::optional<std::reference_wrapper<EmbeddingLookupManager>> ple_manager,
-    const proto::ExecutorMetadata* executor_metadata,
-    LlmLiteRtVerifier::PassRunner verify_pass_runner) {
+absl::StatusOr<litert::Options> CreateMtpDrafterCompilationOptions(
+    ModelResources& resources, const LlmExecutorSettings& executor_settings) {
   ActivationDataType activation_data_type =
       executor_settings.GetActivationDataType().value_or(
           ActivationDataType::FLOAT16);
@@ -138,6 +133,49 @@ LlmLiteRtMtpDrafter::Create(
       UpdateCompilationOptions(executor_settings, compilation_options));
   ABSL_RETURN_IF_ERROR(SetExternalWeightOptions(
       resources, proto::LlmMetadata::TF_LITE_MTP_DRAFTER, compilation_options));
+  return compilation_options;
+}
+
+absl::Status LlmLiteRtMtpDrafter::AdoptRoundState(
+    LlmLiteRtMtpDrafter& previous) {
+  num_drafted_tokens_ = previous.num_drafted_tokens_;
+  num_verified_tokens_ = previous.num_verified_tokens_;
+  last_round_stats_ = previous.last_round_stats_;
+  last_verified_token_id_idx_ = previous.last_verified_token_id_idx_;
+  // So that `previous` does not report the counters as its own.
+  previous.num_drafted_tokens_ = 0;
+  previous.num_verified_tokens_ = 0;
+  if (last_verified_token_id_idx_ < 0) {
+    return absl::OkStatus();
+  }
+  ABSL_ASSIGN_OR_RETURN(TensorBuffer * from,
+                        previous.verifier_->GetOutputBuffer("activations"));
+  ABSL_ASSIGN_OR_RETURN(TensorBuffer * to,
+                        verifier_->GetOutputBuffer("activations"));
+  LITERT_ASSIGN_OR_RETURN(const size_t size, from->PackedSize());
+  LITERT_ASSIGN_OR_RETURN(const size_t to_size, to->PackedSize());
+  RET_CHECK_EQ(size, to_size);
+  LITERT_ASSIGN_OR_RETURN(
+      auto from_lock,
+      TensorBufferScopedLock::Create(*from, TensorBuffer::LockMode::kRead));
+  LITERT_ASSIGN_OR_RETURN(
+      auto to_lock,
+      TensorBufferScopedLock::Create(*to, TensorBuffer::LockMode::kWrite));
+  std::memcpy(to_lock.second, from_lock.second, size);
+  return absl::OkStatus();
+}
+
+absl::StatusOr<std::unique_ptr<LlmLiteRtMtpDrafter>>
+LlmLiteRtMtpDrafter::Create(
+    Environment& env, ModelResources& resources,
+    const LlmExecutorSettings& executor_settings, CompiledModel& base_model,
+    EmbeddingLookupManager& embedding_manager,
+    std::optional<std::reference_wrapper<EmbeddingLookupManager>> ple_manager,
+    const proto::ExecutorMetadata* executor_metadata,
+    LlmLiteRtVerifier::PassRunner verify_pass_runner) {
+  ABSL_ASSIGN_OR_RETURN(
+      auto compilation_options,
+      CreateMtpDrafterCompilationOptions(resources, executor_settings));
   ABSL_ASSIGN_OR_RETURN(
       auto model,
       resources.GetTFLiteModel(proto::LlmMetadata::TF_LITE_MTP_DRAFTER));

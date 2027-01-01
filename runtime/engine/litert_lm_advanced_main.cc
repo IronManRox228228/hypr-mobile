@@ -50,6 +50,7 @@
 #include "runtime/engine/shared_flags.h"
 #include "runtime/executor/executor_settings_base.h"
 #include "runtime/executor/llm_executor_settings.h"
+#include "runtime/executor/llm_litert_compiled_model_executor.h"
 #include "runtime/executor/speculative_decoding_mode.h"
 #include "runtime/proto/litert_lm_metrics.pb.h"
 #include "runtime/util/logging.h"
@@ -104,6 +105,11 @@ ABSL_FLAG(bool, enable_debugger, false,
 ABSL_FLAG(int, min_log_severity, -1,
           "Minimum log severity (-1:Default Behavior, 0:Verbose, 1:Debug, "
           "2:Info, 3:Warning, 4:Error, 5:Fatal, 1000:Silent)");
+
+ABSL_FLAG(bool, print_logits_hashes, false,
+          "Print a hash of the logits of every decode and verify step, to "
+          "compare two builds or two context lengths bit by bit. CPU and GPU "
+          "executors of LiteRT models only.");
 
 namespace {
 
@@ -204,6 +210,8 @@ absl::Status WriteMetricsToFile(
 
 absl::Status MainHelper(int argc, char** argv) {
   absl::ParseCommandLine(argc, argv);
+
+  litert::lm::SetPrintLogitsHashes(absl::GetFlag(FLAGS_print_logits_hashes));
 
   int min_log_severity = absl::GetFlag(FLAGS_min_log_severity);
   if (min_log_severity >= 0) {

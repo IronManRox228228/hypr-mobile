@@ -133,6 +133,11 @@ class LitertState : public StateInterface {
   //   fails.
   absl::Status CopyContentsFrom(const LitertState& other);
 
+  // Copies the state tensors of `other`, which may have another number of
+  // entries, into the ones of the same names here: the entries that both have,
+  // and zeros after them.
+  absl::Status CopyResizedFrom(const LitertState& other);
+
   // Resizes the KV cache to the given number of entries (sequence length).
   // Note: Resize is a no-op if the requested size is smaller than the current
   // size.

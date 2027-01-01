@@ -376,6 +376,7 @@ cc_library(
     hdrs = ["model_resources_litert_lm.h"],
     deps = [
         ":model_resources",
+        "//runtime/util:memory_mapped_file",
         "@com_google_absl//absl/container:flat_hash_map",
         "@com_google_absl//absl/log:absl_log",
         "@com_google_absl//absl/memory",
@@ -424,6 +425,7 @@ cc_library(
     srcs = ["model_resources.cc"],
     hdrs = ["model_resources.h"],
     deps = [
+        "//runtime/util:memory_mapped_file",
         "@com_google_absl//absl/container:flat_hash_map",
         "@com_google_absl//absl/status",
         "@com_google_absl//absl/status:statusor",

@@ -152,6 +152,11 @@ class LlmLiteRtMtpDrafter {
 
   const MtpRoundStats& last_round_stats() const { return last_round_stats_; }
 
+  // Takes over from `previous`, which drafted for the same model at another
+  // context length, so that the next round follows its last one: the
+  // activations of the last verify pass and the counters.
+  absl::Status AdoptRoundState(LlmLiteRtMtpDrafter& previous);
+
   // Returns the number of tokens drafted per round (γ). A round verifies
   // `num_draft_steps() + 1` positions.
   int num_draft_steps() const { return proposer_->num_drafts(); }
@@ -212,6 +217,11 @@ class LlmLiteRtMtpDrafter {
 
   std::function<void(int)> draft_observer_;
 };
+
+// Returns the options that `LlmLiteRtMtpDrafter::Create()` compiles the drafter
+// model of `resources` with.
+absl::StatusOr<litert::Options> CreateMtpDrafterCompilationOptions(
+    ModelResources& resources, const LlmExecutorSettings& executor_settings);
 
 // Updates existing LiteRT compilation options for the MTP drafter model with
 // external tensor and buffer storage patterns from the executor settings.

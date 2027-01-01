@@ -47,6 +47,7 @@
 #include "runtime/proto/speech2text_metadata.pb.h"
 #include "runtime/proto/text2image_metadata.pb.h"
 #include "runtime/proto/text2speech_metadata.pb.h"
+#include "runtime/util/memory_mapped_file.h"
 #include "runtime/util/scoped_file.h"
 #include "support/tokenizer/tokenizer.h"
 
@@ -227,6 +228,14 @@ class ModelResources {
 
   // Returns the reference to the ScopedFile. This is used for the getting the
   // external weights that should not be mmapped into the memory.
+  // Maps the bytes of a model again, privately: what is written to the mapping,
+  // e.g. when magic numbers are replaced, is seen by no other mapping.
+  virtual absl::StatusOr<std::unique_ptr<MemoryMappedFile>>
+  MapTFLiteModelPrivately(proto::LlmMetadata::TfLiteModelType model_type) {
+    return absl::UnimplementedError(
+        "MapTFLiteModelPrivately is not implemented.");
+  }
+
   virtual absl::StatusOr<std::reference_wrapper<ScopedFile>> GetScopedFile() {
     return absl::UnimplementedError("GetScopedFile is not implemented.");
   }

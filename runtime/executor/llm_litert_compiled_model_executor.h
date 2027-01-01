@@ -29,6 +29,7 @@
 #include "absl/status/status.h"  // from @com_google_absl
 #include "absl/status/statusor.h"  // from @com_google_absl
 #include "absl/strings/string_view.h"  // from @com_google_absl
+#include "absl/time/time.h"  // from @com_google_absl
 #include "absl/types/span.h"  // from @com_google_absl
 #include "litert/cc/litert_compiled_model.h"  // from @litert
 #include "litert/cc/litert_environment.h"  // from @litert
@@ -41,6 +42,7 @@
 #include "runtime/components/random_state.h"
 #include "runtime/components/sampler.h"
 #include "runtime/executor/executor_settings_base.h"
+#include "runtime/executor/context_ladder.h"
 #include "runtime/executor/executor_stats.h"
 #include "runtime/executor/litert_compiled_model_executor_utils.h"
 #include "runtime/executor/llm_executor.h"
@@ -61,6 +63,12 @@
 #include "runtime/proto/executor_metadata.pb.h"
 
 namespace litert::lm {
+
+// While on, every run of the model that returns logits writes one line per row
+// of them under the tag HYPR, and to standard output: the signature, the step,
+// the row and a hash of the row's bytes. For comparing two builds or two
+// context lengths bit by bit.
+void SetPrintLogitsHashes(bool print);
 
 // GPU executor that implements the shared functionalities for all GPU backends
 // (OpenCl/WebGpu/Metal/etc.). Note that this class itself is not instantiable,
@@ -451,6 +459,23 @@ class LlmLiteRtCompiledModelExecutorBase : public LlmExecutor {
   absl::StatusOr<TensorBuffer> DecodeLogitsImpl(
       const ExecutorInputs& inputs, const ExecutorDecodeParams& decode_params);
 
+  // With the context ladder, makes room for a step that takes up to `tokens`
+  // more, moving to a longer context between two steps if need be, and starts
+  // building the next one ahead of time. Does nothing without the ladder.
+  virtual absl::Status PrepareContextForStep(int tokens) {
+    return absl::OkStatus();
+  }
+
+  // Moves to the context length built ahead of time, if it is ready, once the
+  // reply has ended.
+  virtual void FinishContextAfterReply() {}
+
+  // With the context ladder, makes the state buffers at least `num_entries`
+  // long, which is needed before a saved state of that length is copied in.
+  virtual absl::Status GrowContextForRestore(int num_entries) {
+    return absl::OkStatus();
+  }
+
   // Helper function of DecodeInternal to bind input/output tensors for decode
   // and run decode signature.
   absl::Status BindTensorsAndRunDecode(TensorBuffer* output_logits);
@@ -589,6 +614,14 @@ class LlmLiteRtCompiledModelExecutorBase : public LlmExecutor {
   LlmExecutorSettings executor_settings_;
   std::atomic<bool> gpu_enable_metal_residency_set_ = false;
   Environment& env_;
+  // With the context ladder, what `compiled_model_` lives on. Declared before
+  // it, so that it is destroyed after it. Null without the ladder, where the
+  // model lives on the environment of the engine.
+  std::shared_ptr<LadderRuntime> ladder_runtime_;
+
+  // Moves the chat between context lengths. Null when the model runs at one.
+  std::unique_ptr<ContextLadder> ladder_;
+
   std::unique_ptr<CompiledModel> compiled_model_;
 
   absl::flat_hash_map<absl::string_view, TensorBuffer> decode_input_buffers_;
@@ -737,6 +770,28 @@ class LlmLiteRtCompiledModelExecutorStatic
   absl::Status UpdateExecutorSettings(
       const LlmExecutorSettings& executor_settings) override;
 
+  // What the last move to another context length did.
+  struct ContextSwitch {
+    int from = 0;
+    int to = 0;
+    // Tokens in the context at the time.
+    int in_use = 0;
+    // Whether the model was built ahead of time.
+    bool prepared = false;
+    double build_ms = 0;
+    double wait_ms = 0;
+    double copy_ms = 0;
+    int64_t peak_rss_anon_kb = 0;
+  };
+
+  // The context length that the model is compiled for now.
+  int context_length() const { return state_->GetNumEntries(); }
+
+  // Null without the context ladder.
+  ContextLadder* context_ladder() const { return ladder_.get(); }
+
+  const ContextSwitch& last_context_switch() const { return last_switch_; }
+
   absl::StatusOr<LlmExecutorProperties> GetLlmExecutorProperties()
       const override;
 
@@ -774,7 +829,40 @@ class LlmLiteRtCompiledModelExecutorStatic
             /*post_graph_run_callback=*/nullptr, resources),
         prefill_signature_map_(std::move(prefill_signature_map)) {}
 
+  absl::Status PrepareContextForStep(int tokens) override;
+  void FinishContextAfterReply() override;
+  absl::Status GrowContextForRestore(int num_entries) override;
+
+  // Moves the chat to a model compiled for `length`: copies the caches, and
+  // keeps the sampler, the step and the drafter's activations. Called between
+  // two steps. On failure nothing changes.
+  absl::Status SwitchContextLength(int length);
+
   SortedPrefillSignatureMap prefill_signature_map_;
+  ContextSwitch last_switch_;
+
+  // Logs what the build ahead of time costs the writing: the speed before it
+  // started, and from its start to `step` at `time`.
+  void LogBuildCost(int step, absl::Time time);
+
+  // The step and the time at the start of each step of the model since the
+  // last prompt, to measure the writing speed with.
+  std::vector<std::pair<int, absl::Time>> step_times_;
+  // Where `step_times_` stood when the build ahead of time started.
+  std::optional<std::pair<int, absl::Time>> build_start_;
+  // What the ladder creates the states with.
+  std::string prefill_signature_key_;
+  bool clear_kv_cache_before_prefill_ = true;
+
+  static absl::StatusOr<std::unique_ptr<LlmLiteRtCompiledModelExecutorStatic>>
+  CreateInternal(
+      LlmExecutorSettings executor_settings, Environment& lrt_env,
+      std::unique_ptr<CompiledModel> compiled_model, ModelResources* resources,
+      std::unique_ptr<EmbeddingLookupManager> embedding_lookup,
+      std::unique_ptr<EmbeddingLookupManager> per_layer_embedding_lookup,
+      std::unique_ptr<CompiledModel> compiled_mtp_drafter_model,
+      std::unique_ptr<ContextLadder> ladder,
+      std::shared_ptr<LadderRuntime> ladder_runtime);
 
   // Verifies drafts with the model's verify signatures.
   std::unique_ptr<LlmLiteRtDraftVerifier> draft_verifier_;

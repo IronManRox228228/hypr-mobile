@@ -211,7 +211,81 @@ bool IsLocalOrRecurrentStateBuffer(proto::StateBuffer::Type type) {
   }
 }
 
+// Copies `src` into `dst`, which may differ in the length of one axis. The
+// entries of that axis that both have are copied and the rest of `dst` is zero.
+absl::Status CopyResizedBuffer(TensorBuffer& dst, const TensorBuffer& src) {
+  LITERT_ASSIGN_OR_RETURN(const RankedTensorType dst_type, dst.TensorType());
+  LITERT_ASSIGN_OR_RETURN(const RankedTensorType src_type, src.TensorType());
+  RET_CHECK(dst_type.ElementType() == src_type.ElementType());
+  RET_CHECK(!dst_type.Layout().HasStrides() &&
+            !src_type.Layout().HasStrides());
+  auto dst_dims = dst_type.Layout().Dimensions();
+  auto src_dims = src_type.Layout().Dimensions();
+  RET_CHECK_EQ(dst_dims.size(), src_dims.size());
+  int axis = -1;
+  for (int i = 0; i < dst_dims.size(); ++i) {
+    if (dst_dims[i] != src_dims[i]) {
+      RET_CHECK_EQ(axis, -1) << "Tensors differ in more than one axis.";
+      axis = i;
+    }
+  }
+  const std::optional<size_t> element_size =
+      GetByteWidth(dst_type.ElementType());
+  RET_CHECK(element_size.has_value());
+  // Without a differing axis the whole tensor is one row.
+  size_t rows = 1;
+  size_t inner = *element_size;
+  size_t dst_entries = 1;
+  size_t src_entries = 1;
+  for (int i = 0; i < dst_dims.size(); ++i) {
+    if (i < axis) {
+      rows *= dst_dims[i];
+    } else if (i > axis) {
+      inner *= dst_dims[i];
+    }
+  }
+  if (axis >= 0) {
+    dst_entries = dst_dims[axis];
+    src_entries = src_dims[axis];
+  } else {
+    inner = *element_size;
+    for (int i = 0; i < dst_dims.size(); ++i) inner *= dst_dims[i];
+  }
+  const size_t dst_row = dst_entries * inner;
+  const size_t src_row = src_entries * inner;
+  const size_t copied = std::min(dst_row, src_row);
+
+  LITERT_ASSIGN_OR_RETURN(
+      auto src_lock,
+      TensorBufferScopedLock::Create(src, TensorBuffer::LockMode::kRead));
+  LITERT_ASSIGN_OR_RETURN(
+      auto dst_lock,
+      TensorBufferScopedLock::Create(dst, TensorBuffer::LockMode::kWrite));
+  const char* from = static_cast<const char*>(src_lock.second);
+  char* to = static_cast<char*>(dst_lock.second);
+  for (size_t row = 0; row < rows; ++row) {
+    memcpy(to + row * dst_row, from + row * src_row, copied);
+    memset(to + row * dst_row + copied, 0, dst_row - copied);
+  }
+  return absl::OkStatus();
+}
+
 }  // namespace
+
+absl::Status LitertState::CopyResizedFrom(const LitertState& other) {
+  if (this == &other) {
+    return absl::OkStatus();
+  }
+  RET_CHECK_EQ(batch_size_, other.batch_size_);
+  auto& dst_bank = ActiveInputBank();
+  for (const auto& [name, src_state_buffer] : other.ActiveInputBank()) {
+    auto it = dst_bank.find(name);
+    RET_CHECK(it != dst_bank.end()) << "Missing state buffer: " << name;
+    ABSL_RETURN_IF_ERROR(
+        CopyResizedBuffer(it->second.buffer, src_state_buffer.buffer));
+  }
+  return absl::OkStatus();
+}
 
 absl::StatusOr<std::unique_ptr<LitertState>> LitertState::Create(
     Environment& env, CompiledModel& compiled_model,

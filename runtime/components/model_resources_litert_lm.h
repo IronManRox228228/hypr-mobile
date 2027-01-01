@@ -116,6 +116,9 @@ class ModelResourcesLitertLm : public ModelResources {
 
   std::vector<std::string> GetGenericBinaryDataNames() const override;
 
+  absl::StatusOr<std::unique_ptr<MemoryMappedFile>> MapTFLiteModelPrivately(
+      proto::LlmMetadata::TfLiteModelType model_type) override;
+
   absl::StatusOr<std::reference_wrapper<ScopedFile>> GetScopedFile() override;
 
   absl::StatusOr<std::pair<size_t, size_t>> GetWeightsSectionOffset(
