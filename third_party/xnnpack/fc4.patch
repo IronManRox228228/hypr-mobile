@@ -1,0 +1,116 @@
+diff --git a/gen/aarch64_microkernels.bzl b/gen/aarch64_microkernels.bzl
+index 805202b..4c35448 100644
+--- a/gen/aarch64_microkernels.bzl
++++ b/gen/aarch64_microkernels.bzl
+@@ -70,6 +70,7 @@ PROD_AARCH64_ASM_MICROKERNEL_SRCS = [
+     "src/qd8-f32-qc8w-igemm/gen/qd8-f32-qc8w-igemm-4x16c4-minmax-asm-aarch64-neondot-cortex-a55.S",
+     "src/qd8-f32-qc8w-igemm/gen/qd8-f32-qc8w-igemm-4x16c4-minmax-asm-aarch64-neondot-ld128.S",
+     "src/qs8-qc4w-gemm/gen/qs8-qc4w-gemm-1x16-minmax-fp32-asm-aarch64-neondot-ld128.S",
++    "src/qs8-qc4w-gemm/gen/qs8-qc4w-gemm-4x16-minmax-fp32-asm-aarch64-neondot-ld128.S",
+     "src/qs8-qc4w-gemm/gen/qs8-qc4w-gemm-5x16-minmax-fp32-asm-aarch64-neondot-ld128.S",
+     "src/qs8-qc8w-gemm/gen/qs8-qc8w-gemm-1x8c8-minmax-fp32-asm-aarch64-neon-mlal-cortex-a53-prfm.S",
+     "src/qs8-qc8w-gemm/gen/qs8-qc8w-gemm-1x8c8-minmax-fp32-asm-aarch64-neon-mlal-prfm.S",
+@@ -304,7 +305,6 @@ NON_PROD_AARCH64_ASM_MICROKERNEL_SRCS = [
+     "src/qs8-qc4w-gemm/gen/qs8-qc4w-gemm-3x16-minmax-fp32-asm-aarch64-neondot-ld128.S",
+     "src/qs8-qc4w-gemm/gen/qs8-qc4w-gemm-4x16-minmax-fp32-asm-aarch64-neondot-ld32.S",
+     "src/qs8-qc4w-gemm/gen/qs8-qc4w-gemm-4x16-minmax-fp32-asm-aarch64-neondot-ld64.S",
+-    "src/qs8-qc4w-gemm/gen/qs8-qc4w-gemm-4x16-minmax-fp32-asm-aarch64-neondot-ld128.S",
+     "src/qs8-qc4w-gemm/gen/qs8-qc4w-gemm-5x16-minmax-fp32-asm-aarch64-neondot-ld32.S",
+     "src/qs8-qc4w-gemm/gen/qs8-qc4w-gemm-5x16-minmax-fp32-asm-aarch64-neondot-ld64.S",
+     "src/qs8-qc8w-gemm/gen/qs8-qc8w-gemm-1x8c8-minmax-fp32-asm-aarch64-neon-mlal-cortex-a53.S",
+diff --git a/gen/neondot_microkernels.bzl b/gen/neondot_microkernels.bzl
+index d3a3bf3..627aa2b 100644
+--- a/gen/neondot_microkernels.bzl
++++ b/gen/neondot_microkernels.bzl
+@@ -12,6 +12,7 @@ PROD_NEONDOT_MICROKERNEL_SRCS = [
+     "src/qd8-f32-qb4w-gemm/gen/qd8-f32-qb4w-gemm-4x16c4-minmax-neondot.c",
+     "src/qd8-f32-qc2w-gemm/gen/qd8-f32-qc2w-gemm-1x8c4-minmax-neondot.c",
+     "src/qd8-f32-qc2w-gemm/gen/qd8-f32-qc2w-gemm-2x8c4-minmax-neondot.c",
++    "src/qd8-f32-qc2w-gemm/gen/qd8-f32-qc2w-gemm-4x8c4-minmax-neondot.c",
+     "src/qd8-f32-qc2w-gemm/gen/qd8-f32-qc2w-gemm-8x8c4-minmax-neondot.c",
+     "src/qd8-f32-qc4w-gemm/gen/qd8-f32-qc4w-gemm-1x16c4-minmax-neondot.c",
+     "src/qd8-f32-qc4w-gemm/gen/qd8-f32-qc4w-gemm-4x16c4-minmax-neondot.c",
+@@ -26,6 +27,7 @@ PROD_NEONDOT_MICROKERNEL_SRCS = [
+     "src/qs8-packw/gen/qs8-packw-x8c4-gemm-goi-neondot.c",
+     "src/qs8-packw/gen/qs8-packw-x16c4-gemm-goi-neondot.c",
+     "src/qs8-qc2w-gemm/gen/qs8-qc2w-gemm-1x8c4-minmax-fp32-neondot.c",
++    "src/qs8-qc2w-gemm/gen/qs8-qc2w-gemm-4x8c4-minmax-fp32-neondot.c",
+     "src/qs8-qc2w-gemm/gen/qs8-qc2w-gemm-8x8c4-minmax-fp32-neondot.c",
+     "src/qs8-qc8w-gemm/gen/qs8-qc8w-gemm-1x8c4-minmax-fp32-neondot.c",
+     "src/qs8-qc8w-gemm/gen/qs8-qc8w-gemm-1x16c4-minmax-fp32-neondot.c",
+@@ -63,7 +65,6 @@ NON_PROD_NEONDOT_MICROKERNEL_SRCS = [
+     "src/qd8-f32-qc2w-gemm/gen/qd8-f32-qc2w-gemm-2x16c4-minmax-neondot.c",
+     "src/qd8-f32-qc2w-gemm/gen/qd8-f32-qc2w-gemm-3x8c4-minmax-neondot.c",
+     "src/qd8-f32-qc2w-gemm/gen/qd8-f32-qc2w-gemm-3x16c4-minmax-neondot.c",
+-    "src/qd8-f32-qc2w-gemm/gen/qd8-f32-qc2w-gemm-4x8c4-minmax-neondot.c",
+     "src/qd8-f32-qc2w-gemm/gen/qd8-f32-qc2w-gemm-4x16c4-minmax-neondot.c",
+     "src/qd8-f32-qc2w-gemm/gen/qd8-f32-qc2w-gemm-5x8c4-minmax-neondot.c",
+     "src/qd8-f32-qc2w-gemm/gen/qd8-f32-qc2w-gemm-5x16c4-minmax-neondot.c",
+@@ -114,7 +115,6 @@ NON_PROD_NEONDOT_MICROKERNEL_SRCS = [
+     "src/qd8-f32-qc8w-igemm/gen/qd8-f32-qc8w-igemm-8x16c4-minmax-neondot.c",
+     "src/qd8-f32-qc8w-igemm/gen/qd8-f32-qc8w-igemm-8x32c4-minmax-neondot.c",
+     "src/qs8-qc2w-gemm/gen/qs8-qc2w-gemm-1x16c4-minmax-fp32-neondot.c",
+-    "src/qs8-qc2w-gemm/gen/qs8-qc2w-gemm-4x8c4-minmax-fp32-neondot.c",
+     "src/qs8-qc2w-gemm/gen/qs8-qc2w-gemm-4x16c4-minmax-fp32-neondot.c",
+     "src/qs8-qc2w-gemm/gen/qs8-qc2w-gemm-6x8c4-minmax-fp32-neondot.c",
+     "src/qs8-qc2w-gemm/gen/qs8-qc2w-gemm-6x16c4-minmax-fp32-neondot.c",
+diff --git a/src/configs/gemm-config.c b/src/configs/gemm-config.c
+index 8ae34e7..f043f8e 100644
+--- a/src/configs/gemm-config.c
++++ b/src/configs/gemm-config.c
+@@ -3017,6 +3017,8 @@ static void init_qd8_f32_qc2w_gemm_config(void) {
+         qd8_f32_qc2w_gemm_config.minmax.dqgemm[XNN_MR_TO_INDEX(1)] =
+             XNN_INIT_HMP_DQGEMM_UKERNEL(xnn_qd8_f32_qc2w_gemm_minmax_ukernel_1x8c4__neondot);
+         #if XNN_ARCH_ARM64
++          qd8_f32_qc2w_gemm_config.minmax.dqgemm[XNN_MR_TO_INDEX(4)] =
++              XNN_INIT_HMP_DQGEMM_UKERNEL(xnn_qd8_f32_qc2w_gemm_minmax_ukernel_4x8c4__neondot);
+           qd8_f32_qc2w_gemm_config.minmax.dqgemm[XNN_MR_TO_INDEX(8)] =
+               XNN_INIT_HMP_DQGEMM_UKERNEL(xnn_qd8_f32_qc2w_gemm_minmax_ukernel_8x8c4__neondot);
+           qd8_f32_qc2w_gemm_config.mr = 8;
+@@ -5672,6 +5674,8 @@ static void init_qs8_qc2w_gemm_config(void) {
+         qs8_qc2w_gemm_config.init.qs8_qc8w = xnn_init_qs8_qc8w_conv_minmax_fp32_neonv8_params;
+         qs8_qc2w_gemm_config.minmax.gemm[XNN_MR_TO_INDEX(1)] =
+             XNN_INIT_HMP_GEMM_UKERNEL(xnn_qs8_qc2w_gemm_minmax_fp32_ukernel_1x8c4__neondot);
++        qs8_qc2w_gemm_config.minmax.gemm[XNN_MR_TO_INDEX(4)] =
++            XNN_INIT_HMP_GEMM_UKERNEL(xnn_qs8_qc2w_gemm_minmax_fp32_ukernel_4x8c4__neondot);
+         qs8_qc2w_gemm_config.minmax.gemm[XNN_MR_TO_INDEX(8)] =
+             XNN_INIT_HMP_GEMM_UKERNEL(xnn_qs8_qc2w_gemm_minmax_fp32_ukernel_8x8c4__neondot);
+         qs8_qc2w_gemm_config.pack_gemm_goi = (xnn_packw_gemm_goi_ukernel_fn) xnn_pack_qs8_qc2w_gemm_goi_w;
+@@ -5793,6 +5797,7 @@ static void init_qs8_qc4w_gemm_config(void) {
+     #if XNN_ENABLE_ARM_DOTPROD && !XNN_PLATFORM_WINDOWS && XNN_ENABLE_ASSEMBLY
+       if (hardware_config->arch_flags & xnn_arch_arm_neon_dot) {
+         qs8_qc4w_gemm_config.minmax.gemm[XNN_MR_TO_INDEX(1)] = XNN_INIT_HMP_GEMM_UKERNEL(xnn_qs8_qc4w_gemm_minmax_fp32_ukernel_1x16c4__asm_aarch64_neondot_ld128_2);
++        qs8_qc4w_gemm_config.minmax.gemm[XNN_MR_TO_INDEX(4)] = XNN_INIT_HMP_GEMM_UKERNEL(xnn_qs8_qc4w_gemm_minmax_fp32_ukernel_4x16c4__asm_aarch64_neondot_ld128_2);
+         qs8_qc4w_gemm_config.minmax.gemm[XNN_MR_TO_INDEX(5)] = XNN_INIT_HMP_GEMM_UKERNEL(xnn_qs8_qc4w_gemm_minmax_fp32_ukernel_5x16c4__asm_aarch64_neondot_ld128_2);
+         qs8_qc4w_gemm_config.init.qs8_qc8w = xnn_init_qs8_qc8w_conv_minmax_fp32_neonv8_params;
+         qs8_qc4w_gemm_config.mr = 5;
+diff --git a/src/operators/fully-connected-nc.c b/src/operators/fully-connected-nc.c
+index 88a1a50..01c37c4 100644
+--- a/src/operators/fully-connected-nc.c
++++ b/src/operators/fully-connected-nc.c
+@@ -3531,6 +3531,25 @@ reshape_fully_connected_nc_with_pack_lh_config(
+     mr = 1;
+     mr_packed = 1;
+   }
++#if XNN_ARCH_ARM64
++  // These kernels compute all of their `mr` rows, even when the batch has
++  // fewer. Use the smallest registered kernel that holds the whole batch.
++  else if (batch_size < mr &&
++           (fully_connected_op->type ==
++                xnn_operator_type_fully_connected_nc_qs8_qc2w ||
++            fully_connected_op->type ==
++                xnn_operator_type_fully_connected_nc_qs8_qc4w ||
++            fully_connected_op->type ==
++                xnn_operator_type_fully_connected_nc_qd8_f32_qc2w)) {
++    for (uint32_t rows = (uint32_t)batch_size; rows < mr; rows++) {
++      if (gemm_cases[rows - 1].function[XNN_UARCH_DEFAULT] != NULL) {
++        mr = rows;
++        mr_packed = rows;
++        break;
++      }
++    }
++  }
++#endif  // XNN_ARCH_ARM64
+ 
+   assert(mr != 0 && mr <= XNN_MAX_MR);
+   struct xnn_hmp_gemm_ukernel gemm_ukernel = gemm_cases[mr - 1];

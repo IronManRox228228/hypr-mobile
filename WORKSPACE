@@ -25,10 +25,15 @@ load("//:android_ndk_env.bzl", "check_android_ndk_env", "stub_local_config_andro
 # TODO(b/579585878): Upstream the neoni8mmbf16 fix to google/XNNPACK and remove
 # this override + third_party/xnnpack/ once TENSORFLOW_REF picks it up.
 # Gate neoni8mmbf16 on arm_bf16 so MSVC keeps ARM I8MM enabled.
+# fc4.patch: run 4-row batches on 4-row kernels on ARM64 dotprod (INT2 and
+# INT4 weights), in place of the 8-row and 5-row ones.
 http_archive(
     name = "XNNPACK",
     patch_args = ["-p1"],
-    patches = ["@//third_party/xnnpack:windows_arm64.patch"],
+    patches = [
+        "@//third_party/xnnpack:windows_arm64.patch",
+        "@//third_party/xnnpack:fc4.patch",
+    ],
     sha256 = "0624bd9f4546f9cceb6aea8bb90079dcac0a00cad2610725a68847aa5d907cec",
     strip_prefix = "XNNPACK-3d9b1d60035b59d6808abe82ca1ae5bfc05df5a0",
     urls = [
