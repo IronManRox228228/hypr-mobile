@@ -61,8 +61,8 @@ internal fun toEntry(message: ChatMessageProto): Entry? {
   }
 }
 
-/** Whether debug.hypr.thin leaves thinning on, which it does unless it is "0". */
-internal fun thinningFrom(value: String): Boolean = value != "0"
+/** Whether debug.hypr.thin turns thinning on, which only "1" does. */
+internal fun thinningFrom(value: String): Boolean = value == "1"
 
 /** The setting in force now, from the system property debug.hypr.thin. */
 internal fun readThinning(): Boolean =
@@ -83,7 +83,7 @@ internal suspend fun compactAndReset(
   entries: List<Entry>,
   budget: Int,
   onStart: () -> Unit,
-  thin: Boolean = true,
+  thin: Boolean = false,
   reset: (List<Entry>) -> Unit,
 ): Compacted? {
   val compacted = Compaction.compact(entries, budget, thin = thin)

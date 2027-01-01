@@ -130,7 +130,7 @@ object Compaction {
     entries: List<Entry>,
     budget: Int,
     scorer: UnitScorer = RuleScorer,
-    thin: Boolean = true,
+    thin: Boolean = false,
   ): Compacted {
     val turns = turns(entries)
     val all = turns.flatMap { listOf(it.first, it.second) }

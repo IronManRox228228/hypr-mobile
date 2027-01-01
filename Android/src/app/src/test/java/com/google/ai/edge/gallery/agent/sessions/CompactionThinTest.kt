@@ -23,11 +23,31 @@ class CompactionThinTest {
         Entry(true, "Ok?"),
         Entry(false, tail + " " + tail),
       )
-    val result = Compaction.compact(entries, Compaction.cost(entries) - 40)
+    val result = Compaction.compact(entries, Compaction.cost(entries) - 40, thin = true)
     return result.history.first().text.substringAfter("$question\nYou said: ")
   }
 
   private fun unchanged(reply: String) = assertEquals(reply, older(reply))
+
+  @Test
+  fun unlessAskedForNothingIsThinnedAndTheWordsAreTheOriginalOnes() {
+    val reply = "The boat was very old! She had basically repaired it with a care."
+    val entries =
+      listOf(
+        Entry(true, "Go on."),
+        Entry(false, tail),
+        Entry(true, "And the boat?"),
+        Entry(false, reply),
+        Entry(true, "Ok?"),
+        Entry(false, tail + " " + tail),
+      )
+
+    val result = Compaction.compact(entries, Compaction.cost(entries) - 40)
+
+    assertTrue(result.history.first().text, "You said: $reply" in result.history.first().text)
+    assertEquals(0, result.wordsDropped)
+    assertEquals(0, result.tokensSaved)
+  }
 
   @Test
   fun articlesAndEmptyIntensifiersAreDroppedFromAnOlderReply() {
@@ -91,7 +111,7 @@ class CompactionThinTest {
       listOf(Entry(true, question), Entry(false, reply), Entry(true, "Go on."), Entry(false, tail)) +
         listOf(Entry(true, "Was the lamp really on?"), Entry(false, "The lamp was really on!"))
 
-    val result = Compaction.compact(entries, Compaction.cost(entries) - 40)
+    val result = Compaction.compact(entries, Compaction.cost(entries) - 40, thin = true)
 
     assertTrue(result.history.first().text, "User said: $question" in result.history.first().text)
     assertEquals(entries.takeLast(2), result.history.takeLast(2))
@@ -143,7 +163,7 @@ class CompactionThinTest {
       Regex("of (the )?tower \\d+ ").findAll(thinned.history.first().text).count()
     }
 
-    val result = Compaction.compact(entries, 500)
+    val result = Compaction.compact(entries, 500, thin = true)
 
     val plain = count(Compaction.compact(entries, 500, thin = false))
     assertTrue("$plain then ${count(result)}", count(result) >= plain + 4)

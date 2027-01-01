@@ -87,10 +87,10 @@ class ExtractiveContextCompactorTest {
   }
 
   @Test
-  fun thinningIsOnUnlessThePropertyIsZero() {
-    assertTrue(thinningFrom(""))
-    assertTrue(thinningFrom("1"))
+  fun thinningIsOffUnlessThePropertyIsOne() {
+    assertTrue(!thinningFrom(""))
     assertTrue(!thinningFrom("0"))
+    assertTrue(thinningFrom("1"))
   }
 
   @Test
