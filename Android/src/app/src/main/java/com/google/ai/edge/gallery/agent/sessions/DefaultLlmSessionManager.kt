@@ -447,6 +447,7 @@ constructor(
             0
           }
         CompactionMemory.noteScale(model.name, count, estimate)
+        state.learnBaseline(count, estimate - state.contextEstimate)
         Log.i("HYPR", "Estimate check: estimated $estimate tokens, the engine counts $count")
       }
       listener(partialResult, done, partialThinking)
@@ -456,6 +457,7 @@ constructor(
   private data class InternalCompactionResult(
     val result: CompactionResult,
     val outcome: ContextCompactionOutcome? = null,
+    val noRoom: Boolean = false,
   )
 
   override suspend fun compactContextIfNeeded(
@@ -480,6 +482,7 @@ constructor(
     onCompactionFailed: (() -> Unit)?,
     force: Boolean,
     source: ContextCompactionSource,
+    onNoRoom: (() -> Unit)?,
   ): ContextCompactionOutcome? {
     val internalResult =
       compactContextInternal(
@@ -491,6 +494,9 @@ constructor(
       )
     if (internalResult.result == CompactionResult.FAILED) {
       onCompactionFailed?.invoke()
+    }
+    if (internalResult.noRoom) {
+      onNoRoom?.invoke()
     }
     return internalResult.outcome
   }
@@ -547,7 +553,10 @@ constructor(
           // usage of a session that has not been prefilled yet.
           CompactionResult.NOT_NEEDED -> {
             if (contextCompactor?.estimatesUnprefilled == true) {
-              return@withLock InternalCompactionResult(CompactionResult.NOT_NEEDED)
+              return@withLock InternalCompactionResult(
+                CompactionResult.NOT_NEEDED,
+                noRoom = primaryReport.noRoom,
+              )
             }
             val fallbackReport =
               runCompactor(

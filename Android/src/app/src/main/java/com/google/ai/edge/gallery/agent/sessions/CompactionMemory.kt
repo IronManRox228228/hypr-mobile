@@ -25,6 +25,22 @@ object CompactionMemory {
     /** [contextEstimate] corrected by [scale]. */
     val contextTokens: Int
       get() = kotlin.math.ceil(contextEstimate * scale).toInt()
+
+    /** The size of the compacted context, from which later growth is counted. */
+    @Volatile
+    var baseline: Int = contextTokens
+      private set
+
+    /**
+     * Takes the size of the compacted context from the engine's count after the first reply, of
+     * which the exchange itself is about [exchangeEstimate] tokens. It is never taken as smaller
+     * than the estimate.
+     */
+    fun learnBaseline(engineCount: Int, exchangeEstimate: Int) {
+      if (engineCount <= 0) return
+      val size = engineCount - kotlin.math.ceil(exchangeEstimate * scale).toInt()
+      baseline = size.coerceAtLeast(contextTokens)
+    }
   }
 
   private val states = ConcurrentHashMap<String, State>()

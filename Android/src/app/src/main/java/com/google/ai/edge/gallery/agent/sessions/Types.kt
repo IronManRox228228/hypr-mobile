@@ -60,6 +60,8 @@ data class CompactionReport(
   /** Tokens in the model's context before, and about how many after, where known. */
   val tokensBefore: Int? = null,
   val tokensAfter: Int? = null,
+  /** Not compacted although nearly full: the system prompt and tools leave too little room. */
+  val noRoom: Boolean = false,
 )
 
 /**

@@ -11,6 +11,8 @@ import com.google.ai.edge.gallery.runtime.LlmConversationInstance
 import com.google.ai.edge.gallery.runtime.runtimeHelper
 import com.google.ai.edge.litertlm.Contents
 import com.google.ai.edge.litertlm.Message
+import com.google.ai.edge.litertlm.ToolManager
+import com.google.ai.edge.litertlm.ToolProvider
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.ceil
@@ -22,7 +24,25 @@ import kotlinx.coroutines.ensureActive
 private const val TAG = "HYPR"
 private const val TRIGGER_RATIO = 0.75
 private const val TARGET_RATIO = 0.45
-private const val TOKENS_PER_TOOL = 64
+/** Share of the limit the chat must grow by before it is compacted automatically again. */
+private const val REGROWTH_RATIO = 0.15
+/** Share of the limit the system prompt and tools must leave for history. */
+private const val MIN_HISTORY_RATIO = 0.2
+/** Above this share of the limit there is no room left to run, so no guard holds compaction back. */
+private const val FULL_RATIO = 0.95
+/** For a tool whose description cannot be read. */
+private const val TOKENS_PER_UNREAD_TOOL = 256
+
+/** The size of the tool descriptions, measured on the text the engine's template is given. */
+internal fun toolTokens(tools: List<ToolProvider>): Int {
+  if (tools.isEmpty()) return 0
+  return try {
+    TokenEstimate.of(ToolManager(tools).getToolsDescription().toString())
+  } catch (e: Exception) {
+    Log.w(TAG, "Could not read the tool descriptions", e)
+    tools.size * TOKENS_PER_UNREAD_TOOL
+  }
+}
 
 /** A stored message as text, or null for one the model never saw. */
 internal fun toEntry(message: ChatMessageProto): Entry? {
@@ -119,7 +139,7 @@ constructor(private val chatSessionRepository: ChatSessionRepository) : ContextC
     val systemText = systemInstruction?.toString().orEmpty()
     val overhead =
       (if (systemText.isEmpty()) 0 else TokenEstimate.message(systemText)) +
-        tools.size * TOKENS_PER_TOOL
+        toolTokens(tools)
 
     // What the engine holds now, to see how far the estimate is out.
     val count = tokenCount(instance)
@@ -129,9 +149,30 @@ constructor(private val chatSessionRepository: ChatSessionRepository) : ContextC
       else state.contextEstimate + Compaction.cost(entries.drop(state.entryCount))
     if (count > 0) CompactionMemory.noteScale(model.name, count, held)
     val scale = CompactionMemory.scale(model.name)
-    val before =
-      if (count > 0) count else ceil((overhead + Compaction.cost(entries)) * scale).toInt()
+    val before = if (count > 0) count else ceil(held * scale).toInt()
     if (!force && before <= limit * TRIGGER_RATIO) return notNeeded
+
+    // A chat with no room left has to be compacted whatever the guards say.
+    if (!force && before <= limit * FULL_RATIO) {
+      val fixed = ceil(overhead * scale).toInt()
+      if (limit - fixed < limit * MIN_HISTORY_RATIO) {
+        Log.i(
+          TAG,
+          "Not compacting: system prompt and tools take about $fixed of $limit tokens, " +
+            "too little is left for history",
+        )
+        return CompactionReport(CompactionResult.NOT_NEEDED, noRoom = true)
+      }
+      val grown = state?.let { before - it.baseline }
+      if (grown != null && grown < limit * REGROWTH_RATIO) {
+        Log.i(
+          TAG,
+          "Not compacting: grown by about $grown tokens since the last compaction, " +
+            "needs ${ceil(limit * REGROWTH_RATIO).toInt()}",
+        )
+        return notNeeded
+      }
+    }
 
     val budget = floor(limit * TARGET_RATIO / scale).toInt() - overhead
     val compacted =

@@ -247,6 +247,8 @@ interface LlmSessionManager {
    *   attempted, but failed.
    * @param force Whether to force compaction regardless of token budget thresholds.
    * @param source The [ContextCompactionSource] describing what initiated the compaction check.
+   * @param onNoRoom Optional callback invoked when the context is nearly full and is not compacted
+   *   because the system prompt and tools leave too little room for history.
    * @return [ContextCompactionOutcome] if context was compacted, or `null` otherwise.
    */
   suspend fun compactContextWithOutcome(
@@ -256,6 +258,7 @@ interface LlmSessionManager {
     onCompactionFailed: (() -> Unit)? = null,
     force: Boolean = false,
     source: ContextCompactionSource = ContextCompactionSource.TOKEN_LIMIT,
+    onNoRoom: (() -> Unit)? = null,
   ): ContextCompactionOutcome? {
     val result =
       compactContextIfNeeded(

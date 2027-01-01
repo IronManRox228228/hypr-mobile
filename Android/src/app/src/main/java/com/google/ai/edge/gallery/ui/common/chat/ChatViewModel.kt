@@ -673,20 +673,22 @@ abstract class ChatViewModel(
       }
     }
     var compactionFailed = false
+    var noRoom = false
     val thisJob = compactionJob
     var sessionId: String? = null
     try {
       val resolvedSessionId = currentSessionId.also { sessionId = it }
-      // Automatic compaction after a turn, the manual "Compress & Continue" banner action, and
-      // truncation after a session load all compact only once a token threshold is reached.
+      // Automatic compaction after a turn and after a session load waits for a token threshold and
+      // its guards. The "Compress & Continue" banner action is the user's own, so it does not.
       val outcome =
         llmSessionManager.compactContextWithOutcome(
           sessionId = resolvedSessionId,
           model = model,
           onCompactionStart = onCompactionStart,
           onCompactionFailed = { compactionFailed = true },
-          force = false,
+          force = triggerType == ContextCompactionTriggerType.MANUAL,
           source = source,
+          onNoRoom = { noRoom = true },
         )
       if (outcome != null) {
         Log.d(
@@ -726,7 +728,11 @@ abstract class ChatViewModel(
           TAG,
           "Context compaction did not occur for session $resolvedSessionId on model ${model.name}",
         )
-        setContextCompactionStatus(model, ContextCompactionStatus.IDLE)
+        setContextCompactionStatus(
+          model,
+          if (noRoom) ContextCompactionStatus.TOKEN_LIMIT_REACHED
+          else ContextCompactionStatus.IDLE,
+        )
       }
     } catch (e: CancellationException) {
       if (getContextCompactionStatus(model) == ContextCompactionStatus.COMPACTING) {
